@@ -815,6 +815,14 @@ tbody tr:active{background:var(--accent-tint-2)}
 .alert-grid .sw{grid-column:1/-1;flex-direction:row;align-items:center;font-size:12px;color:var(--text-2)}.alert-set p{font-size:11.5px;margin:4px 0 0}
 .lv-card{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--tint);min-width:0}
 .lv-media{position:relative}.lv-play{position:absolute;top:8px;left:8px;background:oklch(0% 0 0 / .65);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;pointer-events:none}
+.lib-tabs{display:inline-flex;gap:4px;flex-wrap:wrap}.lib-tabs button{border:1px solid var(--line);background:var(--tint);border-radius:999px;padding:4px 12px;font-size:12.5px;color:var(--text-2);cursor:pointer}
+.lib-tabs button[aria-pressed=true]{background:var(--accent-tint-2);color:var(--text);font-weight:500}
+.lib-group{margin-bottom:12px}.lib-group>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;font-size:15px;font-weight:600;list-style:none}.lib-group>summary small{font-weight:400}
+.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}
+.lib-card{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--tint)}.lib-card:focus-visible{outline:2px solid var(--accent)}
+.lib-img{position:relative;aspect-ratio:1;background:var(--hover)}.lib-img img{width:100%;height:100%;object-fit:cover;display:block}
+.lib-img .lv-play{top:6px;left:6px}.lib-ad{position:absolute;right:6px;bottom:6px;background:var(--ok);color:#fff;border-radius:8px;padding:1px 7px;font-size:11px}
+.lib-cap{padding:0 8px 8px;font-size:12px;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.lib-cap b{color:var(--text-3);font-weight:400}
 </style>
 </head>
 <body>
@@ -937,6 +945,7 @@ tbody tr:active{background:var(--accent-tint-2)}
     <button role="tab" data-view="brain"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="18.5" r="1.8"/><path d="M6 7.2 9.6 10.3M18 7.2l-3.6 3.1M6.4 17.9l3.3-3.6M17.6 17.4l-3.3-3.2"/></svg>สมอง</button>
     <button role="tab" data-view="promo"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>โปรประจำเดือน</button>
     <button role="tab" data-view="creatives"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m10 9 5 2.5-5 2.5Z"/><path d="M7 21h10"/></svg>สื่อที่รันอยู่</button>
+    <button role="tab" data-view="library"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>คลังโพสต์</button>
   </nav>
   <main id="main"></main>
   <aside id="panel" aria-label="รายละเอียดคลินิก"></aside>
@@ -3582,7 +3591,99 @@ async function liveHtml(){
 document.addEventListener('change', e => { if (e.target.id === 'liveClinic') { liveClinic = e.target.value; fxKey = ''; render(); } });
 document.addEventListener('click', e => { if (e.target.id === 'liveReload') { loadLive(true); fxKey = ''; render(); }
   else if (e.target.id === 'livePdf') livePrint(); else if (e.target.id === 'liveHtml') { if (liveBusy) liveCancel = true; else liveHtml(); } });
-const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
+
+// ---- คลังโพสต์: the clinic's page posts for 30–365 days (angel-ads {library}), split by type and grouped by procedure.
+// ponytail: keyword tagging on the caption; a post that names no procedure lands in "อื่น ๆ / ทั่วไป". Extend POST_TAGS to add more.
+const POST_TAGS = [
+  ['Botox', /botox|โบท็อก|โบท๊อก|โบทอก|โบทูลินัม|botulinum|neuronox|xeomin|dysport|nabota|aestox|hutox|ลดกราม|กรามใหญ่/i],
+  ['Filler · ปาก', /(?:filler|ฟิลเลอร์)[^\n]{0,25}ปาก|เติมปาก|ปากกระจับ|ปากอิ่ม/i],
+  ['Filler · คาง', /(?:filler|ฟิลเลอร์)[^\n]{0,25}คาง|เสริมคาง|คางวี/i],
+  ['Filler · ใต้ตา', /(?:filler|ฟิลเลอร์)[^\n]{0,25}ใต้ตา|ร่องใต้ตา|ใต้ตาลึก|ใต้ตาคล้ำ/i],
+  ['Filler', /filler|ฟิลเลอร์|restylane|juvederm|neuramis|e\.?p\.?t\.?q|biohya|radiesse/i],
+  ['ยกกระชับ (HIFU/Ulthera/Thermage)', /hifu|ไฮฟู|ulthera|ulthe|thermage|เทอร์มาจ|oligio|ultraformer|ยกกระชับ|หน้ายก/i],
+  ['เลเซอร์', /laser|เลเซอร์|pico|พิโค|กำจัดขน|ขนรักแร้|ipl/i],
+  ['Meso / Skin booster', /meso|มีโส|skin\s*booster|สกินบูสเตอร์|rejuran|รีจูรัน|juvelook|จูเวลุค|profhilo|sculptra|สกัลป์ตร้า|ฉีดผิว/i],
+  ['IV Drip', /drip|ดริป|วิตามินผิว|กลูต้า|\biv\b/i],
+  ['ร้อยไหม', /ร้อยไหม|thread\s*lift|ไหมก้างปลา/i],
+  ['สลายไขมัน / รูปร่าง', /สลายไขมัน|morpheus|มอร์เฟียส|onda|ออนด้า|ไขมัน|ปรับรูปร่าง|ต้นแขน|เอว|พุง|หุ่น/i],
+  ['ผิว / สิว / ฝ้า', /สิว|หลุมสิว|ฝ้า|รอยดำ|หน้าใส|ผิวใส|ผิวขาว|ทรีตเมนต์|treatment|รูขุมขน|peel|พีล/i],
+];
+// procedures the angle brain already knows that the list above does not cover (จมูก, ตา, ผม, ฟัน, กระดูก/ข้อ, …)
+const TAG_SEEN = /Botox|Filler|ยกกระชับ|ปรับรูปร่าง|กำจัดขน|สิว|ผิว/;
+const ALL_TAGS = POST_TAGS.concat(TREATS.filter(([k]) => !TAG_SEEN.test(k)));
+const FILLER_SUB = /^Filler · /, OTHER_TAG = 'อื่น ๆ / ทั่วไป';
+function postTags(text){
+  const t = String(text || ''), tags = ALL_TAGS.filter(([, rx]) => rx.test(t)).map(([k]) => k);
+  const out = tags.some(k => FILLER_SUB.test(k)) ? tags.filter(k => k !== 'Filler') : tags;   // a lips / chin / under-eye filler post is not also "Filler"
+  return out.length ? out : [OTHER_TAG];
+}
+console.assert(postTags('โปร Botox Xeomin 50U').join() === 'Botox' && postTags('ฟิลเลอร์ปาก Restylane').join() === 'Filler · ปาก'
+  && postTags('Juvelook + HIFU ยกกระชับ').join() === 'ยกกระชับ (HIFU/Ulthera/Thermage),Meso / Skin booster' && postTags('ประกาศวันหยุด').join() === OTHER_TAG
+  && postTags('ทำจมูกโอเพ่น').join() === 'จมูก', 'post tags');
+// the service a campaign is for, read from the clinic's own naming (each clinic sells different things):
+// "ADSIDEA - IB - กระดูกและข้อ 2" -> กระดูกและข้อ · "ADSIDEA I (ตัวเปิด) INBOX - Onda Pro - 5 สาขา" -> Onda Pro · "Valen Clinic | inbox | Botox" -> Botox
+// ponytail: skips channel / audience words by list; a new naming style may need words added to CAMP_SKIP
+const CAMP_SKIP = /^(?:adsidea.*|ib|re|re[-\s]?ib.*|.*\binbox\b.*|\(?ตัวเปิด\)?|awareness|engagement|promotion|promo|pro|csr|secret|สื่อขาย|รวมสื่อ|retarget.*|re\s*\d+\s*d(?:ay)?s?|\d+\s*สาขา|campaign|ทั่วไป|new|test|อื่นๆ)$/i;
+const squashT = t => String(t || '').toLowerCase().replace(/[\s​().\-_|]+/g, '');
+function serviceOf(name, clinic){
+  const parts = String(name || '').split('›')[0].split(/\s+[-–]\s+|\s*\|\s*/)
+    .map(x => x.replace(/\(?สำเนา\)?|\bcopy\b|\bphoto\b|\bvdo\b|\bvideo\b|\breels?\b/gi, '').replace(/\s*\d+\s*$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+  return parts.find(x => !CAMP_SKIP.test(x) && !(clinic && squashT(clinic).includes(squashT(x)))) || '';
+}
+// groups for one post: the services of the ads built from it; else the clinic's service words found in the caption;
+// else the general procedure keywords (POST_TAGS); else อื่น ๆ
+function postGroups(p, vocab, clinic){
+  const own = [...new Set((p.camps || []).map(n => serviceOf(n, clinic)).filter(Boolean))];
+  if (own.length) return own;
+  const t = String(p.message || '').toLowerCase();
+  const hit = vocab.filter(v => v.toLowerCase().split(/\s*[\/,&+]\s*|\s+และ\s+/).some(w => w.length >= 3 && t.includes(w)));
+  if (hit.length) return hit;
+  const gen = postTags(p.message);
+  if (!vocab.length) return gen;   // a clinic with no campaign names yet: the general procedure list
+  // the clinic sells only its own services: a general keyword counts only when it points at one of them ("กระดูก/ข้อ" -> กระดูกและข้อ)
+  const mapped = [...new Set(gen.map(g => vocab.find(v => g.split(/\s*[\/·()]\s*|\s+/).some(w => w.length >= 3 && squashT(v).includes(squashT(w))))).filter(Boolean))];
+  return mapped.length ? mapped : [OTHER_TAG];
+}
+console.assert(serviceOf('ADSIDEA - IB - กระดูกและข้อ 2 › ชญ 40-65+') === 'กระดูกและข้อ' && serviceOf('ADSIDEA I (ตัวเปิด) INBOX - Onda Pro - 5 สาขา') === 'Onda Pro'
+  && serviceOf('Valen Clinic | inbox | Botox › interest', 'Valen Clinic') === 'Botox' && serviceOf('ADSIDEA I INBOX RE 30D | RE 30D | Onda | สเตเดียมวัน (สยาม)') === 'Onda'
+  && serviceOf('ADSIDEA - RE-IB รวมสื่อ › Retargeting') === '' && serviceOf('ADSIDEA - Campaign - Inbox - รากฟันเทียม - 2') === 'รากฟันเทียม'
+  && postGroups({message: 'ปวดเข่า กระดูกและข้อ', camps: []}, ['กระดูกและข้อ'], 'K').join() === 'กระดูกและข้อ'
+  && postGroups({message: 'ปวดไหล่ ข้อเข่าเสื่อม', camps: []}, ['กระดูกและข้อ'], 'K').join() === 'กระดูกและข้อ'
+  && postGroups({message: 'ดริปวิตามินผิวใส', camps: []}, ['กระดูกและข้อ'], 'K').join() === OTHER_TAG, 'library services');
+const LIB = {};   // 'clinicId|days' -> {posts} | 'loading' | {error}
+let libClinic = '', libDays = 90, libKind = 'all';
+const LIB_KIND = [['all', 'ทั้งหมด'], ['video', 'วิดีโอ/Reels'], ['image', 'ภาพ'], ['album', 'อัลบั้ม/หลายภาพ']];
+function renderLibrary(){
+  const cs = db.clinics.filter(c => c.act || c.pages?.length);
+  if (!cs.some(c => String(c.id) === libClinic)) libClinic = String(cs[0]?.id ?? '');
+  const c = cs.find(x => String(x.id) === libClinic), key = libClinic + '|' + libDays;
+  if (c && !LIB[key]) { LIB[key] = 'loading';
+    sb.functions.invoke('angel-ads', {body: {clinic_id: c.id, library: libDays}}).then(async ({data, error}) => {
+      LIB[key] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
+      if (view === 'library' && !typingInMain()) { fxKey = ''; render(); } }); }
+  const d = LIB[key], posts = Array.isArray(d?.posts) ? d.posts : [];
+  const count = k => k === 'all' ? posts.length : posts.filter(p => p.kind === k).length;
+  const head = `<div class="dash-h"><h2>คลังโพสต์</h2><p>ทุกโพสต์ของเพจคลินิก แยกประเภทสื่อ · จัดกลุ่มตามบริการจากชื่อแคมเปญของคลินิกนั้นเอง (โพสต์ที่ไม่เคยยิงแอดจับจากคำในโพสต์) · โพสต์เดียวอยู่ได้หลายกลุ่ม</p></div>
+    <div class="ang-ctl"><select id="libClinic" aria-label="คลินิก">${cs.map(x => `<option value="${x.id}" ${String(x.id) === libClinic ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      <select id="libDays" aria-label="ช่วงเวลา">${[30, 90, 180, 365].map(n => `<option value="${n}" ${n === libDays ? 'selected' : ''}>${n} วันล่าสุด</option>`).join('')}</select>
+      <span class="lib-tabs" role="group" aria-label="ประเภทสื่อ">${LIB_KIND.map(([k, l]) => `<button data-libkind="${k}" aria-pressed="${k === libKind}">${l} ${count(k)}</button>`).join('')}</span></div>`;
+  if (!c) return head + '<div class="card pad muted">ไม่มีคลินิก</div>';
+  if (d === 'loading') return head + '<div class="card pad muted">กำลังดึงโพสต์จากเพจ…</div>';
+  if (d?.error) return head + `<div class="card pad t-bad">${esc(d.error)}</div>`;
+  const shown = posts.filter(p => libKind === 'all' || p.kind === libKind), groups = new Map();
+  const vocab = [...new Set((d.camps || []).map(n => serviceOf(n, c.name)).filter(Boolean))];
+  for (const p of shown) for (const t of postGroups(p, vocab, c.name)) (groups.get(t) ?? groups.set(t, []).get(t)).push(p);
+  const order = [...groups].sort((a, b) => (a[0] === OTHER_TAG) - (b[0] === OTHER_TAG) || b[1].length - a[1].length);
+  const card = p => `<a class="lib-card" href="${esc(p.permalink || '#')}" target="_blank" rel="noopener" title="${esc(String(p.message || '').slice(0, 200))}">
+      <div class="lib-img">${p.images?.[0] ? `<img src="${esc(p.images[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${p.kind === 'video' ? '<span class="lv-play">▶</span>' : ''}${p.kind === 'album' ? `<span class="lv-play">${p.images.length} ภาพ</span>` : ''}${p.ads ? '<span class="lib-ad">ใช้ยิงแอดแล้ว</span>' : ''}</div>
+      <div class="lib-cap"><b>${p.created ? liveDate(p.created) : ''}</b> ${esc(String(p.message || '').split('\n')[0].slice(0, 120))}</div></a>`;
+  return head + (d?.stored_only ? '<p class="muted promo-none">บางเพจอ่านด้วย token ของเราไม่ได้ จึงแสดงเฉพาะโพสต์ที่ระบบเคยเก็บไว้ (ไม่รู้ประเภทสื่อ)</p>' : '')
+    + (order.length ? order.map(([t, ps]) => `<details class="card pad lib-group" open><summary>${esc(t)} <small class="muted">${ps.length} โพสต์ · วิดีโอ ${ps.filter(p => p.kind === 'video').length} · ภาพ ${ps.filter(p => p.kind !== 'video').length} · ยิงแอดแล้ว ${ps.filter(p => p.ads).length}</small></summary>
+        <div class="lib-grid">${ps.map(card).join('')}</div></details>`).join('') : '<div class="card pad muted">ไม่มีโพสต์ในช่วงนี้</div>');
+}
+document.addEventListener('change', e => { if (e.target.id === 'libClinic') { libClinic = e.target.value; fxKey = ''; render(); } else if (e.target.id === 'libDays') { libDays = +e.target.value; fxKey = ''; render(); } });
+document.addEventListener('click', e => { const b = e.target.closest('[data-libkind]'); if (b) { libKind = b.dataset.libkind; fxKey = ''; render(); } });
+const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'library' ? renderLibrary() : view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
   : `<div class="card"><div class="card-h"><b>ข้อความสรุป ${thDate(day)}</b><span>วางใน LINE หรือ Obsidian ได้</span></div><pre>${esc(summaryText(day))}</pre></div>`;
 const typingInMain = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.closest('#main');
 
