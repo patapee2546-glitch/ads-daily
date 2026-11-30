@@ -815,6 +815,26 @@ tbody tr:active{background:var(--accent-tint-2)}
 .alert-grid .sw{grid-column:1/-1;flex-direction:row;align-items:center;font-size:12px;color:var(--text-2)}.alert-set p{font-size:11.5px;margin:4px 0 0}
 .lv-card{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--tint);min-width:0}
 .lv-media{position:relative}.lv-play{position:absolute;top:8px;left:8px;background:oklch(0% 0 0 / .65);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;pointer-events:none}
+.ch-sum{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:12px}.ch-sum div{display:flex;flex-direction:column}.ch-sum b{font-size:20px;font-weight:600}.ch-sum span{font-size:12px;color:var(--text-3)}
+.ch-wrap{display:grid;grid-template-columns:320px minmax(0,1fr);height:calc(100vh - 270px);min-height:420px;padding:0;overflow:hidden}
+.ch-list{overflow-y:auto;border-right:1px solid var(--line)}
+.ch-item{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;padding:10px 14px;border-bottom:1px solid var(--edge);cursor:pointer}
+.ch-item:hover{background:var(--hover)}.ch-item[aria-current=true]{background:var(--accent-tint-2)}.ch-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ch-item b{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch-item time{font-size:11.5px;color:var(--text-3)}
+.ch-item p{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ch-item small{grid-column:1/-1;font-size:11.5px;color:var(--text-3);display:flex;gap:6px;align-items:center}
+.ch-wait{color:var(--bad);font-weight:600}.ch-ig{color:var(--accent)}
+.ch-thread{display:flex;flex-direction:column;min-width:0;min-height:0}
+.ch-top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}.ch-top b{font-size:15px}.ch-back{display:none}
+.ch-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px}
+.ch-msg{max-width:72%;display:flex;flex-direction:column;gap:3px;align-self:flex-start}.ch-msg.me{align-self:flex-end;align-items:flex-end}
+.ch-bub{padding:8px 12px;border-radius:16px 16px 16px 4px;background:var(--surface-2);border:1px solid var(--line);font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.ch-msg.me .ch-bub{border-radius:16px 16px 4px 16px;background:var(--accent);border-color:transparent;color:#fff}
+.ch-msg.auto .ch-bub{background:var(--accent-tint-2);color:var(--text);border-color:var(--line)}
+.ch-meta{font-size:11px;color:var(--text-3)}.ch-files{display:flex;flex-wrap:wrap;gap:4px}.ch-files img{width:120px;height:120px;object-fit:cover;border-radius:10px;display:block}
+.ch-files a.f{font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;color:var(--text-2)}.ch-sticker{width:72px;height:72px}
+.ch-gap{align-self:center;font-size:11px;color:var(--text-3);margin:6px 0}
+@media (max-width:760px){.ch-wrap{grid-template-columns:1fr;height:auto}.ch-wrap.open .ch-list{display:none}.ch-wrap:not(.open) .ch-thread{display:none}.ch-back{display:inline-flex}.ch-msgs{max-height:70vh}.ch-msg{max-width:86%}}
 </style>
 </head>
 <body>
@@ -937,6 +957,7 @@ tbody tr:active{background:var(--accent-tint-2)}
     <button role="tab" data-view="brain"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="18.5" r="1.8"/><path d="M6 7.2 9.6 10.3M18 7.2l-3.6 3.1M6.4 17.9l3.3-3.6M17.6 17.4l-3.3-3.2"/></svg>สมอง</button>
     <button role="tab" data-view="promo"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>โปรประจำเดือน</button>
     <button role="tab" data-view="creatives"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m10 9 5 2.5-5 2.5Z"/><path d="M7 21h10"/></svg>สื่อที่รันอยู่</button>
+    <button role="tab" data-view="chats"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h12a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-4 3v-3H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z"/><path d="M18 9h1a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1v2l-3-2h-3"/></svg>แชทรายวัน</button>
   </nav>
   <main id="main"></main>
   <aside id="panel" aria-label="รายละเอียดคลินิก"></aside>
@@ -3625,7 +3646,65 @@ async function liveHtml(){
 document.addEventListener('change', e => { if (e.target.id === 'liveClinic') { liveClinic = e.target.value; fxKey = ''; render(); } });
 document.addEventListener('click', e => { if (e.target.id === 'liveReload') { loadLive(true); fxKey = ''; render(); }
   else if (e.target.id === 'livePdf') livePrint(); else if (e.target.id === 'liveHtml') { if (liveBusy) liveCancel = true; else liveHtml(); } });
-const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() :  view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
+
+// ---- แชทรายวัน: one clinic's inbox for one day, shown as a chat. Read only: the page-chats function makes GET calls
+// only (nothing is marked as read) and nothing is stored; the answer lives in this tab's memory and is gone on reload.
+const CHATS = {};   // 'clinicId|day' -> {chats} | 'loading' | {error}
+let chatClinic = '', chatSel = '', chatOpen = false;
+const hhmm = t => new Date(t).toLocaleTimeString('th-TH', {timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit'});
+const ago = ms => ms < 36e5 ? `${Math.max(1, Math.round(ms / 6e4))} นาที` : ms < 864e5 ? `${Math.round(ms / 36e5)} ชม.` : `${Math.round(ms / 864e5)} วัน`;
+// first human reply after the customer's first message that day (automatic replies do not count as answered)
+function chatStats(ch){
+  const first = ch.messages.find(m => !m.page), last = ch.messages.at(-1);
+  const reply = first && ch.messages.find(m => m.page && !m.auto && m.at > first.at);
+  return {waiting: !last.page || (last.auto && !ch.messages.some(m => m.page && !m.auto && m.at > (first?.at || ''))), first, last, replyMs: reply ? Date.parse(reply.at) - Date.parse(first.at) : null};
+}
+console.assert((x => x.waiting === false && x.replyMs === 6e4)(chatStats({messages: [{at: '2026-11-30T03:00:00Z', page: false}, {at: '2026-11-30T03:00:05Z', page: true, auto: true}, {at: '2026-11-30T03:01:00Z', page: true}]}))
+  && chatStats({messages: [{at: '2026-11-30T03:00:00Z', page: false}, {at: '2026-11-30T03:00:05Z', page: true, auto: true}]}).waiting === true, 'chat stats');
+const msgSnippet = m => m.text ? m.text.split('\n')[0] : m.sticker ? '[สติกเกอร์]' : m.files?.length ? `[${/image/.test(m.files[0].type) || m.files[0].preview ? 'รูป' : 'ไฟล์'}]` : '';
+function renderChats(){
+  const cs = db.clinics.filter(c => c.pages?.length);
+  if (!cs.some(c => String(c.id) === chatClinic)) chatClinic = String(cs[0]?.id ?? '');
+  const c = cs.find(x => String(x.id) === chatClinic), key = chatClinic + '|' + day;
+  if (c && !CHATS[key]) { CHATS[key] = 'loading';
+    sb.functions.invoke('page-chats', {body: {clinic_id: c.id, day}}).then(async ({data, error}) => {
+      CHATS[key] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
+      if (view === 'chats' && !typingInMain()) { fxKey = ''; render(); } }); }
+  const head = `<div class="dash-h"><h2>แชทรายวัน</h2><p>แชทในกล่องข้อความของเพจ ${thDate(day)} · เปิดดูอย่างเดียว ไม่ทำให้แชทถูกอ่าน · ไม่บันทึกข้อความไว้ในระบบ</p></div>
+    <div class="ang-ctl"><select id="chatClinic" aria-label="คลินิก">${cs.map(x => `<option value="${x.id}" ${String(x.id) === chatClinic ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+      <button class="ghost" id="chatReload">ดึงใหม่</button></div>`;
+  if (!c) return head + '<div class="card pad muted">ไม่มีคลินิกที่รู้เพจ</div>';
+  const d = CHATS[key];
+  if (d === 'loading') return head + '<div class="card pad muted">กำลังดึงแชทจากเพจ…</div>';
+  if (d?.error) return head + `<div class="card pad t-bad">${esc(d.error)}</div>`;
+  const chats = d?.chats || [], st = chats.map(chatStats), waiting = st.filter(x => x.waiting).length, rs = st.map(x => x.replyMs).filter(x => x != null);
+  const notes = (d?.notes || []).map(n => `<p class="muted" style="font-size:12px;margin:0 0 8px">${esc(n)}</p>`).join('');
+  const sum = `<div class="ch-sum"><div><b>${chats.length}</b><span>แชทวันนี้</span></div><div><b>${chats.length - waiting}</b><span>ตอบแล้ว</span></div>
+    <div><b class="${waiting ? 't-bad' : ''}">${waiting}</b><span>ยังไม่ตอบ</span></div><div><b>${rs.length ? ago(rs.reduce((a, b) => a + b, 0) / rs.length) : '–'}</b><span>ตอบครั้งแรกเฉลี่ย</span></div></div>`;
+  if (!chats.length) return head + notes + sum + '<div class="card pad muted">ไม่มีแชทในวันนี้</div>';
+  if (!chats.some(x => x.id === chatSel)) chatSel = chats[0].id;
+  const now = Date.now(), sel = chats.find(x => x.id === chatSel);
+  const list = chats.map((ch, i) => { const x = st[i];
+    return `<button class="ch-item" data-chat="${esc(ch.id)}" aria-current="${ch.id === chatSel}"><b>${esc(ch.customer)}</b><time>${hhmm(x.last.at)}</time>
+      <p>${x.last.page ? 'แอดมิน: ' : ''}${esc(msgSnippet(x.last))}</p>
+      <small>${ch.platform === 'instagram' ? '<span class="ch-ig">IG</span>' : ''}${ch.messages.length} ข้อความ${x.waiting ? ` · <span class="ch-wait">ยังไม่ตอบ · รอ ${ago(now - Date.parse(x.last.page ? x.first.at : x.last.at))}</span>` : ''}</small></button>`; }).join('');
+  let prev = null;
+  const bubbles = sel.messages.map(m => { const gap = prev && Date.parse(m.at) - Date.parse(prev.at) > 30 * 6e4 ? `<div class="ch-gap">${hhmm(m.at)}</div>` : ''; prev = m;
+    const files = (m.files || []).map(f => f.preview || /image/.test(f.type) ? `<a href="${esc(f.url || f.preview)}" target="_blank" rel="noopener"><img src="${esc(f.preview || f.url)}" alt="ไฟล์แนบ" loading="lazy" referrerpolicy="no-referrer"></a>`
+      : `<a class="f" href="${esc(f.url || '#')}" target="_blank" rel="noopener">${esc(f.name || 'ไฟล์แนบ')}</a>`).join('');
+    return gap + `<div class="ch-msg${m.page ? ' me' : ''}${m.auto ? ' auto' : ''}">${m.text ? `<div class="ch-bub">${esc(m.text)}</div>` : ''}
+      ${m.sticker ? `<img class="ch-sticker" src="${esc(m.sticker)}" alt="สติกเกอร์" referrerpolicy="no-referrer">` : ''}${files ? `<div class="ch-files">${files}</div>` : ''}
+      <span class="ch-meta">${hhmm(m.at)}${m.page ? (m.auto ? ' · ตอบอัตโนมัติ' : ' · แอดมิน') : ''}</span></div>`; }).join('');
+  return head + notes + sum + `<div class="card ch-wrap${chatOpen ? ' open' : ''}"><div class="ch-list" role="list" aria-label="แชทของวัน">${list}</div>
+    <div class="ch-thread"><div class="ch-top"><button class="ghost icon ch-back" data-chatback aria-label="กลับไปรายการแชท">‹</button><b>${esc(sel.customer)}</b>
+      <span class="muted" style="font-size:12px">${sel.platform === 'instagram' ? 'Instagram' : 'Messenger'} · ${esc(sel.page)}</span></div><div class="ch-msgs">${bubbles}</div></div></div>`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'chatClinic') { chatClinic = e.target.value; chatSel = ''; chatOpen = false; fxKey = ''; render(); } });
+document.addEventListener('click', e => {
+  const it = e.target.closest('[data-chat]'); if (it) { chatSel = it.dataset.chat; chatOpen = true; render(); const m = $('.ch-msgs'); if (m) m.scrollTop = m.scrollHeight; return; }
+  if (e.target.closest('[data-chatback]')) { chatOpen = false; render(); return; }
+  if (e.target.id === 'chatReload') { delete CHATS[chatClinic + '|' + day]; fxKey = ''; render(); } });
+const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'chats' ? renderChats() :  view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
   : `<div class="card"><div class="card-h"><b>ข้อความสรุป ${thDate(day)}</b><span>วางใน LINE หรือ Obsidian ได้</span></div><pre>${esc(summaryText(day))}</pre></div>`;
 const typingInMain = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.closest('#main');
 
