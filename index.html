@@ -3357,7 +3357,11 @@ $('#panel').addEventListener('input', e => {
   const k = e.target.dataset.k; if (!k) return;
   const [t, f] = k.split('.');
   topic(cur, t)[f] = e.target.value;
-  if (t === 'lead' && INTENT.includes(f)) { const d = topic(cur, 'lead'); d.level = leadLevel(d);
+  if (t === 'lead' && INTENT.includes(f)) { const d = topic(cur, 'lead');
+    // the four shares can't pass 100%: this slider stops at 100 − the other three (old data already over 100 is left alone)
+    const max = Math.max(0, Math.floor((100 - INTENT.filter(x => x !== f).reduce((a, x) => a + (+d[x] || 0), 0)) / 5) * 5);   // slider step is 5
+    if (+e.target.value > max) { e.target.value = max; d[f] = String(max); }
+    d.level = leadLevel(d);
     e.target.nextElementSibling.textContent = e.target.value + '%'; e.target.setAttribute('aria-valuetext', e.target.value + '%'); $('#leadLvl').innerHTML = leadLvlHTML(d); }
   if (f === 'status') delete rec(day, cur)._auto?.['cleared_' + t];  // picked again by hand: auto may follow again later
   save(day, cur);
