@@ -3463,7 +3463,7 @@ document.addEventListener('change', e => { if (e.target.id === 'promoMonth') { p
 // ---- สื่อที่รันอยู่: every creative running now for the selected Spe's clinics (angel-ads {live}), one card per creative/post,
 // plus exports in the house layout: PDF = A4 landscape, 2×2 cards a page (window.print + print CSS); HTML = one offline file.
 const LIVE = {};   // 'owner' -> {clinicId: {ads} | 'loading' | {error}}
-let liveClinic = '', liveBusy = '';
+let liveClinic = '', liveBusy = '', liveCancel = false;   // liveCancel: the HTML button pressed again while preparing
 function loadLive(force){
   const cs = db.clinics.filter(c => c.act); if (LIVE[OWNER] && !force) return;
   const L = LIVE[OWNER] = {};
@@ -3503,7 +3503,7 @@ function renderCreatives(){
   const head = `<div class="dash-h"><h2>สื่อที่รันอยู่</h2><p>ทุกสื่อที่กำลังรันของ ${esc(OWNER_NAME[OWNER] || OWNER)} ตอนนี้ (แอดเปิดอยู่ทั้งแคมเปญและชุดโฆษณา) · ตัวเลข 7 วันล่าสุด · สื่อเดียวกันหลายแอดรวมเป็นการ์ดเดียว</p></div>
     <div class="ang-ctl"><select id="liveClinic" aria-label="คลินิก"><option value="">ทุกคลินิก (${all.length})</option>${all.map(c => `<option value="${c.id}" ${String(c.id) === liveClinic ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
       <button class="ghost" id="liveReload" ${busy ? 'disabled' : ''}>${busy ? `กำลังดึง… ${busy}/${all.length}` : 'ดึงใหม่'}</button><span class="spacer"></span>
-      <button class="ghost" id="livePdf" ${busy ? 'disabled' : ''}>PDF</button><button class="ghost" id="liveHtml" ${busy || liveBusy ? 'disabled' : ''}>${liveBusy || 'HTML'}</button></div>`;
+      <button class="ghost" id="livePdf" ${busy ? 'disabled' : ''}>PDF</button><button class="ghost" id="liveHtml" ${busy && !liveBusy ? 'disabled' : ''}>${liveBusy || 'HTML'}</button></div>`;
   const none = [];
   const body = cs.map(c => { const d = L[c.id];
     if (d === 'loading') return `<section class="card pad promo-clinic"><h3>${esc(c.name)}</h3><p class="muted">กำลังดึงจาก Meta…</p></section>`;
@@ -3567,9 +3567,11 @@ async function proxyDataUri(url){
 }
 async function liveHtml(){
   const {pages, title} = exportDoc(), urls = [...new Set([...pages.matchAll(/<img src="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')))], map = {};
-  let done = 0; const step = () => { liveBusy = `กำลังเตรียมรูป ${done}/${urls.length}`; const b = $('#liveHtml'); if (b) { b.textContent = liveBusy; b.disabled = true; } };
+  let done = 0; liveCancel = false;
+  const step = () => { liveBusy = `ยกเลิก · เตรียมรูป ${done}/${urls.length}`; const b = $('#liveHtml'); if (b) { b.textContent = liveBusy; b.disabled = false; } };
   step();
-  for (let i = 0; i < urls.length; i += 4) await Promise.all(urls.slice(i, i + 4).map(async u => { try { map[u] = await proxyDataUri(u); } catch { map[u] = ''; } done++; step(); }));
+  for (let i = 0; i < urls.length && !liveCancel; i += 4) await Promise.all(urls.slice(i, i + 4).map(async u => { try { map[u] = await proxyDataUri(u); } catch { map[u] = ''; } done++; step(); }));
+  if (liveCancel) { liveBusy = ''; liveCancel = false; if (view === 'creatives') render(); toast('ยกเลิกการสร้างไฟล์ HTML แล้ว'); return; }
   const html = pages.replace(/<img src="([^"]+)"/g, (m, u) => `<img src="${map[u.replace(/&amp;/g, '&')] || ''}"`);
   const doc = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${EXPORT_CSS}</style></head><body>${html}</body></html>`;
   const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob([doc], {type: 'text/html'})), download: `สื่อที่รันอยู่-${OWNER_NAME[OWNER] || OWNER}-${TODAY}.html`});
@@ -3579,7 +3581,7 @@ async function liveHtml(){
 }
 document.addEventListener('change', e => { if (e.target.id === 'liveClinic') { liveClinic = e.target.value; fxKey = ''; render(); } });
 document.addEventListener('click', e => { if (e.target.id === 'liveReload') { loadLive(true); fxKey = ''; render(); }
-  else if (e.target.id === 'livePdf') livePrint(); else if (e.target.id === 'liveHtml') liveHtml(); });
+  else if (e.target.id === 'livePdf') livePrint(); else if (e.target.id === 'liveHtml') { if (liveBusy) liveCancel = true; else liveHtml(); } });
 const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
   : `<div class="card"><div class="card-h"><b>ข้อความสรุป ${thDate(day)}</b><span>วางใน LINE หรือ Obsidian ได้</span></div><pre>${esc(summaryText(day))}</pre></div>`;
 const typingInMain = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.closest('#main');
