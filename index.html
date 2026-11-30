@@ -3314,25 +3314,26 @@ const NOTICE_RX = /ปฏิทิน|วันทำการ|วันหย�
 const MONTH_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MONTH_TH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const MONTH_TH_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-// month-tied phrases with no month name: they still say "this month only"
-const MONTH_WORDS = /เดือนเกิด|โปร(?:โมชั่?น)?ประจำเดือน|monthly\s*promo|เฉพาะเดือนนี้|ตลอดเดือนนี้|ทั้งเดือนนี้|ถึงสิ้นเดือน/i;
+// the one month-themed phrase that needs no month name; "โปรพิเศษเฉพาะเดือนนี้" alone is an everyday sales line, not a monthly promo
+const MONTH_WORDS = /เดือนเกิด/i;
 const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // how strongly a text ties a promo to this month (0 = not at all). A month name counts only inside a promo phrase:
 // "โปร(โมชั่น)/ดีล (ประจำ)เดือน X", "โปร…ต้อนรับเดือน X", "เฉพาะ/ตลอดเดือน X", "X นี้เท่านั้น", "THE X … EDIT", "1-30 X", "ถึง 30 X".
 // "เปิดตัว…รับเดือน X" or a plain date ("4 พฤศจิกายน 68") is not enough.
-function monthScore(text, month){
+function monthScore(text, month, strict = false){
   const n = +month.slice(5), t = String(text || ''), mm = String(n);
   const M = `(?:${MONTH_TH[n - 1]}|${reEsc(MONTH_TH_S[n - 1])}|\\b${MONTH_EN[n - 1]}\\b|\\b${MONTH_EN[n - 1].slice(0, 3)}\\b)`;
-  const tied = [
+  const tied = (strict ? [`(?:โปร(?:โมชั่?น)?|ดีล|deal|promo|sale|special)\\s*(?:ประจำ)?\\s*(?:เดือน)?\\s*${M}`, `${M}\\s*(?:deal|sale|special|promo|โปร)`] : [
     `(?:โปร(?:โมชั่?น)?|ดีล|deal|promo)[^\\n]{0,12}?(?:ประจำ)?\\s*เดือน\\s*${M}`,
     `(?:โปร|ดีล|promo)[^\\n]{0,20}?ต้อนรับ\\s*(?:เดือน)?\\s*${M}`,
     `(?:เฉพาะ|ตลอด|ทั้ง)\\s*(?:ใน)?\\s*(?:เดือน)?\\s*${M}`,
     `${M}\\s*(?:\\d{2,4}\\s*)?นี้\\s*(?:เท่านั้น)`,
     `\\bthe\\s+${M}\\b|${M}\\s*(?:sale|special|deal|promo|edit)\\b`,
     `\\d{1,2}\\s*[-–]\\s*\\d{1,2}\\s*${M}|(?:ถึง|ภายใน|หมดเขต)\\s*(?:วันที่)?\\s*\\d{1,2}\\s*${M}`,
-  ].some(r => new RegExp(r, 'i').test(t));
+  ]).some(r => new RegExp(r, 'i').test(t));
   const twin = new RegExp(`(?:^|[^\\d.,])0?${mm}\\.0?${mm}(?![\\d.])`).test(t);   // 11.11 / 12.12
   const span = new RegExp(`\\d{1,2}\\s*\\/\\s*0?${mm}(?:\\s*\\/\\s*\\d{2,4})?\\s*(?:[-–]|ถึง)\\s*\\d{1,2}\\s*\\/\\s*0?${mm}(?!\\d)`).test(t);   // 1/12 - 31/12
+  if (strict) return tied || twin ? 2 : 0;   // picture text: no date ranges, no loose words
   return (tied || twin || span ? 2 : 0) + (MONTH_WORDS.test(t) ? 2 : 0);
 }
 // "this month's promo": a month signal AND a promo signal, and not a notice/review unless it shows a hard price
@@ -3347,7 +3348,12 @@ console.assert(promoScore('REVIEW โปรแกรมฟิลเลอร์�
   && promoScore('ONDA PRO 60,000 ลดเหลือ 16,999', '2026-11') === 0 && promoScore('เพียง 1,111 บาท', '2026-11') === 0
   && promoScore('โปร 1/12 - 31/12 เท่านั้น', '2026-12') >= 2
   && promoScore('▶ เปิดตัวหัตถการรับเดือนพฤศจิกายน มัดรวม 5 โปรสุดปังที่ P.A. Clinic 💖 Program Laser รักแร้ ราคา 399.- #แถมฟรี', '2026-11') === 0
-  && promoScore('💥 โปรเด็ดต้อนรับเดือนพฤศจิกายน ปรับโช้คอัพ โปรโมชั่น 12,900.-', '2026-11') >= 2 && !PROMO_RX.test('โปรแกรมดูแลผิว'), 'promo rules');
+  && promoScore('💥 โปรเด็ดต้อนรับเดือนพฤศจิกายน ปรับโช้คอัพ โปรโมชั่น 12,900.-', '2026-11') >= 2
+  && ['✨ หุ่นสับ ฉบับคนเริ่ด! 🔥 โปรโมชันพิเศษเฉพาะเดือนนี้: 💜 สูตรม่วง จากปกติครั้งละ 2,499.- 💥 เหลือเพียง 1,888.- เท่านั้น! เปิดให้บริการทุกวัน 11.00-20.00',
+    '✨ เปิดโหมดผิวหน้าเรียบเนียน 🔥 โปรโมชันพิเศษเฉพาะเดือนนี้: 💉 Xeomin 50U จากปกติ 8,999.- เหลือเพียง 7,999.- เปิดให้บริการทุกวัน 11.00-20.00',
+    '✨ อัปลุคความสวยให้โดดเด่น 🔥 โปรโมชันพิเศษเฉพาะเดือนนี้: 💉 Filler Neuramis จากปกติ 4,999.- เหลือเพียง 3,199.- / CC 🎁 แถมฟรี! เปิดให้บริการทุกวัน 11.00-20.00']
+    .every(t => promoScore(t, '2026-11') === 0)
+  && monthScore('NOVEMBER DEAL 50%', '2026-11', true) === 2 && monthScore('โปรเดือนพฤศจิกายน', '2026-11', true) === 2 && monthScore('1-30 พ.ย. 2569', '2026-11', true) === 0 && !PROMO_RX.test('โปรแกรมดูแลผิว'), 'promo rules');
 const PROMO = {};   // 'owner|YYYY-MM' -> {clinicId: {ads, posts} | 'loading' | {error}}
 let promoMonth = '', promoSets = [];   // promoSets[i] = the images of card i, for the lightbox
 function loadPromo(key, month, cs){
@@ -3382,19 +3388,19 @@ async function promoOcrNext(){
 // one item per post (an ad built from a post joins that post); ads with no readable post stand alone
 function promoItems(d, c, month){
   const by = new Map();
-  for (const p of d?.posts || []) by.set(p.id, {key: p.id, text: p.message, images: p.images || [], link: p.permalink, created: p.created, spend: 0, results: 0, ads: [], active: false});
+  for (const p of d?.posts || []) by.set(p.id, {key: p.id, text: p.message, images: p.images || [], link: p.permalink, created: p.created, spend: 0, results: 0, ads: [], adIds: [], active: false});
   for (const a of d?.ads || []) {
     const key = a.sid && by.has(a.sid) ? a.sid : 'ad:' + String(a.body || a.name).replace(/\s+/g, ' ').trim();
-    const x = by.get(key) ?? by.set(key, {key, text: a.body || '', images: a.thumb ? [a.thumb] : [], link: `https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(c.act)}&selected_ad_ids=${encodeURIComponent(a.id)}`, created: null, spend: 0, results: 0, ads: [], active: false}).get(key);
-    x.spend += a.spend || 0; x.results += a.results || 0; x.ads.push(a.name); x.active ||= a.status === 'ACTIVE';
+    const x = by.get(key) ?? by.set(key, {key, text: a.body || '', images: a.thumb ? [a.thumb] : [], link: `https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(c.act)}&selected_ad_ids=${encodeURIComponent(a.id)}`, created: null, spend: 0, results: 0, ads: [], adIds: [], active: false}).get(key);
+    x.spend += a.spend || 0; x.results += a.results || 0; x.ads.push(a.name); x.adIds.push(a.id); x.active ||= a.status === 'ACTIVE';
   }
   const same = new Map();   // same caption = same post shown through several ads
   for (const x of by.values()) { const k = String(x.text || x.key).replace(/\s+/g, '').slice(0, 300), y = same.get(k);
     if (!y) { same.set(k, x); continue; }
-    y.spend += x.spend; y.results += x.results; y.ads.push(...x.ads); y.active ||= x.active;
+    y.spend += x.spend; y.results += x.results; y.ads.push(...x.ads); y.adIds.push(...x.adIds); y.active ||= x.active;
     if (x.images.length > y.images.length) y.images = x.images; if (y.key.startsWith('ad:') && !x.key.startsWith('ad:')) { y.key = x.key; y.link = x.link; } }
   const items = [...same.values()].map(x => { const all = x.text + '\n' + x.ads.join('\n'), seen = PROMO_OCR[x.images[0]]?.text ?? '';
-    return {...x, score: promoScore(all, month) || (seen ? promoScore(all + '\n' + seen, month) : 0), promo: PROMO_RX.test(all + '\n' + seen)}; });
+    return {...x, score: promoScore(all, month) || (seen && promoScore(all + '\n' + seen, month) ? monthScore(seen, month, true) : 0), promo: PROMO_RX.test(all + '\n' + seen)}; });
   // priced but no month in the words: read the picture (lazily, one at a time) before deciding
   for (const x of items) if (!x.score && x.promo && !NOTICE_RX.test(x.text) && x.images[0] && !(x.images[0] in PROMO_OCR)) { PROMO_OCR[x.images[0]] = 'queued'; promoOcrQueue.push(x.images[0]); }
   promoOcrNext();
@@ -3409,7 +3415,8 @@ function promoCard(x, c){
     <div class="promo-meta"><b>${esc(c.name)}</b>${x.ads.length ? `<span class="pill ${x.active ? 'ok' : ''}">${x.active ? 'แอดเปิดอยู่' : 'แอดหยุดแล้ว'}</span>` : '<span class="pill">โพสต์เพจ</span>'}</div>
     ${lines.length ? `<details class="promo-cap"><summary>${lines.slice(0, 3).map(esc).join('<br>')}</summary>${lines.slice(3).map(esc).join('<br>')}</details>` : ''}
     <small class="muted">${x.ads.length ? `แอด ${x.ads.length} ตัว · ใช้ ${baht(x.spend)} · ผลลัพธ์ ${int(x.results)}${x.results ? ` · ${baht(x.spend / x.results)}/ผลลัพธ์` : ''}` : 'ยังไม่ได้ใช้เงินยิงแอดในเดือนนี้'}
-      ${x.link ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">${x.key.startsWith('ad:') ? 'เปิดแอด' : 'เปิดโพสต์'}</a>` : ''}</small>
+      ${x.adIds.length && c.act ? ` · <a href="https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(c.act)}&selected_ad_ids=${encodeURIComponent(x.adIds.join(','))}" target="_blank" rel="noopener" title="เปิดบัญชีโฆษณาของคลินิก แล้วเลือกแอด ${x.adIds.length} ตัวของโปรนี้ไว้ให้">เปิดใน Ads Manager</a>` : ''}
+      ${x.link && !x.key.startsWith('ad:') ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">เปิดโพสต์</a>` : ''}</small>
   </article>`;
 }
 function renderPromo(){
