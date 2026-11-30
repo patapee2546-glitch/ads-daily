@@ -795,11 +795,20 @@ tbody tr:active{background:var(--accent-tint-2)}
 .lens-btn{margin-top:8px;width:100%}.lens-steps{margin:6px 0 0;padding-left:20px;font-size:12px;color:var(--text-2)}.lens-steps li{margin:2px 0}
 .nb-btn{margin:10px 0 4px}
 .promo-clinic{margin-bottom:12px}.promo-clinic h3{margin:0 0 10px;font-size:15px}
-.promo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
-.promo-card{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--tint)}
-.promo-card img,.promo-noimg{width:72px;height:72px;object-fit:cover;border-radius:8px;background:var(--hover)}
-.promo-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}.promo-top .pill{margin-left:auto}
-.promo-lines{margin:6px 0;padding-left:16px;font-size:12.5px;color:var(--text)}.promo-lines li{margin:2px 0}
+.promo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
+.promo-card{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--tint);min-width:0}
+.promo-img{all:unset;cursor:zoom-in;display:block;border-radius:10px;overflow:hidden;background:var(--hover)}.promo-img:focus-visible{outline:2px solid var(--accent)}
+.promo-img img{display:block;width:100%;max-height:520px;object-fit:contain}
+.promo-noimg{display:grid;place-items:center;height:160px;border-radius:10px;background:var(--hover);color:var(--text-3);font-size:12px}
+.promo-strip{display:flex;gap:6px;overflow-x:auto}.promo-strip button{all:unset;cursor:pointer;flex:none;border-radius:6px;overflow:hidden}.promo-strip button:focus-visible{outline:2px solid var(--accent)}
+.promo-strip img{width:64px;height:64px;object-fit:cover;display:block}
+.promo-meta{display:flex;align-items:center;gap:8px;font-size:13px}.promo-meta .pill{margin-left:auto}
+.promo-cap{font-size:12.5px;color:var(--text-2)}.promo-cap summary{cursor:pointer;color:var(--text)}
+.promo-none{font-size:13px;margin:8px 2px}
+.promo-box{border:0;padding:12px;border-radius:14px;background:var(--pop);max-width:min(96vw,1100px);max-height:96vh}.promo-box::backdrop{background:oklch(0% 0 0 / .7)}
+.promo-box img{display:block;max-width:100%;max-height:82vh;margin:auto;object-fit:contain}.promo-box [data-pbox=x]{position:absolute;top:8px;right:8px}
+.promo-nav{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px;color:var(--text-2)}
+@media (max-width:560px){.promo-grid{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -3293,18 +3302,26 @@ function renderReports(){
         ${j.log && j.status === 'failed' ? `<details><summary>ดู log</summary><pre>${esc(j.log)}</pre></details>` : ''}</div>`; }).join('')
       || `<div class="job muted">ยังไม่ได้สร้างรีพอร์ตจากเครื่องนี้ · กดงานในปฏิทินด้านบน</div>`}</div>`;
 }
-// ---- โปรประจำเดือน: promos of the selected Spe's clinics in one month, read from the ads that spent that month
-// (angel-ads {month}); an ad counts as a promo when its copy has a price / discount / freebie.
-// ponytail: keyword regex on the ad copy; a promo told only inside the picture is missed. Upgrade = OCR or a typed promo list.
+// ---- โปรประจำเดือน: each clinic's promo artwork for one month, from its page posts that month + the posts behind the
+// ads that spent that month (angel-ads {month}: full-size images, carousels included).
+// ponytail: keyword rules. "Monthly promo" = the caption, ad name or text in the picture names that month (ธันวาคม / ธ.ค. /
+// Dec / 12.12 / 1-30/12) or says โปรประจำเดือน / เดือนเกิด / เฉพาะเดือนนี้. Ordinary price ads are not shown at all.
 const PROMO_RX = /\d[\d,]*\s*(?:฿|บาท|\.-|-\.|baht)|฿\s*\d|ราคาพิเศษ|ส่วนลด|ลด\s*\d|ลดเหลือ|โปร(?!แกรม|ไฟล์|ดัก)|promotion|ฟรี|free|แถม|เหลือ(?:เพียง|แค่)?\s*\d|\d\s*แถม\s*\d|special/i;
-const PRICE_LINE_RX = /\d[\d,]*\s*(?:฿|บาท|\.-|-\.|baht)|฿\s*\d|ลด\s*\d|ลดเหลือ|ส่วนลด|ราคาพิเศษ|แถม|ฟรี|free|special|เหลือ(?:เพียง|แค่)?\s*\d/i;
-const priceLines = body => [...new Set(String(body || '').split(/\n+/).map(l => l.trim()).filter(l => l && PRICE_LINE_RX.test(l)))].slice(0, 6);
-console.assert(PROMO_RX.test('Smooth Skin Edit 199.-') && PROMO_RX.test('ซื้อ 1 แถม 1') && PROMO_RX.test('จาก 2,990 เหลือ 1,990') && PROMO_RX.test('WEDNESDAY SPECIAL')
-  && !PROMO_RX.test('ปรึกษาแพทย์ ทักแชทได้เลย') && !PROMO_RX.test('โปรแกรมดูแลผิว') && priceLines('หัวข้อ\nเพียง 299 บาท\nทักเลย').join() === 'เพียง 299 บาท', 'promo rules');
 const MONTH_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MONTH_TH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
-const PROMO = {};   // 'owner|YYYY-MM' -> {clinicId: {ads} | 'loading' | {error}}
-let promoMonth = '';
+const MONTH_TH_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const MONTH_WORDS = /โปรประจำเดือน|โปรโมชั่?นเดือน|เดือนเกิด|พิเศษเฉพาะเดือน|เฉพาะเดือนนี้|ถึงสิ้นเดือน|ทั้งเดือน|monthly\s*promo/i;
+const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// how strongly a caption says "this month's promo" (0 = not at all)
+function monthScore(text, month){
+  const n = +month.slice(5), t = String(text || ''), mm = String(n);
+  const rx = new RegExp(`${MONTH_TH[n - 1]}|${reEsc(MONTH_TH_S[n - 1])}|\\b${MONTH_EN[n - 1]}\\b|\\b${MONTH_EN[n - 1].slice(0, 3)}\\b|(?:^|[^\\d.])0?${mm}\\.0?${mm}(?![\\d.])|(?:^|[^\\d/])\\d{1,2}\\s*\\/\\s*0?${mm}(?![\\d])`, 'i');
+  return (rx.test(t) ? 2 : 0) + (MONTH_WORDS.test(t) ? 2 : 0);
+}
+console.assert(monthScore('🎉 11.11 & Happy Birthday Dr. Lalida! เดือนเกิดคุณหมอ', '2026-11') >= 4 && monthScore('THE DECEMBER BEAUTY EDIT พิเศษเฉพาะ เดือนธันวาคม นี้เท่านั้น!', '2026-12') >= 2
+  && monthScore('ลด 20% ทักแชทเลย', '2026-12') === 0 && monthScore('โปร 1/12 - 31/12 เท่านั้น', '2026-12') >= 2 && monthScore('ONDA PRO 60,000 ลดเหลือ 16,999', '2026-11') === 0 && monthScore('เพียง 1,111 บาท', '2026-11') === 0 && PROMO_RX.test('เพียง 6,999.-') && !PROMO_RX.test('โปรแกรมดูแลผิว'), 'promo rules');
+const PROMO = {};   // 'owner|YYYY-MM' -> {clinicId: {ads, posts} | 'loading' | {error}}
+let promoMonth = '', promoSets = [];   // promoSets[i] = the images of card i, for the lightbox
 function loadPromo(key, month, cs){
   const P = PROMO[key] = {};
   for (const c of cs) { P[c.id] = 'loading';
@@ -3313,34 +3330,87 @@ function loadPromo(key, month, cs){
       if (view === 'promo' && !typingInMain()) { fxKey = ''; render(); }
     }); }
 }
-function promoCards(ads){
+// text inside promo pictures (Tesseract, same engine as ตรวจกฎ Meta), cached per image url for the page's lifetime.
+// ponytail: one image per card (the first), one at a time; Thai OCR on stylised posters misses words. Upgrade = store OCR server-side.
+const PROMO_OCR = {}, promoOcrQueue = [];   // url -> {text} when read | 'queued' | 'busy'
+let promoOcrBusy = false;
+async function promoOcrNext(){
+  if (promoOcrBusy) return;
+  const url = promoOcrQueue.find(u => PROMO_OCR[u] === 'queued'); if (!url) return;
+  promoOcrBusy = true; PROMO_OCR[url] = 'busy';
+  try {
+    const {data: {session}} = await sb.auth.getSession();
+    const r = await fetch(`${SB_URL}/functions/v1/policy-check`, {method: 'POST', body: JSON.stringify({proxy: url}),
+      headers: {'Content-Type': 'application/json', apikey: SB_ANON, Authorization: `Bearer ${session?.access_token}`}});
+    const blob = await r.blob(); if (!r.ok || !/^image\//.test(blob.type)) throw new Error('no image');
+    if (!window.Tesseract) await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    ocrW ??= await Tesseract.createWorker(['tha', 'eng']);
+    PROMO_OCR[url] = {text: (await ocrW.recognize(blob)).data.text || ''};
+  } catch { PROMO_OCR[url] = {text: ''}; }
+  promoOcrBusy = false; promoOcrQueue.splice(promoOcrQueue.indexOf(url), 1);
+  if (view === 'promo' && !typingInMain()) render();
+  promoOcrNext();
+}
+// one item per post (an ad built from a post joins that post); ads with no readable post stand alone
+function promoItems(d, c, month){
   const by = new Map();
-  for (const a of ads || []) { if (!PROMO_RX.test(a.name + '\n' + (a.body || ''))) continue;
-    const key = String(a.body || a.name).replace(/\s+/g, ' ').trim(), x = by.get(key) ?? {names: [], spend: 0, results: 0, active: false, thumb: null, lines: priceLines(a.body).length ? priceLines(a.body) : priceLines(a.name)};
-    x.names.push(a.name); x.spend += a.spend || 0; x.results += a.results || 0; x.active ||= a.status === 'ACTIVE'; x.thumb ||= a.thumb; by.set(key, x); }
-  return [...by.values()].sort((a, b) => b.spend - a.spend);
+  for (const p of d?.posts || []) by.set(p.id, {key: p.id, text: p.message, images: p.images || [], link: p.permalink, created: p.created, spend: 0, results: 0, ads: [], active: false});
+  for (const a of d?.ads || []) {
+    const key = a.sid && by.has(a.sid) ? a.sid : 'ad:' + String(a.body || a.name).replace(/\s+/g, ' ').trim();
+    const x = by.get(key) ?? by.set(key, {key, text: a.body || '', images: a.thumb ? [a.thumb] : [], link: `https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(c.act)}&selected_ad_ids=${encodeURIComponent(a.id)}`, created: null, spend: 0, results: 0, ads: [], active: false}).get(key);
+    x.spend += a.spend || 0; x.results += a.results || 0; x.ads.push(a.name); x.active ||= a.status === 'ACTIVE';
+  }
+  const items = [...by.values()].map(x => { const all = x.text + '\n' + x.ads.join('\n'), seen = PROMO_OCR[x.images[0]]?.text ?? '';
+    return {...x, score: monthScore(all, month) || monthScore(seen, month), promo: PROMO_RX.test(all + '\n' + seen)}; });
+  // priced but no month in the words: read the picture (lazily, one at a time) before deciding
+  for (const x of items) if (!x.score && x.promo && x.images[0] && !(x.images[0] in PROMO_OCR)) { PROMO_OCR[x.images[0]] = 'queued'; promoOcrQueue.push(x.images[0]); }
+  promoOcrNext();
+  const order = (a, b) => b.score - a.score || b.spend - a.spend || String(b.created).localeCompare(String(a.created));
+  return {monthly: items.filter(x => x.score > 0).sort(order), reading: items.filter(x => !x.score && x.promo && typeof PROMO_OCR[x.images[0]] === 'string').length};
+}
+function promoCard(x, c){
+  const i = promoSets.push(x.images) - 1, lines = String(x.text || '').split('\n').map(l => l.trim()).filter(Boolean);
+  return `<article class="promo-card">
+    ${x.images.length ? `<button class="promo-img" data-pimg="${i}|0" aria-label="ดูรูปเต็ม"><img src="${esc(x.images[0])}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>` : '<div class="promo-noimg">ไม่มีรูป</div>'}
+    ${x.images.length > 1 ? `<div class="promo-strip">${x.images.map((u, k) => `<button data-pimg="${i}|${k}" aria-label="รูปที่ ${k + 1}"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>` : ''}
+    <div class="promo-meta"><b>${esc(c.name)}</b>${x.ads.length ? `<span class="pill ${x.active ? 'ok' : ''}">${x.active ? 'แอดเปิดอยู่' : 'แอดหยุดแล้ว'}</span>` : '<span class="pill">โพสต์เพจ</span>'}</div>
+    ${lines.length ? `<details class="promo-cap"><summary>${lines.slice(0, 3).map(esc).join('<br>')}</summary>${lines.slice(3).map(esc).join('<br>')}</details>` : ''}
+    <small class="muted">${x.ads.length ? `แอด ${x.ads.length} ตัว · ใช้ ${baht(x.spend)} · ผลลัพธ์ ${int(x.results)}${x.results ? ` · ${baht(x.spend / x.results)}/ผลลัพธ์` : ''}` : 'ยังไม่ได้ใช้เงินยิงแอดในเดือนนี้'}
+      ${x.link ? ` · <a href="${esc(x.link)}" target="_blank" rel="noopener">${x.key.startsWith('ad:') ? 'เปิดแอด' : 'เปิดโพสต์'}</a>` : ''}</small>
+  </article>`;
 }
 function renderPromo(){
-  const now = TODAY.slice(0, 7); promoMonth ||= now;
+  const now = TODAY.slice(0, 7); promoMonth ||= now; promoSets = [];
   const months = []; for (let d = new Date(now + '-01T00:00:00Z'), i = 0; i < 13; i++, d.setUTCMonth(d.getUTCMonth() - 1)) months.push(d.toISOString().slice(0, 7));
   const label = m => `${MONTH_EN[+m.slice(5) - 1]} ${MONTH_TH[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
   const cs = db.clinics.filter(c => c.act), key = OWNER + '|' + promoMonth;
   if (!PROMO[key]) loadPromo(key, promoMonth, cs);
   const P = PROMO[key], busy = cs.filter(c => P[c.id] === 'loading').length;
-  const head = `<div class="dash-h"><h2>โปรประจำเดือน</h2><p>โปรของทุกคลินิกของ ${esc(OWNER_NAME[OWNER] || OWNER)} อ่านจากแอดที่ใช้เงินในเดือนนั้น · จับจากราคา/ลด/แถม/ฟรีในข้อความแอด</p></div>
+  const head = `<div class="dash-h"><h2>โปรประจำเดือน</h2><p>ภาพโปรของทุกคลินิกของ ${esc(OWNER_NAME[OWNER] || OWNER)} จากโพสต์เพจและแอดที่ยิงในเดือนนั้น · โปรที่ระบุเดือนขึ้นก่อน</p></div>
     <div class="ang-ctl"><select id="promoMonth" aria-label="เดือน">${months.map(m => `<option value="${m}" ${m === promoMonth ? 'selected' : ''}>${label(m)}</option>`).join('')}</select>
     ${busy ? `<span class="muted">กำลังดึงจาก Meta… เหลือ ${busy}/${cs.length} คลินิก</span>` : ''}</div>`;
+  const none = [], errs = [];
   const body = cs.map(c => { const d = P[c.id];
-    const inner = d === 'loading' ? '<p class="muted">กำลังดึง…</p>' : d?.error ? `<p class="t-bad">${esc(d.error)}</p>`
-      : (cards => cards.length ? `<div class="promo-grid">${cards.map(x => `<article class="promo-card">
-          ${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="promo-noimg"></div>'}
-          <div><div class="promo-top"><b>${esc(x.names[0])}</b>${x.names.length > 1 ? `<small class="muted"> +${x.names.length - 1} แอด</small>` : ''}<span class="pill ${x.active ? 'ok' : ''}">${x.active ? 'เปิดอยู่' : 'หยุดแล้ว'}</span></div>
-          ${x.lines.length ? `<ul class="promo-lines">${x.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
-          <small class="muted">ใช้ ${baht(x.spend)} · ผลลัพธ์ ${int(x.results)}${x.results ? ` · ${baht(x.spend / x.results)}/ผลลัพธ์` : ''}</small></div></article>`).join('')}</div>`
-        : '<p class="muted">ไม่มีแอดโปรเดือนนี้</p>')(promoCards(d?.ads));
-    return `<section class="card pad promo-clinic"><h3>${esc(c.name)}</h3>${inner}</section>`; }).join('');
-  return head + (cs.length ? body : '<div class="card pad muted">ไม่มีคลินิกที่มีบัญชีโฆษณา</div>');
+    if (d === 'loading') return '';
+    if (d?.error) { errs.push(`${c.name}: ${d.error}`); return ''; }
+    const {monthly, reading} = promoItems(d, c, promoMonth);
+    if (!monthly.length) { none.push(c.name + (reading ? ` (กำลังอ่านรูป ${reading})` : '')); return ''; }
+    return `<section class="card pad promo-clinic"><h3>${esc(c.name)}</h3><div class="promo-grid">${monthly.map(x => promoCard(x, c)).join('')}</div></section>`; }).join('');
+  return head + (cs.length ? body : '<div class="card pad muted">ไม่มีคลินิกที่มีบัญชีโฆษณา</div>')
+    + (none.length ? `<p class="muted promo-none">ยังไม่เจอโปรประจำเดือนนี้: ${none.map(esc).join(', ')}</p>` : '')
+    + (errs.length ? `<p class="t-bad promo-none">ดึงไม่ได้: ${errs.map(esc).join(' · ')}</p>` : '');
 }
+// lightbox: a <dialog> made once; arrows / thumbnails move through the card's images
+function promoShow(i, k){
+  let dl = $('#promoBox');
+  if (!dl) { document.body.insertAdjacentHTML('beforeend', '<dialog id="promoBox" class="promo-box" aria-label="ภาพโปร"><button class="ghost icon" data-pbox="x" aria-label="ปิด">×</button><img alt=""><div class="promo-nav"><button class="ghost" data-pbox="-1" aria-label="รูปก่อนหน้า">‹</button><span></span><button class="ghost" data-pbox="1" aria-label="รูปถัดไป">›</button></div></dialog>');
+    dl = $('#promoBox'); dl.addEventListener('click', e => { const b = e.target.closest('[data-pbox]'); if (e.target === dl || b?.dataset.pbox === 'x') return dl.close();
+      if (b) { const n = promoSets[+dl.dataset.i].length; promoShow(+dl.dataset.i, (+dl.dataset.k + +b.dataset.pbox + n) % n); } }); }
+  const set = promoSets[i]; dl.dataset.i = i; dl.dataset.k = k;
+  dl.querySelector('img').src = set[k]; dl.querySelector('.promo-nav span').textContent = `${k + 1}/${set.length}`; dl.querySelector('.promo-nav').hidden = set.length < 2;
+  if (!dl.open) dl.showModal();
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-pimg]'); if (b) { const [i, k] = b.dataset.pimg.split('|').map(Number); promoShow(i, k); } });
 document.addEventListener('change', e => { if (e.target.id === 'promoMonth') { promoMonth = e.target.value; fxKey = ''; render(); } });
 const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
   : `<div class="card"><div class="card-h"><b>ข้อความสรุป ${thDate(day)}</b><span>วางใน LINE หรือ Obsidian ได้</span></div><pre>${esc(summaryText(day))}</pre></div>`;
