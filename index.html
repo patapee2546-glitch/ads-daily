@@ -793,6 +793,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .gate-or{display:flex;align-items:center;gap:10px;color:var(--text-3);font-size:12px;margin:4px 0}.gate-or::before,.gate-or::after{content:"";flex:1;height:1px;background:var(--line-2)}
 .btn-google{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font-weight:500;cursor:pointer}.btn-google:hover{background:var(--hover)}.btn-google:focus-visible{outline:2px solid var(--accent)}
 .lens-btn{margin-top:8px;width:100%}.lens-steps{margin:6px 0 0;padding-left:20px;font-size:12px;color:var(--text-2)}.lens-steps li{margin:2px 0}
+.nb-btn{margin:10px 0 4px}
 </style>
 </head>
 <body>
@@ -1676,6 +1677,8 @@ function renderDash(){
   </div>`;
 }
 
+// NotebookLM notebook with the Thai medical-facility ad law guide (เปิดใน NotebookLM): swap the link here
+const NOTEBOOK_URL = 'https://notebook.google.com/notebook/79018bd5-ef67-4da8-9b4b-cb00f1b102c5';
 // ---- ตรวจกฎ Meta: rule engine in the browser, no AI. Rules = Meta Advertising Standards + Thai medical-facility ad law
 // Structure follows the meta-ad-policy-checker skill (github gooseworks-ai/goose-skills): its policy keys, Block/Fix Required/Caution, PASS/FIX REQUIRED/BLOCK, risk score.
 // ponytail: phrase rules only; they catch wording, not context, and cannot read text inside images. Upgrade = AI mode (policy-check).
@@ -1766,6 +1769,13 @@ console.assert(policyScan('ไม่มีภาพก่อน-หลัง ไ
   && policyMissing('โปรฟิลเลอร์ คลินิกเอ').some(m => /ฆสพ/.test(m.name)) && policyMissing('ปรึกษาคุณหมอ คลินิกเอ ฆสพ. 123/2567').some(m => /แพทย์/.test(m.name))
   && !policyMissing('ไม่มีแพทย์ในภาพ คลินิกเอ ฆสพ. 12').some(m => /แพทย์/.test(m.name)) && policyMissing('').length === 0, 'must-have rules');
 const LENS_PROMPT = `อธิบายทุกสิ่งในรูปต่อเนื่องย่อหน้าเดียว ระบุประเภทภาพ คัดลอกข้อความทุกคำ รวมคำว่า ฟรี พิเศษ No.1 ดีที่สุด แห่งแรก เชี่ยวชาญ 100% รับประกัน FDA ชื่อคลินิก แพทย์ คุณวุฒิ เลขอย. เลขฆสพ. ราคา วันที่ เบอร์โทร ไอดี โลโก้ ยี่ห้อ คำเตือน มีข้อความชักชวนซื้อสินค้าหรือผลิตภัณฑ์ไหม เช่น ซื้อได้ สั่งซื้อ จำหน่าย มีคนกี่คน เพศ ใส่อะไร ทำอะไร เป็นแพทย์ พยาบาล ดารา อินฟลูเอนเซอร์ หรือลูกค้า มีชื่อตำแหน่งไหม ถ้าเป็นดาราหรืออินฟลูเอนเซอร์ แต่งตัวเป็นแพทย์หรือใส่ชุดขาวคล้ายแพทย์ไหม มีข้อความ 'ภาพพรีเซ็นเตอร์' กำกับไหม ถ้ามีแพทย์ในภาพ แพทย์ถือหรือยืนอยู่กับยา เครื่องมือแพทย์ หรือผลิตภัณฑ์ใดไหม เปิดเผยหน้าอกหรืออวัยวะเพศไหม เห็นทั้งหมดหรือบางส่วน มีปิดบังไหม อนาจารหรือยั่วยุกามารมณ์ไหม มีสัญลักษณ์เปรียบอวัยวะเพศไหม แสดงหัตถการไหม เช่น ผ่าตัด ฉีด เจาะ เลเซอร์ ถ้ามีหัตถการ ทำกับตัวเองหรือทำกับผู้อื่น มีเจ็บปวด เลือด อวัยวะภายในไหม มีผลิตภัณฑ์อะไร ประเภทใด ชื่อ ยี่ห้อ เลขทะเบียน ถ้าเครื่องมือแพทย์เห็นกี่เปอร์เซ็นต์ มีภาพก่อน-หลังไหม ระบุระยะเวลาไหม เป็นภาพจากการ Live สดหรือไม่ มีสัญลักษณ์ Live ปรากฏไหม มีข้อความหรือภาพถวายพระพร พระบรมฉายาลักษณ์ หรืออ้างอิงสถาบันพระมหากษัตริย์ไหม บอกเฉพาะที่เห็นจริง อย่าคาดเดา อย่าแสดงความเห็น อ่านไม่ออกระบุไม่ชัดเจน เขียนต่อเนื่องย่อหน้าเดียว ห้ามขึ้นบรรทัดใหม่ ห้ามแยกหัวข้อ`;
+function notebookBundle(){
+  const all = pol.text + (pol.ocr ? '\n\n[ตัวหนังสือในรูป/คลิป]\n' + pol.ocr : '');
+  const found = [...new Set(policyScan(all).hits.map(h => `- [${SEV[h.r.sev][0]}] ${h.r.name}: ${h.word}`))]
+    .concat([...new Set(pol.media.flatMap(m => m.vis.map(v => `- [${SEV[v.sev][0]}] ภาพ: ${v.name}`)))])
+    .concat(policyMissing(all).map(m => `- [ขาด] ${m.name}`));
+  return `ข้อความ/คำบรรยายแอด:\n${all.trim()}\n\nจุดที่ระบบเจอ:\n${found.join('\n') || '- ไม่พบ'}\n\nจงช่วยตรวจตามกฎหมายโฆษณาสถานพยาบาล และร่างโฆษณาใหม่ที่ถูกกฎหมาย เพื่อแก้ไขให้ถูกต้อง`;
+}
 async function copyText(t){
   try { await navigator.clipboard.writeText(t); return true; }
   catch { const a = Object.assign(document.createElement('textarea'), {value: t}); a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
@@ -1801,6 +1811,7 @@ function policyResultHTML(){
       <div class="ppol">Policy: ${/กฎหมาย/.test(g.r.pol) ? esc(g.r.pol) : `<a href="${POLICY_INDEX}" target="_blank" rel="noopener">${esc(g.r.pol)}</a>`}</div>
       ${g.words.length ? `<div class="pw">${g.words.map(w => `<mark class="pm ${g.r.sev}">${esc(w)}</mark>`).join(' ')}</div>` : ''}
       <div class="pwhy">${esc(g.r.why)}</div><div class="pfix">แก้: ${esc(g.r.fix)}</div></div>`).join('') || '<div class="muted">ไม่พบ</div>'}
+    <button class="ghost nb-btn" id="polNotebook" type="button">เปิดใน NotebookLM · ให้ช่วยร่างใหม่</button>
     <h3 class="ph3">ข้อความที่ไฮไลต์</h3><div class="ptext">${marked}</div>
     ${safe !== all ? `<h3 class="ph3">ข้อความที่ตัดคำเสี่ยงแล้ว <button class="link" id="polCopy">คัดลอก</button></h3><div class="ptext" id="polSafe">${esc(safe)}</div>
       <p class="muted" style="font-size:11px">ตัดเฉพาะคำที่แทนได้อัตโนมัติ ข้อที่เหลือต้องเขียนใหม่เอง</p>` : ''}
@@ -1819,7 +1830,7 @@ function renderPolicy(){
       <label class="pl" style="margin-top:14px">รูป / คลิปแอด (อัปโหลด หรือกด Cmd+V วางภาพ)</label>
       <label class="pdrop"><input type="file" id="polFile" accept="image/*,video/*" multiple hidden><span>เลือกไฟล์รูปหรือคลิป</span><small class="muted">อ่านตัวหนังสือในภาพ + ดูว่ามีภาพก่อน-หลัง เข็ม เลือด ซูมไขมัน ชุดชั้นใน · คลิปดูทุก ~3 วินาที</small></label>
       <button class="ghost lens-btn" id="polLens" type="button">ตรวจลึกด้วย Google Lens</button>
-      ${pol.lens ? '<ol class="lens-steps"><li>วางรูปใน Lens</li><li>เลือกโหมด AI แล้ววาง prompt (คัดลอกไว้ให้แล้ว)</li><li>คัดลอกคำตอบกลับมาวางในช่องข้อความแอดด้านล่าง</li></ol>' : ''}
+      ${pol.lens ? '<ol class="lens-steps"><li>วางรูปใน Lens</li><li>เลือกโหมด AI แล้ววาง prompt (คัดลอกไว้ให้แล้ว)</li><li>คัดลอกคำตอบกลับมาวางในช่องข้อความแอดด้านล่าง</li><li>กดเปิดใน NotebookLM เพื่อให้ร่างใหม่</li></ol>' : ''}
       <label class="pl" style="margin-top:14px">ข้อความแอด (แก้ได้ ตรวจทันทีที่พิมพ์)</label>
       <textarea id="polText" class="ptarea" placeholder="วางแคปชัน / หัวข้อ / ข้อความในรูป">${esc(pol.text)}</textarea>
       <p class="muted" style="font-size:11px">ใช้ได้ทั้งแอดใหม่ก่อนยิง และแอดที่โดนปฏิเสธ · ตรวจคำ + ตัวหนังสือในภาพ + ภาพเสี่ยงคร่าว ๆ ไม่เข้าใจบริบทหรือเสียงพูด · Meta ยังเป็นผู้ตัดสินสุดท้าย</p>
@@ -1946,8 +1957,10 @@ async function policyFetch(){
 document.addEventListener('input', e => { if (e.target.id === 'polText') { pol.text = e.target.value; $('#polOut').innerHTML = policyResultHTML(); if (pol.run && !pol.run.busy) pol.run = null; const rb = $('#polRunBox'); if (rb) rb.innerHTML = runHTML(); } else if (e.target.id === 'polUrl') pol.url = e.target.value; });
 document.addEventListener('click', e => {
   if (e.target.id === 'polGo') policyFetch();
+  if (e.target.id === 'polNotebook') { copyText(notebookBundle()).then(ok => toast(ok ? 'คัดลอกแล้ว วางในช่องถามของ NotebookLM ได้เลย' : 'คัดลอกไม่ได้ ลองกดอีกครั้ง'));
+    window.open(NOTEBOOK_URL, '_blank', 'noopener'); }
   if (e.target.id === 'polLens') { copyText(LENS_PROMPT).then(ok => toast(ok ? 'คัดลอก prompt แล้ว · วางรูปใน Lens → โหมด AI → วาง prompt' : 'คัดลอกไม่ได้ ลองกดอีกครั้ง'));
-    window.open('https://lens.google.com/', '_blank', 'noopener'); if (!pol.lens) { pol.lens = true; e.target.insertAdjacentHTML('afterend', '<ol class="lens-steps"><li>วางรูปใน Lens</li><li>เลือกโหมด AI แล้ววาง prompt (คัดลอกไว้ให้แล้ว)</li><li>คัดลอกคำตอบกลับมาวางในช่องข้อความแอดด้านล่าง</li></ol>'); } }
+    window.open('https://lens.google.com/', '_blank', 'noopener'); if (!pol.lens) { pol.lens = true; e.target.insertAdjacentHTML('afterend', '<ol class="lens-steps"><li>วางรูปใน Lens</li><li>เลือกโหมด AI แล้ววาง prompt (คัดลอกไว้ให้แล้ว)</li><li>คัดลอกคำตอบกลับมาวางในช่องข้อความแอดด้านล่าง</li><li>กดเปิดใน NotebookLM เพื่อให้ร่างใหม่</li></ol>'); } }
   if (e.target.id === 'polCopy') navigator.clipboard?.writeText($('#polSafe').textContent).then(() => toast('คัดลอกข้อความแล้ว'));
 });
 document.addEventListener('keydown', e => { if (e.target.id === 'polUrl' && e.key === 'Enter') policyFetch(); });
