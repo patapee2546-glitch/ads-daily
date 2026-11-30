@@ -815,14 +815,6 @@ tbody tr:active{background:var(--accent-tint-2)}
 .alert-grid .sw{grid-column:1/-1;flex-direction:row;align-items:center;font-size:12px;color:var(--text-2)}.alert-set p{font-size:11.5px;margin:4px 0 0}
 .lv-card{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--tint);min-width:0}
 .lv-media{position:relative}.lv-play{position:absolute;top:8px;left:8px;background:oklch(0% 0 0 / .65);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;pointer-events:none}
-.lib-tabs{display:inline-flex;gap:4px;flex-wrap:wrap}.lib-tabs button{border:1px solid var(--line);background:var(--tint);border-radius:999px;padding:4px 12px;font-size:12.5px;color:var(--text-2);cursor:pointer}
-.lib-tabs button[aria-pressed=true]{background:var(--accent-tint-2);color:var(--text);font-weight:500}
-.lib-group{margin-bottom:12px;border-left:4px solid var(--ci,transparent)}.lib-group>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;font-size:15px;font-weight:600;list-style:none}.lib-group>summary small{font-weight:400}
-.lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}
-.lib-card{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--tint)}.lib-card:focus-visible{outline:2px solid var(--accent)}
-.lib-img{position:relative;aspect-ratio:1;background:var(--hover)}.lib-img img{width:100%;height:100%;object-fit:cover;display:block}
-.lib-img .lv-play{top:6px;left:6px}.lib-ad{position:absolute;right:6px;bottom:6px;background:var(--ok);color:#fff;border-radius:8px;padding:1px 7px;font-size:11px}
-.lib-cap{padding:0 8px 8px;font-size:12px;color:var(--text-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.lib-cap b{color:var(--text-3);font-weight:400}
 </style>
 </head>
 <body>
@@ -945,7 +937,6 @@ tbody tr:active{background:var(--accent-tint-2)}
     <button role="tab" data-view="brain"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="18.5" r="1.8"/><path d="M6 7.2 9.6 10.3M18 7.2l-3.6 3.1M6.4 17.9l3.3-3.6M17.6 17.4l-3.3-3.2"/></svg>สมอง</button>
     <button role="tab" data-view="promo"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>โปรประจำเดือน</button>
     <button role="tab" data-view="creatives"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m10 9 5 2.5-5 2.5Z"/><path d="M7 21h10"/></svg>สื่อที่รันอยู่</button>
-    <button role="tab" data-view="library"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>คลังโพสต์</button>
   </nav>
   <main id="main"></main>
   <aside id="panel" aria-label="รายละเอียดคลินิก"></aside>
@@ -3524,48 +3515,78 @@ function renderCreatives(){
 }
 
 // ---- export: one document used for both the PDF (printed) and the HTML file (saved)
-const EXPORT_CSS = `@page{size:A4 landscape;margin:9mm}
-*{box-sizing:border-box}body{margin:0;font-family:"Anuphan","Sukhumvit Set","Thonburi","Tahoma",sans-serif;color:#1d1d1f;background:#fff}
-.xp-page{page-break-after:always;break-after:page;padding:2mm 0}.xp-page:last-child{page-break-after:auto;break-after:auto}
-.xp-head{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid var(--ci,#1d1d1f);padding-bottom:4px;margin-bottom:6px}
-.xp-head h1{font-size:18pt;margin:0;color:var(--ci,#1d1d1f)}.xp-dot{display:inline-block;width:3mm;height:3mm;border-radius:50%;margin-right:2mm;vertical-align:middle}.xp-head span{font-size:10pt;color:#555}
-.xp-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5mm;height:172mm}
-.xp-card{display:grid;grid-template-columns:44% 1fr;gap:4mm;border:1px solid #ccc;border-top:2mm solid var(--ci,#ccc);border-radius:3mm;padding:3mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
-.xp-img{position:relative;background:#f2f2f2;border-radius:2mm;overflow:hidden;display:flex;align-items:center;justify-content:center}
-.xp-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}.xp-play{position:absolute;top:2mm;left:2mm;background:#000c;color:#fff;border-radius:2mm;padding:0 2mm;font-size:9pt}
-.xp-strip{display:flex;gap:1mm;margin-top:1mm}.xp-strip img{width:9mm;height:9mm;object-fit:cover;border-radius:1mm}
-.xp-txt{font-size:8.5pt;line-height:1.35;display:flex;flex-direction:column;gap:1.5mm;min-width:0}.xp-txt b{font-size:10pt}
-.xp-txt .m{color:#555}.xp-cap{white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical}
-.xp-num{margin-top:auto;border-top:1px solid #ddd;padding-top:1.5mm}.xp-num a{color:var(--ci,#3355cc)}
-table.xp-sum{width:100%;border-collapse:collapse;font-size:10pt}.xp-sum th,.xp-sum td{border-bottom:1px solid #ddd;padding:2mm;text-align:left}.xp-sum td.n,.xp-sum th.n{text-align:right}
-@media screen{body{background:#eee;padding:16px}.xp-page{background:#fff;max-width:1100px;margin:0 auto 16px;padding:16px;border-radius:8px}.xp-grid{height:auto;grid-template-rows:none}.xp-card{min-height:320px}.xp-img{max-height:420px}}`;
+// Client report layout (PDF + offline HTML). One family, IBM Plex Sans Thai (Thai and Latin cut to match, tabular figures);
+// the clinic's own CI colour is the only accent: its name, a light tint behind every artwork, the numbers that matter.
+const XP_FONT = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap';
+const EXPORT_CSS = `@page{size:A4 landscape;margin:10mm}
+*{box-sizing:border-box}
+body{margin:0;font-family:"IBM Plex Sans Thai","Sukhumvit Set","Thonburi",Tahoma,sans-serif;color:#1f2328;background:#fff;font-size:8.5pt;line-height:1.45;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.xp-page{--ci:#1f2328;--tint:color-mix(in srgb,var(--ci) 8%,#fff);display:flex;flex-direction:column;height:190mm;page-break-after:always;break-after:page}
+.xp-page:last-child{page-break-after:auto;break-after:auto}
+.xp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10mm;padding-bottom:3mm;margin-bottom:4mm;border-bottom:.6mm solid var(--ci)}
+.xp-head h1{margin:0;font-size:22pt;line-height:1.1;font-weight:600;color:var(--ci);letter-spacing:-.01em}
+.xp-tot{display:flex;gap:8mm;margin:0}.xp-tot div{text-align:right}.xp-tot dt{color:#6b7280;font-size:7.5pt}.xp-tot dd{margin:0;font-size:11pt;font-weight:600}
+.xp-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5mm;min-height:0}
+.xp-card{display:grid;grid-template-columns:44% 1fr;gap:4.5mm;padding:3.5mm;border:.25mm solid #e3e5e8;border-radius:2.5mm;min-height:0;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.xp-art{margin:0;display:flex;flex-direction:column;gap:1.5mm;min-height:0}
+.xp-frame{position:relative;flex:1;min-height:0;background:var(--tint);border-radius:1.5mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.xp-frame img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.xp-play{position:absolute;left:2mm;top:2mm;background:#1f2328;color:#fff;border-radius:1mm;padding:.3mm 2mm;font-size:7.5pt}
+.xp-strip{display:flex;gap:1mm}.xp-strip img{width:8mm;height:8mm;object-fit:cover;border-radius:.8mm}
+.xp-body{display:flex;flex-direction:column;min-width:0;min-height:0}
+.xp-body h2{margin:0;font-size:11pt;line-height:1.3;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.xp-where{margin:1mm 0 0;color:#6b7280;font-size:7.5pt;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.xp-cap{margin:2.5mm 0 0;white-space:pre-line;color:#3d434b;overflow:hidden;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical}
+.xp-metrics{margin:auto 0 0;padding-top:2.5mm;border-top:.25mm solid #e3e5e8;display:grid;grid-template-columns:repeat(3,1fr);gap:2mm}
+.xp-metrics dt{color:#6b7280;font-size:7pt}.xp-metrics dd{margin:0;font-size:12.5pt;font-weight:600}.xp-metrics div:last-child dd{color:var(--ci)}
+.xp-foot{margin:1.5mm 0 0;color:#6b7280;font-size:7.5pt;display:flex;justify-content:space-between;gap:3mm}.xp-foot a{color:var(--ci);text-decoration:none;font-weight:600}
+.xp-sum{width:100%;border-collapse:collapse;font-size:10pt}.xp-sum th{color:#6b7280;font-weight:400;font-size:8pt;text-align:left;padding:0 3mm 2mm;border-bottom:.4mm solid #1f2328}
+.xp-sum td{padding:2.6mm 3mm;border-bottom:.25mm solid #e3e5e8}.xp-sum .n{text-align:right}.xp-sum tfoot td{font-weight:600;border-bottom:0;border-top:.4mm solid #1f2328}
+.xp-dot{display:inline-block;width:3mm;height:3mm;border-radius:50%;margin-right:2.5mm;vertical-align:-.3mm}
+@media screen{body{background:#eceef1;padding:24px 12px}.xp-page{height:auto;max-width:1120px;margin:0 auto 24px;padding:28px;background:#fff;border-radius:10px}
+  .xp-grid{grid-template-columns:repeat(auto-fit,minmax(460px,1fr));grid-template-rows:none}.xp-card{height:400px}.xp-head{flex-wrap:wrap}}
+@media screen and (max-width:560px){.xp-card{grid-template-columns:1fr;height:auto}.xp-frame{height:320px}.xp-tot{flex-wrap:wrap;gap:4mm}.xp-page{padding:16px}}`;
 function exportDoc(){
   const L = LIVE[OWNER] || {}, all = db.clinics.filter(c => c.act), cs = liveClinic ? all.filter(c => String(c.id) === liveClinic) : all;
   const today = thLong(TODAY, true), spe = OWNER_NAME[OWNER] || OWNER, rows = [];
+  const fig = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
   let pages = '';
   for (const c of cs) { const d = L[c.id]; if (!d?.ads) continue; const cards = liveCards(d.ads); if (!cards.length) continue;
     const sum = {n: cards.length, s: cards.reduce((a, x) => a + x.spend7, 0), r: cards.reduce((a, x) => a + x.results7, 0)}; rows.push([c.name, sum, c.ci]);
-    for (let i = 0; i < cards.length; i += 4) {
-      pages += `<section class="xp-page" style="--ci:${c.ci || '#1d1d1f'}"><div class="xp-head"><h1>${esc(c.name)}</h1><span>สื่อที่รันอยู่ ${today} · ${sum.n} สื่อ · ใช้ 7 วัน ${baht(sum.s)}${cards.length > 4 ? ` · หน้า ${i / 4 + 1}/${Math.ceil(cards.length / 4)}` : ''}</span></div><div class="xp-grid">
-        ${cards.slice(i, i + 4).map(x => `<div class="xp-card"><div><div class="xp-img" style="height:${x.images?.length > 1 ? 66 : 76}mm">${x.images?.[0] ? `<img src="${esc(x.images[0])}" alt="">` : ''}${x.video ? '<span class="xp-play">▶ วิดีโอ</span>' : ''}</div>
-          ${x.images?.length > 1 ? `<div class="xp-strip">${x.images.slice(0, 8).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}</div>
-          <div class="xp-txt"><b>${esc(x.name)}</b><span class="m">${esc(x.campaign)} › ${esc(x.adset)}${x.n > 1 ? ` · ใช้ใน ${x.n} แอด` : ''}</span>
-            <div class="xp-cap">${esc(String(x.body || '').trim())}</div>
-            <div class="xp-num">${liveStats(x)}<br>เริ่ม ${liveDate(x.created)} · <a href="${amLink(c, x.ids)}">เปิดใน Ads Manager</a></div></div></div>`).join('')}</div></section>`;
-    }
+    const head = `<header class="xp-head"><h1>${esc(c.name)}</h1><dl class="xp-tot">${fig('สื่อที่กำลังรัน', sum.n)}${fig('ใช้ 7 วันรวม', baht(sum.s))}${fig('ข้อมูล ณ', today)}</dl></header>`;
+    for (let i = 0; i < cards.length; i += 4)
+      pages += `<section class="xp-page"${c.ci ? ` style="--ci:${c.ci}"` : ''}>${head}<div class="xp-grid">${cards.slice(i, i + 4).map(x => `<article class="xp-card">
+        <figure class="xp-art"><div class="xp-frame">${x.images?.[0] ? `<img src="${esc(x.images[0])}" alt="">` : ''}${x.video ? '<span class="xp-play">▶ วิดีโอ</span>' : ''}</div>
+          ${x.images?.length > 1 ? `<div class="xp-strip">${x.images.slice(1, 9).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}</figure>
+        <div class="xp-body"><h2>${esc(x.name)}</h2><p class="xp-where">${esc(x.campaign)} › ${esc(x.adset)}</p>
+          <p class="xp-cap">${esc(String(x.body || '').trim())}</p>
+          <dl class="xp-metrics">${fig('ใช้ 7 วัน', baht(x.spend7))}${fig('ผลลัพธ์', int(x.results7))}${fig('บาทต่อผลลัพธ์', x.results7 ? baht(x.spend7 / x.results7) : '–')}</dl>
+          <p class="xp-foot"><span>เริ่ม ${liveDate(x.created)}${x.n > 1 ? `, ใช้ใน ${x.n} แอด` : ''}</span><a href="${amLink(c, x.ids)}">เปิดใน Ads Manager</a></p></div></article>`).join('')}</div></section>`;
   }
   const tot = rows.reduce((a, [, x]) => ({n: a.n + x.n, s: a.s + x.s, r: a.r + x.r}), {n: 0, s: 0, r: 0});
-  pages += `<section class="xp-page"><div class="xp-head"><h1>สรุป · ${esc(spe)}</h1><span>สื่อที่รันอยู่ ${today}</span></div>
-    <table class="xp-sum"><tr><th>คลินิก</th><th class="n">จำนวนสื่อ</th><th class="n">ใช้ 7 วัน</th><th class="n">ผลลัพธ์</th><th class="n">฿/ผลลัพธ์</th></tr>
-    ${rows.map(([n, x, ci]) => `<tr><td><span class="xp-dot" style="background:${ci || '#1d1d1f'}"></span>${esc(n)}</td><td class="n">${x.n}</td><td class="n">${baht(x.s)}</td><td class="n">${int(x.r)}</td><td class="n">${x.r ? baht(x.s / x.r) : '–'}</td></tr>`).join('')}
-    <tr><th>รวม</th><th class="n">${tot.n}</th><th class="n">${baht(tot.s)}</th><th class="n">${int(tot.r)}</th><th class="n">${tot.r ? baht(tot.s / tot.r) : '–'}</th></tr></table></section>`;
+  pages += `<section class="xp-page"><header class="xp-head"><h1>สรุปสื่อที่กำลังรัน</h1><dl class="xp-tot">${fig('ผู้ดูแล', esc(spe))}${fig('คลินิก', rows.length)}${fig('ข้อมูล ณ', today)}</dl></header>
+    <table class="xp-sum"><thead><tr><th>คลินิก</th><th class="n">สื่อที่กำลังรัน</th><th class="n">ใช้ 7 วัน</th><th class="n">ผลลัพธ์</th><th class="n">บาทต่อผลลัพธ์</th></tr></thead><tbody>
+    ${rows.map(([n, x, ci]) => `<tr><td><span class="xp-dot" style="background:${ci || '#1f2328'}"></span>${esc(n)}</td><td class="n">${x.n}</td><td class="n">${baht(x.s)}</td><td class="n">${int(x.r)}</td><td class="n">${x.r ? baht(x.s / x.r) : '–'}</td></tr>`).join('')}</tbody>
+    <tfoot><tr><td>รวม</td><td class="n">${tot.n}</td><td class="n">${baht(tot.s)}</td><td class="n">${int(tot.r)}</td><td class="n">${tot.r ? baht(tot.s / tot.r) : '–'}</td></tr></tfoot></table></section>`;
   return {pages, title: `สื่อที่รันอยู่ ${spe} ${TODAY}`};
 }
 function livePrint(){
   const {pages, title} = exportDoc();
-  let box = $('#xpPrint'); if (!box) { document.body.insertAdjacentHTML('beforeend', `<div id="xpPrint"></div><style id="xpStyle">#xpPrint{display:none}@media print{body>*:not(#xpPrint){display:none!important}#xpPrint{display:block}${EXPORT_CSS.replace(/@media screen\{[\s\S]*\}$/, '')}}</style>`); box = $('#xpPrint'); }
+  if (!$('#xpFont')) document.head.insertAdjacentHTML('beforeend', `<link id="xpFont" rel="stylesheet" href="${XP_FONT}">`);
+  let box = $('#xpPrint'); if (!box) { document.body.insertAdjacentHTML('beforeend', `<div id="xpPrint"></div><style id="xpStyle">#xpPrint{display:none}@media print{body>*:not(#xpPrint){display:none!important}#xpPrint{display:block}${EXPORT_CSS.replace(/@media screen[\s\S]*$/, '')}}</style>`); box = $('#xpPrint'); }
   box.innerHTML = pages; const t = document.title; document.title = title;
-  const imgs = [...box.querySelectorAll('img')]; Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => { window.print(); document.title = t; });
+  const imgs = [...box.querySelectorAll('img')];
+  Promise.all([document.fonts.load('600 12pt "IBM Plex Sans Thai"', 'ก').catch(() => 0), ...imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))])
+    .then(() => { window.print(); document.title = t; });
+}
+// the offline file carries its font: Google's CSS for the family, every font file inlined as data
+async function xpFontCss(){
+  try {
+    const css = await (await fetch(XP_FONT)).text(), urls = [...new Set([...css.matchAll(/url\((https:[^)]+)\)/g)].map(m => m[1]))];
+    const data = await Promise.all(urls.map(async u => { const b = await (await fetch(u)).blob();
+      return new Promise(ok => { const f = new FileReader(); f.onload = () => ok([u, f.result]); f.readAsDataURL(b); }); }));
+    return data.reduce((c, [u, d]) => c.split(u).join(d), css);
+  } catch { return ''; }   // offline while exporting: the system Thai font takes over
 }
 // fbcdn has no CORS and its links expire: every image goes through the policy-check proxy into a data: URI
 async function proxyDataUri(url){
@@ -3582,7 +3603,7 @@ async function liveHtml(){
   for (let i = 0; i < urls.length && !liveCancel; i += 4) await Promise.all(urls.slice(i, i + 4).map(async u => { try { map[u] = await proxyDataUri(u); } catch { map[u] = ''; } done++; step(); }));
   if (liveCancel) { liveBusy = ''; liveCancel = false; if (view === 'creatives') render(); toast('ยกเลิกการสร้างไฟล์ HTML แล้ว'); return; }
   const html = pages.replace(/<img src="([^"]+)"/g, (m, u) => `<img src="${map[u.replace(/&amp;/g, '&')] || ''}"`);
-  const doc = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${EXPORT_CSS}</style></head><body>${html}</body></html>`;
+  const doc = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${await xpFontCss()}\n${EXPORT_CSS}</style></head><body>${html}</body></html>`;
   const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob([doc], {type: 'text/html'})), download: `สื่อที่รันอยู่-${OWNER_NAME[OWNER] || OWNER}-${TODAY}.html`});
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   liveBusy = ''; if (view === 'creatives') render();
@@ -3591,118 +3612,7 @@ async function liveHtml(){
 document.addEventListener('change', e => { if (e.target.id === 'liveClinic') { liveClinic = e.target.value; fxKey = ''; render(); } });
 document.addEventListener('click', e => { if (e.target.id === 'liveReload') { loadLive(true); fxKey = ''; render(); }
   else if (e.target.id === 'livePdf') livePrint(); else if (e.target.id === 'liveHtml') { if (liveBusy) liveCancel = true; else liveHtml(); } });
-
-// ---- คลังโพสต์: the clinic's page posts for 30–365 days (angel-ads {library}), split by type and grouped by procedure.
-// ponytail: keyword tagging on the caption; a post that names no procedure lands in "อื่น ๆ / ทั่วไป". Extend POST_TAGS to add more.
-const POST_TAGS = [
-  ['Botox', /botox|โบท็อก|โบท๊อก|โบทอก|โบทูลินัม|botulinum|neuronox|xeomin|dysport|nabota|aestox|hutox|ลดกราม|กรามใหญ่/i],
-  ['Filler · ปาก', /(?:filler|ฟิลเลอร์)[^\n]{0,25}ปาก|เติมปาก|ปากกระจับ|ปากอิ่ม/i],
-  ['Filler · คาง', /(?:filler|ฟิลเลอร์)[^\n]{0,25}คาง|เสริมคาง|คางวี/i],
-  ['Filler · ใต้ตา', /(?:filler|ฟิลเลอร์)[^\n]{0,25}ใต้ตา|ร่องใต้ตา|ใต้ตาลึก|ใต้ตาคล้ำ/i],
-  ['Filler', /filler|ฟิลเลอร์|restylane|juvederm|neuramis|e\.?p\.?t\.?q|biohya|radiesse/i],
-  ['ยกกระชับ (HIFU/Ulthera/Thermage)', /hifu|ไฮฟู|ulthera|ulthe|thermage|เทอร์มาจ|oligio|ultraformer|ยกกระชับ|หน้ายก/i],
-  ['เลเซอร์', /laser|เลเซอร์|pico|พิโค|กำจัดขน|ขนรักแร้|ipl/i],
-  ['Meso / Skin booster', /meso|มีโส|skin\s*booster|สกินบูสเตอร์|rejuran|รีจูรัน|juvelook|จูเวลุค|profhilo|sculptra|สกัลป์ตร้า|ฉีดผิว/i],
-  ['IV Drip', /drip|ดริป|วิตามินผิว|กลูต้า|\biv\b/i],
-  ['ร้อยไหม', /ร้อยไหม|thread\s*lift|ไหมก้างปลา/i],
-  ['สลายไขมัน / รูปร่าง', /สลายไขมัน|morpheus|มอร์เฟียส|onda|ออนด้า|ไขมัน|ปรับรูปร่าง|ต้นแขน|เอว|พุง|หุ่น/i],
-  ['ผิว / สิว / ฝ้า', /สิว|หลุมสิว|ฝ้า|รอยดำ|หน้าใส|ผิวใส|ผิวขาว|ทรีตเมนต์|treatment|รูขุมขน|peel|พีล/i],
-];
-// procedures the angle brain already knows that the list above does not cover (จมูก, ตา, ผม, ฟัน, กระดูก/ข้อ, …)
-const TAG_SEEN = /Botox|Filler|ยกกระชับ|ปรับรูปร่าง|กำจัดขน|สิว|ผิว/;
-const ALL_TAGS = POST_TAGS.concat(TREATS.filter(([k]) => !TAG_SEEN.test(k)));
-const FILLER_SUB = /^Filler · /, OTHER_TAG = 'อื่น ๆ / ทั่วไป';
-function postTags(text){
-  const t = String(text || ''), tags = ALL_TAGS.filter(([, rx]) => rx.test(t)).map(([k]) => k);
-  const out = tags.some(k => FILLER_SUB.test(k)) ? tags.filter(k => k !== 'Filler') : tags;   // a lips / chin / under-eye filler post is not also "Filler"
-  return out.length ? out : [OTHER_TAG];
-}
-console.assert(postTags('โปร Botox Xeomin 50U').join() === 'Botox' && postTags('ฟิลเลอร์ปาก Restylane').join() === 'Filler · ปาก'
-  && postTags('Juvelook + HIFU ยกกระชับ').join() === 'ยกกระชับ (HIFU/Ulthera/Thermage),Meso / Skin booster' && postTags('ประกาศวันหยุด').join() === OTHER_TAG
-  && postTags('ทำจมูกโอเพ่น').join() === 'จมูก', 'post tags');
-// the service a campaign is for, read from the clinic's own naming (each clinic sells different things):
-// "ADSIDEA - IB - กระดูกและข้อ 2" -> กระดูกและข้อ · "ADSIDEA I (ตัวเปิด) INBOX - Onda Pro - 5 สาขา" -> Onda Pro · "Valen Clinic | inbox | Botox" -> Botox
-// ponytail: skips channel / audience words by list; a new naming style may need words added to CAMP_SKIP
-const CAMP_SKIP = /^(?:adsidea.*|ib|re|re[-\s]?ib.*|.*\binbox\b.*|\(?ตัวเปิด\)?|awareness|engagement|promotion|promo|pro|csr|secret|สื่อขาย|รวมสื่อ|retarget.*|re\s*\d+\s*d(?:ay)?s?|\d+\s*สาขา|campaign|ทั่วไป|new|test|อื่นๆ|ข้อความ|messages?|การมีส่วนร่วม|การเข้าถึง)$/i;
-const squashT = t => String(t || '').toLowerCase().replace(/[\s​().\-_|]+/g, '');
-// boosted posts and Meta's auto-named campaigns carry no service name
-const CAMP_JUNK = /^(?:โพสต์|การโปรโมท|instagram post|แคมเปญที่|การมีส่วนร่วม|การเข้าถึง|จำนวนการกดถูกใจ|แคมเปญข้อความ|ทดสอบ)|\[\d|:\s/i;
-const SERVICE_SAME = {'ฟิลเลอร์': 'Filler', 'โบท็อกซ์': 'Botox', 'โบท็อก': 'Botox', 'โบท๊อก': 'Botox', 'โบท๊อกซ์': 'Botox', 'ไฮฟู': 'Hifu'};
-function serviceOf(name, clinic){
-  const camp = String(name || '').split('›')[0].trim();
-  if (CAMP_JUNK.test(camp)) return '';
-  const parts = camp.split(/\s+[-–]\s+|\s*\|\s*/).filter(x => !CAMP_JUNK.test(x))
-    .map(x => x.replace(/\(?สำเนา\)?|\bcopy\b|\bphoto\b|\bvdo\b|\bvideo\b|\breels?\b/gi, '').replace(/\s*\d+\s*$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
-  const hit = parts.map(x => x.replace(/\s*\/\s*(?:ข้อความ|เข้าถึง|การมีส่วนร่วม|messages?|reach|seted)$/i, '').replace(/\s*รอบ\S*\s*\d+\s*กม\.?.*$|\s*\d+\s*กม\.?.*$/i, '')
-      .replace(/^(?:\(?ตัวเปิด\)?|retargeting|retarget|re)\s+/i, '').replace(/\s*\d+$/, '').trim())
-    .find(x => !CAMP_SKIP.test(x) && (x.match(/[a-zก-๙]/gi) || []).length >= 3 && !/^\d/.test(x) && !(clinic && squashT(clinic).includes(squashT(x)))) || '';
-  return SERVICE_SAME[hit.toLowerCase()] || hit;
-}
-// captions write in Thai what campaigns name in English; words too common to identify a service are ignored
-const SERVICE_ALIAS = {filler: ['ฟิลเลอร์'], botox: ['โบท็อก', 'โบท๊อก', 'โบทอก'], ulthera: ['อัลเทอร่า', 'อัลเธอร่า', 'อัลเทอรา'], oligio: ['โอลิจิโอ', 'โอลิเจีย'],
-  laser: ['เลเซอร์'], hifu: ['ไฮฟู'], juvelook: ['จูเวลุค'], sculptra: ['สกัลป์ตร้า'], scuptra: ['สกัลป์ตร้า', 'sculptra'], onda: ['ออนด้า'], thermage: ['เทอร์มาจ'],
-  biostimulator: ['ไบโอสติมูเลเตอร์'], pico: ['พิโค'], rejuran: ['รีจูรัน'], profhilo: ['โปรไฟโล']};
-const SERVICE_STOP = /^(?:prime|max|plus|pro|body|face|program|special|promotion|โปรแกรม)$/i;
-const serviceWords = v => v.toLowerCase().split(/\s*[\/,&+]\s*|\s+และ\s+|\s+/).filter(w => w.length >= 4 && !SERVICE_STOP.test(w)).flatMap(w => [w, ...(SERVICE_ALIAS[w] || [])]);
-// groups for one post: the services of the ads built from it; else the clinic's service words found in the caption;
-// else the general procedure keywords (POST_TAGS); else อื่น ๆ
-function postGroups(p, vocab, clinic){
-  const t = String(p.message || '').toLowerCase();
-  // a clinic service is named in the caption (any word of it, 4+ letters, or its Thai spelling: "Ulthera Prime Max" matches "อัลเทอร่า")
-  const hit = vocab.filter(v => serviceWords(v).some(w => t.includes(w)));
-  if (hit.length) return hit;
-  const own = [...new Set((p.camps || []).map(n => serviceOf(n, clinic)).filter(Boolean))];
-  const gen = postTags(p.message);
-  if (!vocab.length) return own.length ? own : gen;   // a clinic with no campaign names yet: the general procedure list
-  // the clinic sells only its own services: a general keyword counts only when it points at one of them ("กระดูก/ข้อ" -> กระดูกและข้อ)
-  const mapped = [...new Set(gen.map(g => vocab.find(v => g.split(/\s*[\/·()]\s*|\s+/).some(w => w.length >= 3 && squashT(v).includes(squashT(w))))).filter(Boolean))];
-  return mapped.length ? mapped : own.length ? own : [OTHER_TAG];
-}
-console.assert(serviceOf('ADSIDEA - IB - กระดูกและข้อ 2 › ชญ 40-65+') === 'กระดูกและข้อ' && serviceOf('ADSIDEA I (ตัวเปิด) INBOX - Onda Pro - 5 สาขา') === 'Onda Pro'
-  && serviceOf('Valen Clinic | inbox | Botox › interest', 'Valen Clinic') === 'Botox' && serviceOf('ADSIDEA I INBOX RE 30D | RE 30D | Onda | สเตเดียมวัน (สยาม)') === 'Onda'
-  && serviceOf('ADSIDEA - RE-IB รวมสื่อ › Retargeting') === '' && serviceOf('ADSIDEA - Campaign - Inbox - รากฟันเทียม - 2') === 'รากฟันเทียม'
-  && serviceOf('ฟิลเลอร์ / ข้อความ') === 'Filler' && serviceOf('โพสต์บน Instagram: Dermacare รักษาหลุมสิว...') === '' && serviceOf('4 (29.5.67)') === ''
-  && serviceOf('ตัวเปิด Ulthera Prime Max รอบคลินิก 20 กม. › F 25-55') === 'Ulthera Prime Max' && serviceOf('Retargeting Filler รอบคลินิก 20 กม./seted › คนเคย') === 'Filler'
-  && postGroups({message: 'หลังทำฟิลเลอร์ 5cc ยกแก้ม หน้ายก', camps: ['ตัวเปิด Ulthera Prime Max รอบคลินิก 20 กม.']}, ['Filler', 'Ulthera Prime Max'], 'L').join() === 'Filler'
-  && postGroups({message: 'Prime time ลดราคา', camps: []}, ['Ulthera Prime Max'], 'L').join() === OTHER_TAG
-  && postGroups({message: 'รีวิวลูกค้า', camps: ['ตัวเปิด Laser รอบคลินิก 20 กม.']}, ['Filler', 'Laser'], 'L').join() === 'Laser'
-  && postGroups({message: 'ปวดเข่า กระดูกและข้อ', camps: []}, ['กระดูกและข้อ'], 'K').join() === 'กระดูกและข้อ'
-  && postGroups({message: 'ปวดไหล่ ข้อเข่าเสื่อม', camps: []}, ['กระดูกและข้อ'], 'K').join() === 'กระดูกและข้อ'
-  && postGroups({message: 'ดริปวิตามินผิวใส', camps: []}, ['กระดูกและข้อ'], 'K').join() === OTHER_TAG, 'library services');
-const LIB = {};   // 'clinicId|days' -> {posts} | 'loading' | {error}
-let libClinic = '', libDays = 90, libKind = 'all';
-const LIB_KIND = [['all', 'ทั้งหมด'], ['video', 'วิดีโอ/Reels'], ['image', 'ภาพ'], ['album', 'อัลบั้ม/หลายภาพ']];
-function renderLibrary(){
-  const cs = db.clinics.filter(c => c.act || c.pages?.length);
-  if (!cs.some(c => String(c.id) === libClinic)) libClinic = String(cs[0]?.id ?? '');
-  const c = cs.find(x => String(x.id) === libClinic), key = libClinic + '|' + libDays;
-  if (c && !LIB[key]) { LIB[key] = 'loading';
-    sb.functions.invoke('angel-ads', {body: {clinic_id: c.id, library: libDays}}).then(async ({data, error}) => {
-      LIB[key] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
-      if (view === 'library' && !typingInMain()) { fxKey = ''; render(); } }); }
-  const d = LIB[key], posts = Array.isArray(d?.posts) ? d.posts : [];
-  const count = k => k === 'all' ? posts.length : posts.filter(p => p.kind === k).length;
-  const head = `<div class="dash-h"><h2>คลังโพสต์</h2><p>ทุกโพสต์ของเพจคลินิก แยกประเภทสื่อ · จัดกลุ่มตามบริการจากชื่อแคมเปญของคลินิกนั้นเอง (โพสต์ที่ไม่เคยยิงแอดจับจากคำในโพสต์) · โพสต์เดียวอยู่ได้หลายกลุ่ม</p></div>
-    <div class="ang-ctl"><select id="libClinic" aria-label="คลินิก">${cs.map(x => `<option value="${x.id}" ${String(x.id) === libClinic ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-      <select id="libDays" aria-label="ช่วงเวลา">${[30, 90, 180, 365].map(n => `<option value="${n}" ${n === libDays ? 'selected' : ''}>${n} วันล่าสุด</option>`).join('')}</select>
-      <span class="lib-tabs" role="group" aria-label="ประเภทสื่อ">${LIB_KIND.map(([k, l]) => `<button data-libkind="${k}" aria-pressed="${k === libKind}">${l} ${count(k)}</button>`).join('')}</span></div>`;
-  if (!c) return head + '<div class="card pad muted">ไม่มีคลินิก</div>';
-  if (d === 'loading') return head + '<div class="card pad muted">กำลังดึงโพสต์จากเพจ…</div>';
-  if (d?.error) return head + `<div class="card pad t-bad">${esc(d.error)}</div>`;
-  const shown = posts.filter(p => libKind === 'all' || p.kind === libKind), groups = new Map();
-  const vocab = [...new Set((d.camps || []).map(n => serviceOf(n, c.name)).filter(Boolean))];
-  for (const p of shown) for (const t of postGroups(p, vocab, c.name)) (groups.get(t) ?? groups.set(t, []).get(t)).push(p);
-  const order = [...groups].sort((a, b) => (a[0] === OTHER_TAG) - (b[0] === OTHER_TAG) || b[1].length - a[1].length);
-  const card = p => `<a class="lib-card" href="${esc(p.permalink || '#')}" target="_blank" rel="noopener" title="${esc(String(p.message || '').slice(0, 200))}">
-      <div class="lib-img">${p.images?.[0] ? `<img src="${esc(p.images[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${p.kind === 'video' ? '<span class="lv-play">▶</span>' : ''}${p.kind === 'album' ? `<span class="lv-play">${p.images.length} ภาพ</span>` : ''}${p.ads ? '<span class="lib-ad">ใช้ยิงแอดแล้ว</span>' : ''}</div>
-      <div class="lib-cap"><b>${p.created ? liveDate(p.created) : ''}</b> ${esc(String(p.message || '').split('\n')[0].slice(0, 120))}</div></a>`;
-  return head + (d?.stored_only ? '<p class="muted promo-none">บางเพจอ่านด้วย token ของเราไม่ได้ จึงแสดงเฉพาะโพสต์ที่ระบบเคยเก็บไว้ (ไม่รู้ประเภทสื่อ)</p>' : '')
-    + (order.length ? order.map(([t, ps]) => `<details class="card pad lib-group" open style="--ci:${c.ci || 'transparent'}"><summary>${esc(t)} <small class="muted">${ps.length} โพสต์ · วิดีโอ ${ps.filter(p => p.kind === 'video').length} · ภาพ ${ps.filter(p => p.kind !== 'video').length} · ยิงแอดแล้ว ${ps.filter(p => p.ads).length}</small></summary>
-        <div class="lib-grid">${ps.map(card).join('')}</div></details>`).join('') : '<div class="card pad muted">ไม่มีโพสต์ในช่วงนี้</div>');
-}
-document.addEventListener('change', e => { if (e.target.id === 'libClinic') { libClinic = e.target.value; fxKey = ''; render(); } else if (e.target.id === 'libDays') { libDays = +e.target.value; fxKey = ''; render(); } });
-document.addEventListener('click', e => { const b = e.target.closest('[data-libkind]'); if (b) { libKind = b.dataset.libkind; fxKey = ''; render(); } });
-const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'library' ? renderLibrary() : view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
+const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() :  view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
   : `<div class="card"><div class="card-h"><b>ข้อความสรุป ${thDate(day)}</b><span>วางใน LINE หรือ Obsidian ได้</span></div><pre>${esc(summaryText(day))}</pre></div>`;
 const typingInMain = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.closest('#main');
 
