@@ -3306,20 +3306,37 @@ function renderReports(){
 // ads that spent that month (angel-ads {month}: full-size images, carousels included).
 // ponytail: keyword rules. "Monthly promo" = the caption, ad name or text in the picture names that month (ธันวาคม / ธ.ค. /
 // Dec / 12.12 / 1-30/12) or says โปรประจำเดือน / เดือนเกิด / เฉพาะเดือนนี้. Ordinary price ads are not shown at all.
-const PROMO_RX = /\d[\d,]*\s*(?:฿|บาท|\.-|-\.|baht)|฿\s*\d|ราคาพิเศษ|ส่วนลด|ลด\s*\d|ลดเหลือ|โปร(?!แกรม|ไฟล์|ดัก)|promotion|ฟรี|free|แถม|เหลือ(?:เพียง|แค่)?\s*\d|\d\s*แถม\s*\d|special/i;
+const PROMO_RX = /\d[\d,]*\s*(?:฿|บาท|\.-|-\.|baht)|฿\s*\d|ราคาพิเศษ|ส่วนลด|ลด\s*\d|ลดเหลือ|ลดสูงสุด|โปร(?!แกรม|ไฟล์|ดัก)|promotion|ฟรี|free|แถม|เหลือ(?:เพียง|แค่)?\s*\d|เริ่มต้น|\d\s*แถม\s*\d|special/i;
+// a hard promo: an explicit price or a % discount (beats the notice/review words below)
+const PRICE_RX = /\d[\d,]*\s*(?:฿|บาท|\.-|-\.|baht)|฿\s*\d|ลด(?:สูงสุด|ถึง)?\s*\d+\s*%|\d+\s*%\s*off/i;
+// content that mentions a date but is not a promo: opening days, holidays, notices, reviews / before-after
+const NOTICE_RX = /ปฏิทิน|วันทำการ|วันหยุด|ประกาศ|แจ้ง[^\n]{0,20}หยุด|เปิดทำการ|รีวิว|review|ก่อนทำ|หลังทำ|before|after|ผลลัพธ์/i;
 const MONTH_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MONTH_TH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const MONTH_TH_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-const MONTH_WORDS = /โปรประจำเดือน|โปรโมชั่?นเดือน|เดือนเกิด|พิเศษเฉพาะเดือน|เฉพาะเดือนนี้|ถึงสิ้นเดือน|ทั้งเดือน|monthly\s*promo/i;
+const MONTH_WORDS = /โปรประจำเดือน|โปรโมชั่?นเดือน|เดือนเกิด|พิเศษเฉพาะเดือน|เฉพาะเดือนนี้|ถึงสิ้นเดือน|ทั้งเดือน|ตลอดเดือน|monthly\s*promo/i;
+const RANGE_RX = /ถึง|ภายใน|ตลอด|วันนี้\s*[-–]|\d{1,2}\s*[-–]\s*\d{1,2}|เท่านั้น|หมดเขต/;
 const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// how strongly a caption says "this month's promo" (0 = not at all)
+// how strongly a text says "this month" (0 = not at all). A plain date ("4 พฤศจิกายน 68") only counts next to a range word.
 function monthScore(text, month){
   const n = +month.slice(5), t = String(text || ''), mm = String(n);
-  const rx = new RegExp(`${MONTH_TH[n - 1]}|${reEsc(MONTH_TH_S[n - 1])}|\\b${MONTH_EN[n - 1]}\\b|\\b${MONTH_EN[n - 1].slice(0, 3)}\\b|(?:^|[^\\d.])0?${mm}\\.0?${mm}(?![\\d.])|(?:^|[^\\d/])\\d{1,2}\\s*\\/\\s*0?${mm}(?![\\d])`, 'i');
-  return (rx.test(t) ? 2 : 0) + (MONTH_WORDS.test(t) ? 2 : 0);
+  const names = new RegExp(`(\\d{1,2}\\s*)?(?:${MONTH_TH[n - 1]}|${reEsc(MONTH_TH_S[n - 1])}|\\b${MONTH_EN[n - 1]}\\b|\\b${MONTH_EN[n - 1].slice(0, 3)}\\b)`, 'gi');
+  const named = [...t.matchAll(names)].some(m => !m[1] || RANGE_RX.test(t.slice(Math.max(0, m.index - 25), m.index + m[0].length + 25)));
+  const twin = new RegExp(`(?:^|[^\\d.,])0?${mm}\\.0?${mm}(?![\\d.])`).test(t);   // 11.11 / 12.12
+  const span = new RegExp(`\\d{1,2}\\s*\\/\\s*0?${mm}(?:\\s*\\/\\s*\\d{2,4})?\\s*(?:[-–]|ถึง)\\s*\\d{1,2}\\s*\\/\\s*0?${mm}(?!\\d)`).test(t);   // 1/12 - 31/12
+  return (named || twin || span ? 2 : 0) + (MONTH_WORDS.test(t) ? 2 : 0);
 }
-console.assert(monthScore('🎉 11.11 & Happy Birthday Dr. Lalida! เดือนเกิดคุณหมอ', '2026-11') >= 4 && monthScore('THE DECEMBER BEAUTY EDIT พิเศษเฉพาะ เดือนธันวาคม นี้เท่านั้น!', '2026-12') >= 2
-  && monthScore('ลด 20% ทักแชทเลย', '2026-12') === 0 && monthScore('โปร 1/12 - 31/12 เท่านั้น', '2026-12') >= 2 && monthScore('ONDA PRO 60,000 ลดเหลือ 16,999', '2026-11') === 0 && monthScore('เพียง 1,111 บาท', '2026-11') === 0 && PROMO_RX.test('เพียง 6,999.-') && !PROMO_RX.test('โปรแกรมดูแลผิว'), 'promo rules');
+// "this month's promo": a month signal AND a promo signal, and not a notice/review unless it shows a hard price
+const promoScore = (text, month) => { const t = String(text || '');
+  if (!PROMO_RX.test(t) || (NOTICE_RX.test(t) && !PRICE_RX.test(t))) return 0; return monthScore(t, month); };
+console.assert(promoScore('REVIEW โปรแกรมฟิลเลอร์ปาก ก่อนทำ/หลังทำ วันที่ 4 พฤศจิกายน 68', '2026-11') === 0
+  && promoScore('ปฏิทินวันทำการคลินิก ประจำเดือนพฤศจิกายน 69 วันหยุดประจำเดือน 10, 17, 24', '2026-11') === 0
+  && promoScore('ประกาศแจ้งวันหยุด 1 วัน 10 พฤศจิกายน 69 (Internal Training)', '2026-11') === 0
+  && promoScore('🎉 11.11 & Happy Birthday Dr. Lalida! เดือนเกิดคุณหมอลลิดา โปรโมชั่นเดือนเกิด ลดสูงสุด 50%', '2026-11') >= 4
+  && promoScore('THE DECEMBER BEAUTY EDIT เพียง 6,999.- พิเศษเฉพาะ เดือนธันวาคม นี้เท่านั้น!', '2026-12') >= 2
+  && promoScore('THE DECEMBER BEAUTY EDIT เพียง 6,999.-', '2026-12') >= 2
+  && promoScore('ONDA PRO 60,000 ลดเหลือ 16,999', '2026-11') === 0 && promoScore('เพียง 1,111 บาท', '2026-11') === 0
+  && promoScore('โปร 1/12 - 31/12 เท่านั้น', '2026-12') >= 2 && !PROMO_RX.test('โปรแกรมดูแลผิว'), 'promo rules');
 const PROMO = {};   // 'owner|YYYY-MM' -> {clinicId: {ads, posts} | 'loading' | {error}}
 let promoMonth = '', promoSets = [];   // promoSets[i] = the images of card i, for the lightbox
 function loadPromo(key, month, cs){
@@ -3361,9 +3378,9 @@ function promoItems(d, c, month){
     x.spend += a.spend || 0; x.results += a.results || 0; x.ads.push(a.name); x.active ||= a.status === 'ACTIVE';
   }
   const items = [...by.values()].map(x => { const all = x.text + '\n' + x.ads.join('\n'), seen = PROMO_OCR[x.images[0]]?.text ?? '';
-    return {...x, score: monthScore(all, month) || monthScore(seen, month), promo: PROMO_RX.test(all + '\n' + seen)}; });
+    return {...x, score: promoScore(all, month) || (seen ? promoScore(all + '\n' + seen, month) : 0), promo: PROMO_RX.test(all + '\n' + seen)}; });
   // priced but no month in the words: read the picture (lazily, one at a time) before deciding
-  for (const x of items) if (!x.score && x.promo && x.images[0] && !(x.images[0] in PROMO_OCR)) { PROMO_OCR[x.images[0]] = 'queued'; promoOcrQueue.push(x.images[0]); }
+  for (const x of items) if (!x.score && x.promo && !NOTICE_RX.test(x.text) && x.images[0] && !(x.images[0] in PROMO_OCR)) { PROMO_OCR[x.images[0]] = 'queued'; promoOcrQueue.push(x.images[0]); }
   promoOcrNext();
   const order = (a, b) => b.score - a.score || b.spend - a.spend || String(b.created).localeCompare(String(a.created));
   return {monthly: items.filter(x => x.score > 0).sort(order), reading: items.filter(x => !x.score && x.promo && typeof PROMO_OCR[x.images[0]] === 'string').length};
@@ -3567,13 +3584,13 @@ async function saveManualBal(){ const v = $('#mbalIn').value, m = await setManua
 // typed balance spent down to 0 -> red bell in the header; clicking it asks for the new balance (one clinic at a time)
 const emptyBal = () => db.clinics.filter(c => { const w = runway(c.name); return w?.manual && w.balance <= 0; });
 // ---- bell: everything worth knowing early. money gone · contract ending within SVC_AHEAD days · report due within REP_AHEAD days
-const SVC_AHEAD = 14, REP_AHEAD = 3;
+const SVC_AHEAD = 14, SVC_GONE = 10, REP_AHEAD = 3;
 const daysTo = d => Math.round((Date.parse(d + 'T00:00:00Z') - Date.parse(TODAY + 'T00:00:00Z')) / 864e5);
 const svcLeft = c => c.end ? daysTo(c.end) : null;
 console.assert(daysTo(TODAY) === 0 && daysTo(shiftDay(TODAY, 3)) === 3, 'daysTo');
 function alertList(){
   const out = emptyBal().map(c => ({tone: 'bad', kind: 'เงินหมด', text: `${c.name}: ยอดเงินที่กรอกไว้ใช้หมดแล้ว`, act: 'bal', label: 'กรอกยอดใหม่'}));
-  for (const c of db.clinics) { const n = svcLeft(c); if (n == null || n > SVC_AHEAD) continue;
+  for (const c of db.clinics) { const n = svcLeft(c); if (n == null || n > SVC_AHEAD || n <= -SVC_GONE) continue;   // ended SVC_GONE+ days ago = gone client, stop nagging
     out.push({tone: n <= 7 ? 'bad' : 'warn', kind: 'หมดบริการ', text: `${c.name}: ${n < 0 ? `หมดบริการไปแล้ว ${-n} วัน` : n === 0 ? 'หมดบริการวันนี้' : `หมดบริการอีก ${n} วัน`} (${thShort(c.end, 1)})`, act: 'open:' + c.name, label: 'เปิดคลินิก'}); }
   if (Array.isArray(REPT)) for (const t of REPT) { const n = daysTo(t.dueOn);
     if (t.kind !== 'report' || isDone(t) || n > REP_AHEAD || n < -14) continue;
