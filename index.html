@@ -794,7 +794,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .btn-google{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font-weight:500;cursor:pointer}.btn-google:hover{background:var(--hover)}.btn-google:focus-visible{outline:2px solid var(--accent)}
 .lens-btn{margin-top:8px;width:100%}.lens-steps{margin:6px 0 0;padding-left:20px;font-size:12px;color:var(--text-2)}.lens-steps li{margin:2px 0}
 .nb-btn{margin:10px 0 4px}
-.promo-clinic{margin-bottom:12px}.promo-clinic h3{margin:0 0 10px;font-size:15px}
+.promo-clinic{margin-bottom:12px}.promo-clinic h3{margin:0 0 10px;font-size:15px;border-left:4px solid var(--ci,transparent);padding-left:8px}
 .promo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:14px}
 .promo-card{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--tint);min-width:0}
 .promo-img{all:unset;cursor:zoom-in;display:block;border-radius:10px;overflow:hidden;background:var(--hover)}.promo-img:focus-visible{outline:2px solid var(--accent)}
@@ -817,7 +817,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .lv-media{position:relative}.lv-play{position:absolute;top:8px;left:8px;background:oklch(0% 0 0 / .65);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;pointer-events:none}
 .lib-tabs{display:inline-flex;gap:4px;flex-wrap:wrap}.lib-tabs button{border:1px solid var(--line);background:var(--tint);border-radius:999px;padding:4px 12px;font-size:12.5px;color:var(--text-2);cursor:pointer}
 .lib-tabs button[aria-pressed=true]{background:var(--accent-tint-2);color:var(--text);font-weight:500}
-.lib-group{margin-bottom:12px}.lib-group>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;font-size:15px;font-weight:600;list-style:none}.lib-group>summary small{font-weight:400}
+.lib-group{margin-bottom:12px;border-left:4px solid var(--ci,transparent)}.lib-group>summary{cursor:pointer;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px;font-size:15px;font-weight:600;list-style:none}.lib-group>summary small{font-weight:400}
 .lib-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;margin-top:10px}
 .lib-card{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:4px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--tint)}.lib-card:focus-visible{outline:2px solid var(--accent)}
 .lib-img{position:relative;aspect-ratio:1;background:var(--hover)}.lib-img img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1042,11 +1042,11 @@ async function loadMeta(){
   window.ADS_DATA = A;
 }
 async function loadAll(){
-  const {data: cl, error} = await sb.from('clinics').select('id,name,page_url,cap,sort,ad_account_id,manual_balance,manual_balance_at,manual_balance_limit,funnel,fb_page_ids,service_end,expect_results,alert_budget_days,alert_service_days,line_group_front,line_group_back,line_alert_on').eq('active', true).eq('owner', OWNER).order('sort');
+  const {data: cl, error} = await sb.from('clinics').select('id,name,page_url,cap,sort,ad_account_id,manual_balance,manual_balance_at,manual_balance_limit,funnel,fb_page_ids,service_end,expect_results,ci_color,alert_budget_days,alert_service_days,line_group_front,line_group_back,line_alert_on').eq('active', true).eq('owner', OWNER).order('sort');
   if (error) throw error;
   // RLS returns no rows to non-members; an owner with every clinic switched off is still a member
   if (!cl.length && !(await sb.from('members').select('user_id').limit(1)).data?.length) throw new Error('notmember');
-  db.clinics = cl.map(c => ({id: c.id, name: c.name, act: c.ad_account_id || '', mbal: c.manual_balance == null ? null : +c.manual_balance, mbalAt: c.manual_balance_at, mbalLim: c.manual_balance_limit == null ? null : +c.manual_balance_limit, page: c.page_url || '', pages: c.fb_page_ids || [], end: c.service_end || '', cap: c.cap == null ? '' : +c.cap, exp: c.expect_results, funnel: c.funnel, alertBudget: c.alert_budget_days ?? 1, alertSvc: c.alert_service_days ?? 7, lineFront: c.line_group_front || '', lineBack: c.line_group_back || '', lineOn: !!c.line_alert_on}));
+  db.clinics = cl.map(c => ({id: c.id, name: c.name, act: c.ad_account_id || '', mbal: c.manual_balance == null ? null : +c.manual_balance, mbalAt: c.manual_balance_at, mbalLim: c.manual_balance_limit == null ? null : +c.manual_balance_limit, page: c.page_url || '', pages: c.fb_page_ids || [], end: c.service_end || '', cap: c.cap == null ? '' : +c.cap, exp: c.expect_results, ci: c.ci_color || '', funnel: c.funnel, alertBudget: c.alert_budget_days ?? 1, alertSvc: c.alert_service_days ?? 7, lineFront: c.line_group_front || '', lineBack: c.line_group_back || '', lineOn: !!c.line_alert_on}));
   const byId = Object.fromEntries(db.clinics.map(c => [c.id, c.name]));
   db.days = {};
   for (const r of await fetchAll('checks', 'day,clinic_id,data')) if (byId[r.clinic_id]) (db.days[r.day] ??= {})[byId[r.clinic_id]] = r.data;
@@ -3041,7 +3041,7 @@ async function asanaGet(path){
 // company holidays (ประกาศวันหยุดประจำปีบริษัทฯ ปี 2569) -- add next year's sheet here
 const HOLIDAYS = {'2026-01-01': 'วันขึ้นปีใหม่', '2026-01-02': 'วันขึ้นปีใหม่', '2026-03-03': 'วันมาฆบูชา', '2026-04-13': 'วันสงกรานต์', '2026-04-14': 'วันสงกรานต์',
   '2026-04-15': 'วันสงกรานต์', '2026-05-01': 'วันแรงงานแห่งชาติ', '2026-06-01': 'ชดเชยวันวิสาขบูชา', '2026-07-30': 'วันเข้าพรรษา', '2026-08-12': 'วันแม่แห่งชาติ',
-  '2026-10-23': 'วันปิยมหาราช', '2026-12-10': 'ชดเชยวันพ่อแห่งชาติ', '2026-12-31': 'วันสิ้นปี'};
+  '2026-10-23': 'วันปิยมหาราช', '2026-12-07': 'ชดเชยวันพ่อแห่งชาติ', '2026-12-31': 'วันสิ้นปี'};
 // a task can sit in its clinic project AND a team project (แผนก ...): the clinic is the first non-แผนก project
 const clinicProj = t => t.projects.find(p => !/แผนก|department|team/i.test(p.name)) || guessProj(t);
 // no project at all (e.g. "แจ้งเติมงบโฆษณา - Mediren"): match the clinic by name against the projects my other tasks use
@@ -3451,7 +3451,7 @@ function renderPromo(){
     if (d?.error) { errs.push(`${c.name}: ${d.error}`); return ''; }
     const {monthly, reading} = promoItems(d, c, promoMonth);
     if (!monthly.length) { none.push(c.name + (reading ? ` (กำลังอ่านรูป ${reading})` : '')); return ''; }
-    return `<section class="card pad promo-clinic"><h3>${esc(c.name)}</h3><div class="promo-grid">${monthly.map(x => promoCard(x, c)).join('')}</div></section>`; }).join('');
+    return `<section class="card pad promo-clinic" style="--ci:${c.ci || 'transparent'}"><h3>${esc(c.name)}</h3><div class="promo-grid">${monthly.map(x => promoCard(x, c)).join('')}</div></section>`; }).join('');
   return head + (cs.length ? body : '<div class="card pad muted">ไม่มีคลินิกที่มีบัญชีโฆษณา</div>')
     + (none.length ? `<p class="muted promo-none">ยังไม่เจอโปรประจำเดือนนี้: ${none.map(esc).join(', ')}</p>` : '')
     + (errs.length ? `<p class="t-bad promo-none">ดึงไม่ได้: ${errs.map(esc).join(' · ')}</p>` : '');
@@ -3515,10 +3515,10 @@ function renderCreatives(){
       <button class="ghost" id="livePdf" ${busy ? 'disabled' : ''}>PDF</button><button class="ghost" id="liveHtml" ${busy && !liveBusy ? 'disabled' : ''}>${liveBusy || 'HTML'}</button></div>`;
   const none = [];
   const body = cs.map(c => { const d = L[c.id];
-    if (d === 'loading') return `<section class="card pad promo-clinic"><h3>${esc(c.name)}</h3><p class="muted">กำลังดึงจาก Meta…</p></section>`;
-    if (d?.error) return `<section class="card pad promo-clinic"><h3>${esc(c.name)}</h3><p class="t-bad">${esc(d.error)}</p></section>`;
+    if (d === 'loading') return `<section class="card pad promo-clinic" style="--ci:${c.ci || 'transparent'}"><h3>${esc(c.name)}</h3><p class="muted">กำลังดึงจาก Meta…</p></section>`;
+    if (d?.error) return `<section class="card pad promo-clinic" style="--ci:${c.ci || 'transparent'}"><h3>${esc(c.name)}</h3><p class="t-bad">${esc(d.error)}</p></section>`;
     const cards = liveCards(d?.ads); if (!cards.length) { none.push(c.name); return ''; }
-    return `<section class="card pad promo-clinic"><h3>${esc(c.name)} <small class="muted">${cards.length} สื่อ · ใช้ 7 วัน ${baht(cards.reduce((a, x) => a + x.spend7, 0))}</small></h3>
+    return `<section class="card pad promo-clinic" style="--ci:${c.ci || 'transparent'}"><h3>${esc(c.name)} <small class="muted">${cards.length} สื่อ · ใช้ 7 วัน ${baht(cards.reduce((a, x) => a + x.spend7, 0))}</small></h3>
       <div class="promo-grid">${cards.map(x => liveCardHTML(x, c, promoSets.push(x.images || []) - 1)).join('')}</div></section>`; }).join('');
   return head + body + (none.length ? `<p class="muted promo-none">ไม่มีสื่อที่รันอยู่: ${none.map(esc).join(', ')}</p>` : '');
 }
@@ -3527,16 +3527,16 @@ function renderCreatives(){
 const EXPORT_CSS = `@page{size:A4 landscape;margin:9mm}
 *{box-sizing:border-box}body{margin:0;font-family:"Anuphan","Sukhumvit Set","Thonburi","Tahoma",sans-serif;color:#1d1d1f;background:#fff}
 .xp-page{page-break-after:always;break-after:page;padding:2mm 0}.xp-page:last-child{page-break-after:auto;break-after:auto}
-.xp-head{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid #1d1d1f;padding-bottom:4px;margin-bottom:6px}
-.xp-head h1{font-size:18pt;margin:0}.xp-head span{font-size:10pt;color:#555}
+.xp-head{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid var(--ci,#1d1d1f);padding-bottom:4px;margin-bottom:6px}
+.xp-head h1{font-size:18pt;margin:0;color:var(--ci,#1d1d1f)}.xp-dot{display:inline-block;width:3mm;height:3mm;border-radius:50%;margin-right:2mm;vertical-align:middle}.xp-head span{font-size:10pt;color:#555}
 .xp-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5mm;height:172mm}
-.xp-card{display:grid;grid-template-columns:44% 1fr;gap:4mm;border:1px solid #ccc;border-radius:3mm;padding:3mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.xp-card{display:grid;grid-template-columns:44% 1fr;gap:4mm;border:1px solid #ccc;border-top:2mm solid var(--ci,#ccc);border-radius:3mm;padding:3mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
 .xp-img{position:relative;background:#f2f2f2;border-radius:2mm;overflow:hidden;display:flex;align-items:center;justify-content:center}
 .xp-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}.xp-play{position:absolute;top:2mm;left:2mm;background:#000c;color:#fff;border-radius:2mm;padding:0 2mm;font-size:9pt}
 .xp-strip{display:flex;gap:1mm;margin-top:1mm}.xp-strip img{width:9mm;height:9mm;object-fit:cover;border-radius:1mm}
 .xp-txt{font-size:8.5pt;line-height:1.35;display:flex;flex-direction:column;gap:1.5mm;min-width:0}.xp-txt b{font-size:10pt}
 .xp-txt .m{color:#555}.xp-cap{white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical}
-.xp-num{margin-top:auto;border-top:1px solid #ddd;padding-top:1.5mm}.xp-num a{color:#3355cc}
+.xp-num{margin-top:auto;border-top:1px solid #ddd;padding-top:1.5mm}.xp-num a{color:var(--ci,#3355cc)}
 table.xp-sum{width:100%;border-collapse:collapse;font-size:10pt}.xp-sum th,.xp-sum td{border-bottom:1px solid #ddd;padding:2mm;text-align:left}.xp-sum td.n,.xp-sum th.n{text-align:right}
 @media screen{body{background:#eee;padding:16px}.xp-page{background:#fff;max-width:1100px;margin:0 auto 16px;padding:16px;border-radius:8px}.xp-grid{height:auto;grid-template-rows:none}.xp-card{min-height:320px}.xp-img{max-height:420px}}`;
 function exportDoc(){
@@ -3544,9 +3544,9 @@ function exportDoc(){
   const today = thLong(TODAY, true), spe = OWNER_NAME[OWNER] || OWNER, rows = [];
   let pages = '';
   for (const c of cs) { const d = L[c.id]; if (!d?.ads) continue; const cards = liveCards(d.ads); if (!cards.length) continue;
-    const sum = {n: cards.length, s: cards.reduce((a, x) => a + x.spend7, 0), r: cards.reduce((a, x) => a + x.results7, 0)}; rows.push([c.name, sum]);
+    const sum = {n: cards.length, s: cards.reduce((a, x) => a + x.spend7, 0), r: cards.reduce((a, x) => a + x.results7, 0)}; rows.push([c.name, sum, c.ci]);
     for (let i = 0; i < cards.length; i += 4) {
-      pages += `<section class="xp-page"><div class="xp-head"><h1>${esc(c.name)}</h1><span>สื่อที่รันอยู่ ${today} · ${sum.n} สื่อ · ใช้ 7 วัน ${baht(sum.s)}${cards.length > 4 ? ` · หน้า ${i / 4 + 1}/${Math.ceil(cards.length / 4)}` : ''}</span></div><div class="xp-grid">
+      pages += `<section class="xp-page" style="--ci:${c.ci || '#1d1d1f'}"><div class="xp-head"><h1>${esc(c.name)}</h1><span>สื่อที่รันอยู่ ${today} · ${sum.n} สื่อ · ใช้ 7 วัน ${baht(sum.s)}${cards.length > 4 ? ` · หน้า ${i / 4 + 1}/${Math.ceil(cards.length / 4)}` : ''}</span></div><div class="xp-grid">
         ${cards.slice(i, i + 4).map(x => `<div class="xp-card"><div><div class="xp-img" style="height:${x.images?.length > 1 ? 66 : 76}mm">${x.images?.[0] ? `<img src="${esc(x.images[0])}" alt="">` : ''}${x.video ? '<span class="xp-play">▶ วิดีโอ</span>' : ''}</div>
           ${x.images?.length > 1 ? `<div class="xp-strip">${x.images.slice(0, 8).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}</div>
           <div class="xp-txt"><b>${esc(x.name)}</b><span class="m">${esc(x.campaign)} › ${esc(x.adset)}${x.n > 1 ? ` · ใช้ใน ${x.n} แอด` : ''}</span>
@@ -3557,7 +3557,7 @@ function exportDoc(){
   const tot = rows.reduce((a, [, x]) => ({n: a.n + x.n, s: a.s + x.s, r: a.r + x.r}), {n: 0, s: 0, r: 0});
   pages += `<section class="xp-page"><div class="xp-head"><h1>สรุป · ${esc(spe)}</h1><span>สื่อที่รันอยู่ ${today}</span></div>
     <table class="xp-sum"><tr><th>คลินิก</th><th class="n">จำนวนสื่อ</th><th class="n">ใช้ 7 วัน</th><th class="n">ผลลัพธ์</th><th class="n">฿/ผลลัพธ์</th></tr>
-    ${rows.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.n}</td><td class="n">${baht(x.s)}</td><td class="n">${int(x.r)}</td><td class="n">${x.r ? baht(x.s / x.r) : '–'}</td></tr>`).join('')}
+    ${rows.map(([n, x, ci]) => `<tr><td><span class="xp-dot" style="background:${ci || '#1d1d1f'}"></span>${esc(n)}</td><td class="n">${x.n}</td><td class="n">${baht(x.s)}</td><td class="n">${int(x.r)}</td><td class="n">${x.r ? baht(x.s / x.r) : '–'}</td></tr>`).join('')}
     <tr><th>รวม</th><th class="n">${tot.n}</th><th class="n">${baht(tot.s)}</th><th class="n">${int(tot.r)}</th><th class="n">${tot.r ? baht(tot.s / tot.r) : '–'}</th></tr></table></section>`;
   return {pages, title: `สื่อที่รันอยู่ ${spe} ${TODAY}`};
 }
@@ -3623,30 +3623,49 @@ console.assert(postTags('โปร Botox Xeomin 50U').join() === 'Botox' && post
 // the service a campaign is for, read from the clinic's own naming (each clinic sells different things):
 // "ADSIDEA - IB - กระดูกและข้อ 2" -> กระดูกและข้อ · "ADSIDEA I (ตัวเปิด) INBOX - Onda Pro - 5 สาขา" -> Onda Pro · "Valen Clinic | inbox | Botox" -> Botox
 // ponytail: skips channel / audience words by list; a new naming style may need words added to CAMP_SKIP
-const CAMP_SKIP = /^(?:adsidea.*|ib|re|re[-\s]?ib.*|.*\binbox\b.*|\(?ตัวเปิด\)?|awareness|engagement|promotion|promo|pro|csr|secret|สื่อขาย|รวมสื่อ|retarget.*|re\s*\d+\s*d(?:ay)?s?|\d+\s*สาขา|campaign|ทั่วไป|new|test|อื่นๆ)$/i;
+const CAMP_SKIP = /^(?:adsidea.*|ib|re|re[-\s]?ib.*|.*\binbox\b.*|\(?ตัวเปิด\)?|awareness|engagement|promotion|promo|pro|csr|secret|สื่อขาย|รวมสื่อ|retarget.*|re\s*\d+\s*d(?:ay)?s?|\d+\s*สาขา|campaign|ทั่วไป|new|test|อื่นๆ|ข้อความ|messages?|การมีส่วนร่วม|การเข้าถึง)$/i;
 const squashT = t => String(t || '').toLowerCase().replace(/[\s​().\-_|]+/g, '');
+// boosted posts and Meta's auto-named campaigns carry no service name
+const CAMP_JUNK = /^(?:โพสต์|การโปรโมท|instagram post|แคมเปญที่|การมีส่วนร่วม|การเข้าถึง|จำนวนการกดถูกใจ|แคมเปญข้อความ|ทดสอบ)|\[\d|:\s/i;
+const SERVICE_SAME = {'ฟิลเลอร์': 'Filler', 'โบท็อกซ์': 'Botox', 'โบท็อก': 'Botox', 'โบท๊อก': 'Botox', 'โบท๊อกซ์': 'Botox', 'ไฮฟู': 'Hifu'};
 function serviceOf(name, clinic){
-  const parts = String(name || '').split('›')[0].split(/\s+[-–]\s+|\s*\|\s*/)
+  const camp = String(name || '').split('›')[0].trim();
+  if (CAMP_JUNK.test(camp)) return '';
+  const parts = camp.split(/\s+[-–]\s+|\s*\|\s*/).filter(x => !CAMP_JUNK.test(x))
     .map(x => x.replace(/\(?สำเนา\)?|\bcopy\b|\bphoto\b|\bvdo\b|\bvideo\b|\breels?\b/gi, '').replace(/\s*\d+\s*$/, '').replace(/\s+/g, ' ').trim()).filter(Boolean);
-  return parts.find(x => !CAMP_SKIP.test(x) && !(clinic && squashT(clinic).includes(squashT(x)))) || '';
+  const hit = parts.map(x => x.replace(/\s*\/\s*(?:ข้อความ|เข้าถึง|การมีส่วนร่วม|messages?|reach|seted)$/i, '').replace(/\s*รอบ\S*\s*\d+\s*กม\.?.*$|\s*\d+\s*กม\.?.*$/i, '')
+      .replace(/^(?:\(?ตัวเปิด\)?|retargeting|retarget|re)\s+/i, '').replace(/\s*\d+$/, '').trim())
+    .find(x => !CAMP_SKIP.test(x) && (x.match(/[a-zก-๙]/gi) || []).length >= 3 && !/^\d/.test(x) && !(clinic && squashT(clinic).includes(squashT(x)))) || '';
+  return SERVICE_SAME[hit.toLowerCase()] || hit;
 }
+// captions write in Thai what campaigns name in English; words too common to identify a service are ignored
+const SERVICE_ALIAS = {filler: ['ฟิลเลอร์'], botox: ['โบท็อก', 'โบท๊อก', 'โบทอก'], ulthera: ['อัลเทอร่า', 'อัลเธอร่า', 'อัลเทอรา'], oligio: ['โอลิจิโอ', 'โอลิเจีย'],
+  laser: ['เลเซอร์'], hifu: ['ไฮฟู'], juvelook: ['จูเวลุค'], sculptra: ['สกัลป์ตร้า'], scuptra: ['สกัลป์ตร้า', 'sculptra'], onda: ['ออนด้า'], thermage: ['เทอร์มาจ'],
+  biostimulator: ['ไบโอสติมูเลเตอร์'], pico: ['พิโค'], rejuran: ['รีจูรัน'], profhilo: ['โปรไฟโล']};
+const SERVICE_STOP = /^(?:prime|max|plus|pro|body|face|program|special|promotion|โปรแกรม)$/i;
+const serviceWords = v => v.toLowerCase().split(/\s*[\/,&+]\s*|\s+และ\s+|\s+/).filter(w => w.length >= 4 && !SERVICE_STOP.test(w)).flatMap(w => [w, ...(SERVICE_ALIAS[w] || [])]);
 // groups for one post: the services of the ads built from it; else the clinic's service words found in the caption;
 // else the general procedure keywords (POST_TAGS); else อื่น ๆ
 function postGroups(p, vocab, clinic){
-  const own = [...new Set((p.camps || []).map(n => serviceOf(n, clinic)).filter(Boolean))];
-  if (own.length) return own;
   const t = String(p.message || '').toLowerCase();
-  const hit = vocab.filter(v => v.toLowerCase().split(/\s*[\/,&+]\s*|\s+และ\s+/).some(w => w.length >= 3 && t.includes(w)));
+  // a clinic service is named in the caption (any word of it, 4+ letters, or its Thai spelling: "Ulthera Prime Max" matches "อัลเทอร่า")
+  const hit = vocab.filter(v => serviceWords(v).some(w => t.includes(w)));
   if (hit.length) return hit;
+  const own = [...new Set((p.camps || []).map(n => serviceOf(n, clinic)).filter(Boolean))];
   const gen = postTags(p.message);
-  if (!vocab.length) return gen;   // a clinic with no campaign names yet: the general procedure list
+  if (!vocab.length) return own.length ? own : gen;   // a clinic with no campaign names yet: the general procedure list
   // the clinic sells only its own services: a general keyword counts only when it points at one of them ("กระดูก/ข้อ" -> กระดูกและข้อ)
   const mapped = [...new Set(gen.map(g => vocab.find(v => g.split(/\s*[\/·()]\s*|\s+/).some(w => w.length >= 3 && squashT(v).includes(squashT(w))))).filter(Boolean))];
-  return mapped.length ? mapped : [OTHER_TAG];
+  return mapped.length ? mapped : own.length ? own : [OTHER_TAG];
 }
 console.assert(serviceOf('ADSIDEA - IB - กระดูกและข้อ 2 › ชญ 40-65+') === 'กระดูกและข้อ' && serviceOf('ADSIDEA I (ตัวเปิด) INBOX - Onda Pro - 5 สาขา') === 'Onda Pro'
   && serviceOf('Valen Clinic | inbox | Botox › interest', 'Valen Clinic') === 'Botox' && serviceOf('ADSIDEA I INBOX RE 30D | RE 30D | Onda | สเตเดียมวัน (สยาม)') === 'Onda'
   && serviceOf('ADSIDEA - RE-IB รวมสื่อ › Retargeting') === '' && serviceOf('ADSIDEA - Campaign - Inbox - รากฟันเทียม - 2') === 'รากฟันเทียม'
+  && serviceOf('ฟิลเลอร์ / ข้อความ') === 'Filler' && serviceOf('โพสต์บน Instagram: Dermacare รักษาหลุมสิว...') === '' && serviceOf('4 (29.5.67)') === ''
+  && serviceOf('ตัวเปิด Ulthera Prime Max รอบคลินิก 20 กม. › F 25-55') === 'Ulthera Prime Max' && serviceOf('Retargeting Filler รอบคลินิก 20 กม./seted › คนเคย') === 'Filler'
+  && postGroups({message: 'หลังทำฟิลเลอร์ 5cc ยกแก้ม หน้ายก', camps: ['ตัวเปิด Ulthera Prime Max รอบคลินิก 20 กม.']}, ['Filler', 'Ulthera Prime Max'], 'L').join() === 'Filler'
+  && postGroups({message: 'Prime time ลดราคา', camps: []}, ['Ulthera Prime Max'], 'L').join() === OTHER_TAG
+  && postGroups({message: 'รีวิวลูกค้า', camps: ['ตัวเปิด Laser รอบคลินิก 20 กม.']}, ['Filler', 'Laser'], 'L').join() === 'Laser'
   && postGroups({message: 'ปวดเข่า กระดูกและข้อ', camps: []}, ['กระดูกและข้อ'], 'K').join() === 'กระดูกและข้อ'
   && postGroups({message: 'ปวดไหล่ ข้อเข่าเสื่อม', camps: []}, ['กระดูกและข้อ'], 'K').join() === 'กระดูกและข้อ'
   && postGroups({message: 'ดริปวิตามินผิวใส', camps: []}, ['กระดูกและข้อ'], 'K').join() === OTHER_TAG, 'library services');
@@ -3678,7 +3697,7 @@ function renderLibrary(){
       <div class="lib-img">${p.images?.[0] ? `<img src="${esc(p.images[0])}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''}${p.kind === 'video' ? '<span class="lv-play">▶</span>' : ''}${p.kind === 'album' ? `<span class="lv-play">${p.images.length} ภาพ</span>` : ''}${p.ads ? '<span class="lib-ad">ใช้ยิงแอดแล้ว</span>' : ''}</div>
       <div class="lib-cap"><b>${p.created ? liveDate(p.created) : ''}</b> ${esc(String(p.message || '').split('\n')[0].slice(0, 120))}</div></a>`;
   return head + (d?.stored_only ? '<p class="muted promo-none">บางเพจอ่านด้วย token ของเราไม่ได้ จึงแสดงเฉพาะโพสต์ที่ระบบเคยเก็บไว้ (ไม่รู้ประเภทสื่อ)</p>' : '')
-    + (order.length ? order.map(([t, ps]) => `<details class="card pad lib-group" open><summary>${esc(t)} <small class="muted">${ps.length} โพสต์ · วิดีโอ ${ps.filter(p => p.kind === 'video').length} · ภาพ ${ps.filter(p => p.kind !== 'video').length} · ยิงแอดแล้ว ${ps.filter(p => p.ads).length}</small></summary>
+    + (order.length ? order.map(([t, ps]) => `<details class="card pad lib-group" open style="--ci:${c.ci || 'transparent'}"><summary>${esc(t)} <small class="muted">${ps.length} โพสต์ · วิดีโอ ${ps.filter(p => p.kind === 'video').length} · ภาพ ${ps.filter(p => p.kind !== 'video').length} · ยิงแอดแล้ว ${ps.filter(p => p.ads).length}</small></summary>
         <div class="lib-grid">${ps.map(card).join('')}</div></details>`).join('') : '<div class="card pad muted">ไม่มีโพสต์ในช่วงนี้</div>');
 }
 document.addEventListener('change', e => { if (e.target.id === 'libClinic') { libClinic = e.target.value; fxKey = ''; render(); } else if (e.target.id === 'libDays') { libDays = +e.target.value; fxKey = ''; render(); } });
