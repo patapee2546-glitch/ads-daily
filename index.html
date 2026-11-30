@@ -809,6 +809,12 @@ tbody tr:active{background:var(--accent-tint-2)}
 .promo-box img{display:block;max-width:100%;max-height:82vh;margin:auto;object-fit:contain}.promo-box [data-pbox=x]{position:absolute;top:8px;right:8px}
 .promo-nav{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:8px;color:var(--text-2)}
 @media (max-width:560px){.promo-grid{grid-template-columns:minmax(0,1fr)}}
+.alert-set{margin:8px 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--tint);font-size:13px}.alert-set summary{cursor:pointer;display:flex;align-items:center;gap:8px}
+.alert-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 6px}.alert-grid label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--text-3)}
+.alert-grid select,.alert-grid input[type=number]{height:32px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:0 10px;font-size:13px;color:var(--text)}
+.alert-grid .sw{grid-column:1/-1;flex-direction:row;align-items:center;font-size:12px;color:var(--text-2)}.alert-set p{font-size:11.5px;margin:4px 0 0}
+.lv-card{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--tint);min-width:0}
+.lv-media{position:relative}.lv-play{position:absolute;top:8px;left:8px;background:oklch(0% 0 0 / .65);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;pointer-events:none}
 </style>
 </head>
 <body>
@@ -930,6 +936,7 @@ tbody tr:active{background:var(--accent-tint-2)}
     <button role="tab" data-view="policy"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>ตรวจกฎ Meta</button>
     <button role="tab" data-view="brain"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="18.5" r="1.8"/><path d="M6 7.2 9.6 10.3M18 7.2l-3.6 3.1M6.4 17.9l3.3-3.6M17.6 17.4l-3.3-3.2"/></svg>สมอง</button>
     <button role="tab" data-view="promo"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>โปรประจำเดือน</button>
+    <button role="tab" data-view="creatives"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="m10 9 5 2.5-5 2.5Z"/><path d="M7 21h10"/></svg>สื่อที่รันอยู่</button>
   </nav>
   <main id="main"></main>
   <aside id="panel" aria-label="รายละเอียดคลินิก"></aside>
@@ -1026,11 +1033,11 @@ async function loadMeta(){
   window.ADS_DATA = A;
 }
 async function loadAll(){
-  const {data: cl, error} = await sb.from('clinics').select('id,name,page_url,cap,sort,ad_account_id,manual_balance,manual_balance_at,manual_balance_limit,funnel,fb_page_ids,service_end,expect_results').eq('active', true).eq('owner', OWNER).order('sort');
+  const {data: cl, error} = await sb.from('clinics').select('id,name,page_url,cap,sort,ad_account_id,manual_balance,manual_balance_at,manual_balance_limit,funnel,fb_page_ids,service_end,expect_results,alert_budget_days,alert_service_days,line_group_front,line_group_back,line_alert_on').eq('active', true).eq('owner', OWNER).order('sort');
   if (error) throw error;
   // RLS returns no rows to non-members; an owner with every clinic switched off is still a member
   if (!cl.length && !(await sb.from('members').select('user_id').limit(1)).data?.length) throw new Error('notmember');
-  db.clinics = cl.map(c => ({id: c.id, name: c.name, act: c.ad_account_id || '', mbal: c.manual_balance == null ? null : +c.manual_balance, mbalAt: c.manual_balance_at, mbalLim: c.manual_balance_limit == null ? null : +c.manual_balance_limit, page: c.page_url || '', pages: c.fb_page_ids || [], end: c.service_end || '', cap: c.cap == null ? '' : +c.cap, exp: c.expect_results, funnel: c.funnel}));
+  db.clinics = cl.map(c => ({id: c.id, name: c.name, act: c.ad_account_id || '', mbal: c.manual_balance == null ? null : +c.manual_balance, mbalAt: c.manual_balance_at, mbalLim: c.manual_balance_limit == null ? null : +c.manual_balance_limit, page: c.page_url || '', pages: c.fb_page_ids || [], end: c.service_end || '', cap: c.cap == null ? '' : +c.cap, exp: c.expect_results, funnel: c.funnel, alertBudget: c.alert_budget_days ?? 1, alertSvc: c.alert_service_days ?? 7, lineFront: c.line_group_front || '', lineBack: c.line_group_back || '', lineOn: !!c.line_alert_on}));
   const byId = Object.fromEntries(db.clinics.map(c => [c.id, c.name]));
   db.days = {};
   for (const r of await fetchAll('checks', 'day,clinic_id,data')) if (byId[r.clinic_id]) (db.days[r.day] ??= {})[byId[r.clinic_id]] = r.data;
@@ -3452,7 +3459,128 @@ function promoShow(i, k){
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pimg]'); if (b) { const [i, k] = b.dataset.pimg.split('|').map(Number); promoShow(i, k); } });
 document.addEventListener('change', e => { if (e.target.id === 'promoMonth') { promoMonth = e.target.value; fxKey = ''; render(); } });
-const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
+
+// ---- สื่อที่รันอยู่: every creative running now for the selected Spe's clinics (angel-ads {live}), one card per creative/post,
+// plus exports in the house layout: PDF = A4 landscape, 2×2 cards a page (window.print + print CSS); HTML = one offline file.
+const LIVE = {};   // 'owner' -> {clinicId: {ads} | 'loading' | {error}}
+let liveClinic = '', liveBusy = '';
+function loadLive(force){
+  const cs = db.clinics.filter(c => c.act); if (LIVE[OWNER] && !force) return;
+  const L = LIVE[OWNER] = {};
+  for (const c of cs) { L[c.id] = 'loading';
+    sb.functions.invoke('angel-ads', {body: {clinic_id: c.id, live: true}}).then(async ({data, error}) => {
+      L[c.id] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
+      if (view === 'creatives' && !typingInMain()) { fxKey = ''; render(); }
+    }); }
+}
+// ads that show the same post / creative = one card, numbers summed
+function liveCards(ads){
+  const by = new Map();
+  for (const a of ads || []) { const k = a.sid || a.creative || a.images?.[0] || a.id, x = by.get(k);
+    if (!x) { by.set(k, {...a, ids: [a.id], n: 1}); continue; }
+    x.ids.push(a.id); x.n++; x.spend7 += a.spend7; x.results7 += a.results7; if (a.created < x.created) x.created = a.created; }
+  return [...by.values()].sort((a, b) => b.spend7 - a.spend7);
+}
+const liveDate = t => t ? new Date(t).toLocaleDateString('th-TH', {timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', year: '2-digit'}) : '–';
+const liveStats = x => `ใช้ 7 วัน ${baht(x.spend7)} · ผลลัพธ์ ${int(x.results7)}${x.results7 ? ` · ${baht(x.spend7 / x.results7)}/ผลลัพธ์` : ''}`;
+const amLink = (c, ids) => `https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(c.act)}&selected_ad_ids=${encodeURIComponent(ids.join(','))}`;
+function liveCardHTML(x, c, i){
+  const lines = String(x.body || '').split('\n').map(l => l.trim()).filter(Boolean);
+  return `<article class="lv-card">
+    <div class="lv-media">${x.images?.length ? `<button class="promo-img" data-pimg="${i}|0" aria-label="ดูรูปเต็ม"><img src="${esc(x.images[0])}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>` : '<div class="promo-noimg">ไม่มีรูป</div>'}${x.video ? '<span class="lv-play" aria-label="วิดีโอ">▶</span>' : ''}</div>
+    ${x.images?.length > 1 ? `<div class="promo-strip">${x.images.map((u, k) => `<button data-pimg="${i}|${k}" aria-label="การ์ดที่ ${k + 1}"><img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer"></button>`).join('')}</div>` : ''}
+    <div class="promo-meta"><b>${esc(x.name)}</b>${x.n > 1 ? `<span class="pill">ใช้ใน ${x.n} แอด</span>` : ''}</div>
+    <small class="muted">${esc(x.campaign)} › ${esc(x.adset)}</small>
+    ${lines.length ? `<details class="promo-cap"><summary>${lines.slice(0, 3).map(esc).join('<br>')}</summary>${lines.slice(3).map(esc).join('<br>')}</details>` : ''}
+    <small class="muted">${liveStats(x)} · เริ่ม ${liveDate(x.created)} · <a href="${amLink(c, x.ids)}" target="_blank" rel="noopener">เปิดใน Ads Manager</a></small>
+  </article>`;
+}
+function renderCreatives(){
+  loadLive(false); promoSets = [];
+  const all = db.clinics.filter(c => c.act), L = LIVE[OWNER] || {}, busy = all.filter(c => L[c.id] === 'loading').length;
+  if (liveClinic && !all.some(c => String(c.id) === liveClinic)) liveClinic = '';
+  const cs = liveClinic ? all.filter(c => String(c.id) === liveClinic) : all;
+  const head = `<div class="dash-h"><h2>สื่อที่รันอยู่</h2><p>ทุกสื่อที่กำลังรันของ ${esc(OWNER_NAME[OWNER] || OWNER)} ตอนนี้ (แอดเปิดอยู่ทั้งแคมเปญและชุดโฆษณา) · ตัวเลข 7 วันล่าสุด · สื่อเดียวกันหลายแอดรวมเป็นการ์ดเดียว</p></div>
+    <div class="ang-ctl"><select id="liveClinic" aria-label="คลินิก"><option value="">ทุกคลินิก (${all.length})</option>${all.map(c => `<option value="${c.id}" ${String(c.id) === liveClinic ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <button class="ghost" id="liveReload" ${busy ? 'disabled' : ''}>${busy ? `กำลังดึง… ${busy}/${all.length}` : 'ดึงใหม่'}</button><span class="spacer"></span>
+      <button class="ghost" id="livePdf" ${busy ? 'disabled' : ''}>PDF</button><button class="ghost" id="liveHtml" ${busy || liveBusy ? 'disabled' : ''}>${liveBusy || 'HTML'}</button></div>`;
+  const none = [];
+  const body = cs.map(c => { const d = L[c.id];
+    if (d === 'loading') return `<section class="card pad promo-clinic"><h3>${esc(c.name)}</h3><p class="muted">กำลังดึงจาก Meta…</p></section>`;
+    if (d?.error) return `<section class="card pad promo-clinic"><h3>${esc(c.name)}</h3><p class="t-bad">${esc(d.error)}</p></section>`;
+    const cards = liveCards(d?.ads); if (!cards.length) { none.push(c.name); return ''; }
+    return `<section class="card pad promo-clinic"><h3>${esc(c.name)} <small class="muted">${cards.length} สื่อ · ใช้ 7 วัน ${baht(cards.reduce((a, x) => a + x.spend7, 0))}</small></h3>
+      <div class="promo-grid">${cards.map(x => liveCardHTML(x, c, promoSets.push(x.images || []) - 1)).join('')}</div></section>`; }).join('');
+  return head + body + (none.length ? `<p class="muted promo-none">ไม่มีสื่อที่รันอยู่: ${none.map(esc).join(', ')}</p>` : '');
+}
+
+// ---- export: one document used for both the PDF (printed) and the HTML file (saved)
+const EXPORT_CSS = `@page{size:A4 landscape;margin:9mm}
+*{box-sizing:border-box}body{margin:0;font-family:"Anuphan","Sukhumvit Set","Thonburi","Tahoma",sans-serif;color:#1d1d1f;background:#fff}
+.xp-page{page-break-after:always;break-after:page;padding:2mm 0}.xp-page:last-child{page-break-after:auto;break-after:auto}
+.xp-head{display:flex;align-items:baseline;gap:12px;border-bottom:2px solid #1d1d1f;padding-bottom:4px;margin-bottom:6px}
+.xp-head h1{font-size:18pt;margin:0}.xp-head span{font-size:10pt;color:#555}
+.xp-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5mm;height:172mm}
+.xp-card{display:grid;grid-template-columns:44% 1fr;gap:4mm;border:1px solid #ccc;border-radius:3mm;padding:3mm;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.xp-img{position:relative;background:#f2f2f2;border-radius:2mm;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.xp-img img{max-width:100%;max-height:100%;object-fit:contain;display:block}.xp-play{position:absolute;top:2mm;left:2mm;background:#000c;color:#fff;border-radius:2mm;padding:0 2mm;font-size:9pt}
+.xp-strip{display:flex;gap:1mm;margin-top:1mm}.xp-strip img{width:9mm;height:9mm;object-fit:cover;border-radius:1mm}
+.xp-txt{font-size:8.5pt;line-height:1.35;display:flex;flex-direction:column;gap:1.5mm;min-width:0}.xp-txt b{font-size:10pt}
+.xp-txt .m{color:#555}.xp-cap{white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-line-clamp:9;-webkit-box-orient:vertical}
+.xp-num{margin-top:auto;border-top:1px solid #ddd;padding-top:1.5mm}.xp-num a{color:#3355cc}
+table.xp-sum{width:100%;border-collapse:collapse;font-size:10pt}.xp-sum th,.xp-sum td{border-bottom:1px solid #ddd;padding:2mm;text-align:left}.xp-sum td.n,.xp-sum th.n{text-align:right}
+@media screen{body{background:#eee;padding:16px}.xp-page{background:#fff;max-width:1100px;margin:0 auto 16px;padding:16px;border-radius:8px}.xp-grid{height:auto;grid-template-rows:none}.xp-card{min-height:320px}.xp-img{max-height:420px}}`;
+function exportDoc(){
+  const L = LIVE[OWNER] || {}, all = db.clinics.filter(c => c.act), cs = liveClinic ? all.filter(c => String(c.id) === liveClinic) : all;
+  const today = thLong(TODAY, true), spe = OWNER_NAME[OWNER] || OWNER, rows = [];
+  let pages = '';
+  for (const c of cs) { const d = L[c.id]; if (!d?.ads) continue; const cards = liveCards(d.ads); if (!cards.length) continue;
+    const sum = {n: cards.length, s: cards.reduce((a, x) => a + x.spend7, 0), r: cards.reduce((a, x) => a + x.results7, 0)}; rows.push([c.name, sum]);
+    for (let i = 0; i < cards.length; i += 4) {
+      pages += `<section class="xp-page"><div class="xp-head"><h1>${esc(c.name)}</h1><span>สื่อที่รันอยู่ ${today} · ${sum.n} สื่อ · ใช้ 7 วัน ${baht(sum.s)}${cards.length > 4 ? ` · หน้า ${i / 4 + 1}/${Math.ceil(cards.length / 4)}` : ''}</span></div><div class="xp-grid">
+        ${cards.slice(i, i + 4).map(x => `<div class="xp-card"><div><div class="xp-img" style="height:${x.images?.length > 1 ? 66 : 76}mm">${x.images?.[0] ? `<img src="${esc(x.images[0])}" alt="">` : ''}${x.video ? '<span class="xp-play">▶ วิดีโอ</span>' : ''}</div>
+          ${x.images?.length > 1 ? `<div class="xp-strip">${x.images.slice(0, 8).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}</div>
+          <div class="xp-txt"><b>${esc(x.name)}</b><span class="m">${esc(x.campaign)} › ${esc(x.adset)}${x.n > 1 ? ` · ใช้ใน ${x.n} แอด` : ''}</span>
+            <div class="xp-cap">${esc(String(x.body || '').trim())}</div>
+            <div class="xp-num">${liveStats(x)}<br>เริ่ม ${liveDate(x.created)} · <a href="${amLink(c, x.ids)}">เปิดใน Ads Manager</a></div></div></div>`).join('')}</div></section>`;
+    }
+  }
+  const tot = rows.reduce((a, [, x]) => ({n: a.n + x.n, s: a.s + x.s, r: a.r + x.r}), {n: 0, s: 0, r: 0});
+  pages += `<section class="xp-page"><div class="xp-head"><h1>สรุป · ${esc(spe)}</h1><span>สื่อที่รันอยู่ ${today}</span></div>
+    <table class="xp-sum"><tr><th>คลินิก</th><th class="n">จำนวนสื่อ</th><th class="n">ใช้ 7 วัน</th><th class="n">ผลลัพธ์</th><th class="n">฿/ผลลัพธ์</th></tr>
+    ${rows.map(([n, x]) => `<tr><td>${esc(n)}</td><td class="n">${x.n}</td><td class="n">${baht(x.s)}</td><td class="n">${int(x.r)}</td><td class="n">${x.r ? baht(x.s / x.r) : '–'}</td></tr>`).join('')}
+    <tr><th>รวม</th><th class="n">${tot.n}</th><th class="n">${baht(tot.s)}</th><th class="n">${int(tot.r)}</th><th class="n">${tot.r ? baht(tot.s / tot.r) : '–'}</th></tr></table></section>`;
+  return {pages, title: `สื่อที่รันอยู่ ${spe} ${TODAY}`};
+}
+function livePrint(){
+  const {pages, title} = exportDoc();
+  let box = $('#xpPrint'); if (!box) { document.body.insertAdjacentHTML('beforeend', `<div id="xpPrint"></div><style id="xpStyle">#xpPrint{display:none}@media print{body>*:not(#xpPrint){display:none!important}#xpPrint{display:block}${EXPORT_CSS.replace(/@media screen\{[\s\S]*\}$/, '')}}</style>`); box = $('#xpPrint'); }
+  box.innerHTML = pages; const t = document.title; document.title = title;
+  const imgs = [...box.querySelectorAll('img')]; Promise.all(imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => { window.print(); document.title = t; });
+}
+// fbcdn has no CORS and its links expire: every image goes through the policy-check proxy into a data: URI
+async function proxyDataUri(url){
+  const {data: {session}} = await sb.auth.getSession();
+  const r = await fetch(`${SB_URL}/functions/v1/policy-check`, {method: 'POST', body: JSON.stringify({proxy: url}), headers: {'Content-Type': 'application/json', apikey: SB_ANON, Authorization: `Bearer ${session?.access_token}`}});
+  const b = await r.blob(); if (!r.ok || !/^image\//.test(b.type)) throw new Error('image');
+  return new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
+}
+async function liveHtml(){
+  const {pages, title} = exportDoc(), urls = [...new Set([...pages.matchAll(/<img src="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')))], map = {};
+  let done = 0; const step = () => { liveBusy = `กำลังเตรียมรูป ${done}/${urls.length}`; const b = $('#liveHtml'); if (b) { b.textContent = liveBusy; b.disabled = true; } };
+  step();
+  for (let i = 0; i < urls.length; i += 4) await Promise.all(urls.slice(i, i + 4).map(async u => { try { map[u] = await proxyDataUri(u); } catch { map[u] = ''; } done++; step(); }));
+  const html = pages.replace(/<img src="([^"]+)"/g, (m, u) => `<img src="${map[u.replace(/&amp;/g, '&')] || ''}"`);
+  const doc = `<!doctype html><html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${EXPORT_CSS}</style></head><body>${html}</body></html>`;
+  const a = Object.assign(document.createElement('a'), {href: URL.createObjectURL(new Blob([doc], {type: 'text/html'})), download: `สื่อที่รันอยู่-${OWNER_NAME[OWNER] || OWNER}-${TODAY}.html`});
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  liveBusy = ''; if (view === 'creatives') render();
+  const miss = urls.filter(u => !map[u]).length; toast(miss ? `ดาวน์โหลดแล้ว (รูปโหลดไม่ได้ ${miss} รูป)` : 'ดาวน์โหลดไฟล์ HTML แล้ว');
+}
+document.addEventListener('change', e => { if (e.target.id === 'liveClinic') { liveClinic = e.target.value; fxKey = ''; render(); } });
+document.addEventListener('click', e => { if (e.target.id === 'liveReload') { loadLive(true); fxKey = ''; render(); }
+  else if (e.target.id === 'livePdf') livePrint(); else if (e.target.id === 'liveHtml') liveHtml(); });
+const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
   : `<div class="card"><div class="card-h"><b>ข้อความสรุป ${thDate(day)}</b><span>วางใน LINE หรือ Obsidian ได้</span></div><pre>${esc(summaryText(day))}</pre></div>`;
 const typingInMain = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.closest('#main');
 
@@ -3503,9 +3631,18 @@ function renderPanel(){
       <button class="ghost icon" id="close" aria-label="ปิดแผง" title="ปิด (Esc)">×</button></div>
       <div class="meta"><span class="mono">${thDate(day)}</span>${c.page ? `<a href="${esc(c.page)}" target="_blank" rel="noopener">เปิดเพจ</a>` : ''}
         <button class="link" data-open-brief title="บันทึกการประชุมและแปะรูปบรีฟจากลูกค้าเป็นหลักฐาน">ประชุม / บรีฟ${(n => n ? ` (${n})` : '')(Object.keys(db.days).filter(d => rec(d, c.name).brief?.note).length)}</button>
-        <label class="svc-end" title="วันสิ้นสุดบริการของลูกค้ารายนี้ ระบบเตือนที่กระดิ่งล่วงหน้า ${SVC_AHEAD} วัน">หมดบริการ <input type="date" id="svcEnd" value="${esc(c.end)}">${svcLeft(c) != null ? `<b class="${svcLeft(c) <= 7 ? 't-bad' : svcLeft(c) <= SVC_AHEAD ? 't-warn' : 'muted'}">${svcLeft(c) < 0 ? `เลยมา ${-svcLeft(c)} วัน` : svcLeft(c) === 0 ? 'วันนี้' : `อีก ${svcLeft(c)} วัน`}</b>` : ''}</label>
+        <label class="svc-end" title="วันสิ้นสุดบริการของลูกค้ารายนี้ ระบบเตือนที่กระดิ่งล่วงหน้า ${c.alertSvc ?? SVC_AHEAD} วัน">หมดบริการ <input type="date" id="svcEnd" value="${esc(c.end)}">${svcLeft(c) != null ? `<b class="${svcLeft(c) <= 7 ? 't-bad' : svcLeft(c) <= SVC_AHEAD ? 't-warn' : 'muted'}">${svcLeft(c) < 0 ? `เลยมา ${-svcLeft(c)} วัน` : svcLeft(c) === 0 ? 'วันนี้' : `อีก ${svcLeft(c)} วัน`}</b>` : ''}</label>
         <span>${err ? 'ดึงจาก Meta ไม่ได้: ' + esc(err) : r._history ? 'ย้อนหลังจาก Meta: มีแค่ยอดเงินและผลลัพธ์ ไม่มีสถานะแอดของวันนั้น' : fed ? `ดึงจาก Meta <span class="mono">${esc(meta.fetched)}</span>` : 'กรอกเอง'}</span>
         <span class="saved" id="saved">✓ บันทึกแล้ว</span></div></div>
+    <details class="alert-set"><summary>แจ้งเตือน LINE ${c.lineOn ? '<span class="pill ok">เปิด</span>' : '<span class="pill">ปิด</span>'}</summary>
+      <div class="alert-grid">
+        <label>เตือนงบใกล้หมดล่วงหน้า (วัน)<input type="number" min="0" max="30" data-alert="alert_budget_days" value="${c.alertBudget}"></label>
+        <label>เตือนหมดบริการล่วงหน้า (วัน)<input type="number" min="0" max="90" data-alert="alert_service_days" value="${c.alertSvc}"></label>
+        <label class="sw"><input type="checkbox" role="switch" data-alert="line_alert_on" ${c.lineOn ? 'checked' : ''}>ส่งแจ้งเตือนเข้า LINE</label>
+      </div>
+      ${lineGroupPick(c)}
+      <p class="muted">กลุ่มจะขึ้นในรายการเมื่อมีคนพิมพ์ในกลุ่มที่มี OA อยู่ · ระบบยังไม่ส่งจริงจนกว่าจะเปิดการส่ง</p>
+    </details>
     ${TOPICS.map(t => {
       const d = r[t.id] || {};
       const kv = fed && META_KV[t.id] ? `<dl class="kv">${META_KV[t.id].map(([f,l,u]) => `<div><dt>${l}</dt><dd>${u ? baht(d[f]) : int(d[f])}</dd></div>`).join('')}
@@ -3613,7 +3750,7 @@ const svcLeft = c => c.end ? daysTo(c.end) : null;
 console.assert(daysTo(TODAY) === 0 && daysTo(shiftDay(TODAY, 3)) === 3, 'daysTo');
 function alertList(){
   const out = emptyBal().map(c => ({tone: 'bad', kind: 'เงินหมด', text: `${c.name}: ยอดเงินที่กรอกไว้ใช้หมดแล้ว`, act: 'bal', label: 'กรอกยอดใหม่'}));
-  for (const c of db.clinics) { const n = svcLeft(c); if (n == null || n > SVC_AHEAD || n <= -SVC_GONE) continue;   // ended SVC_GONE+ days ago = gone client, stop nagging
+  for (const c of db.clinics) { const n = svcLeft(c); if (n == null || n > (c.alertSvc ?? SVC_AHEAD) || n <= -SVC_GONE) continue;   // ended SVC_GONE+ days ago = gone client, stop nagging
     out.push({tone: n <= 7 ? 'bad' : 'warn', kind: 'หมดบริการ', text: `${c.name}: ${n < 0 ? `หมดบริการไปแล้ว ${-n} วัน` : n === 0 ? 'หมดบริการวันนี้' : `หมดบริการอีก ${n} วัน`} (${thShort(c.end, 1)})`, act: 'open:' + c.name, label: 'เปิดคลินิก'}); }
   if (Array.isArray(REPT)) for (const t of REPT) { const n = daysTo(t.dueOn);
     if (t.kind !== 'report' || isDone(t) || n > REP_AHEAD || n < -14) continue;
@@ -3646,6 +3783,21 @@ $('#bell').onclick = openAlerts;
 $('#alertClose').onclick = () => $('#alertDlg').close();
 $('#alertList').onclick = e => { const a = e.target.closest('[data-alert]')?.dataset.alert; if (!a) return; $('#alertDlg').close();
   if (a === 'bal') openBalDlg(); else if (a === 'reports') { view = 'reports'; render(); } else if (a.startsWith('open:')) { view = 'today'; open(a.slice(5)); } };
+// LINE groups the OA has seen (line-webhook); a clinic picks its หน้าบ้าน / หลังบ้าน group here
+let LINE_GROUPS = null;
+function lineGroupPick(c){
+  if (LINE_GROUPS === null) { LINE_GROUPS = 'loading'; sb.from('line_groups').select('group_id,name,side').order('name').then(({data}) => { LINE_GROUPS = data || []; if (cur) renderPanel(); }); }
+  const gs = Array.isArray(LINE_GROUPS) ? LINE_GROUPS : [];
+  const sel = (f, v, side, label) => `<label>${label}<select data-alert="${f}"><option value="">ยังไม่ผูก</option>${gs.filter(g => !g.side || g.side === side || g.group_id === v)
+    .map(g => `<option value="${esc(g.group_id)}" ${g.group_id === v ? 'selected' : ''}>${esc(g.name || g.group_id)}</option>`).join('')}${v && !gs.some(g => g.group_id === v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : ''}</select></label>`;
+  return `<div class="alert-grid">${sel('line_group_front', c.lineFront, 'front', 'กลุ่มหน้าบ้าน (งบใกล้หมด)')}${sel('line_group_back', c.lineBack, 'back', 'กลุ่มหลังบ้าน (หมดบริการ)')}</div>`;
+}
+document.addEventListener('change', async e => { const f = e.target.dataset?.alert; if (!f) return;
+  const c = db.clinics.find(x => x.name === cur); if (!c) return;
+  const v = f === 'line_alert_on' ? e.target.checked : f.startsWith('line_group_') ? (e.target.value || null) : Math.max(0, Math.min(+e.target.max, Math.round(+e.target.value || 0)));
+  const {error} = await sb.from('clinics').update({[f]: v}).eq('id', c.id);
+  if (error) { alert('บันทึกไม่ได้: ' + error.message); return; }
+  Object.assign(c, {alert_budget_days: {alertBudget: v}, alert_service_days: {alertSvc: v}, line_alert_on: {lineOn: v}, line_group_front: {lineFront: v || ''}, line_group_back: {lineBack: v || ''}}[f]); toast('บันทึกการแจ้งเตือนแล้ว'); render(); });
 document.addEventListener('change', async e => { if (e.target.id !== 'svcEnd') return;
   const c = db.clinics.find(x => x.name === cur); if (!c) return;
   const v = e.target.value || null, {error} = await sb.from('clinics').update({service_end: v}).eq('id', c.id);
