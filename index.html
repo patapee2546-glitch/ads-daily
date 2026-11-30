@@ -1829,7 +1829,7 @@ function renderPolicy(){
       <div id="polRunBox">${runHTML()}</div>
       <label class="pl" style="margin-top:14px">รูป / คลิปแอด (อัปโหลด หรือกด Cmd+V วางภาพ)</label>
       <label class="pdrop"><input type="file" id="polFile" accept="image/*,video/*" multiple hidden><span>เลือกไฟล์รูปหรือคลิป</span><small class="muted">อ่านตัวหนังสือในภาพ + ดูว่ามีภาพก่อน-หลัง เข็ม เลือด ซูมไขมัน ชุดชั้นใน · คลิปดูทุก ~3 วินาที</small></label>
-      <button class="ghost lens-btn" id="polLens" type="button">ตรวจลึกด้วย Google Lens</button>
+      <button class="ghost lens-btn" id="polLens" type="button">ตรวจลึกด้วย Google Lens</button> <button class="ghost lens-btn nb-btn" type="button">เปิด NotebookLM</button>
       ${pol.lens ? '<ol class="lens-steps"><li>วางรูปใน Lens</li><li>เลือกโหมด AI แล้ววาง prompt (คัดลอกไว้ให้แล้ว)</li><li>คัดลอกคำตอบกลับมาวางในช่องข้อความแอดด้านล่าง</li><li>กดเปิดใน NotebookLM เพื่อให้ร่างใหม่</li></ol>' : ''}
       <label class="pl" style="margin-top:14px">ข้อความแอด (แก้ได้ ตรวจทันทีที่พิมพ์)</label>
       <textarea id="polText" class="ptarea" placeholder="วางแคปชัน / หัวข้อ / ข้อความในรูป">${esc(pol.text)}</textarea>
@@ -1957,7 +1957,7 @@ async function policyFetch(){
 document.addEventListener('input', e => { if (e.target.id === 'polText') { pol.text = e.target.value; $('#polOut').innerHTML = policyResultHTML(); if (pol.run && !pol.run.busy) pol.run = null; const rb = $('#polRunBox'); if (rb) rb.innerHTML = runHTML(); } else if (e.target.id === 'polUrl') pol.url = e.target.value; });
 document.addEventListener('click', e => {
   if (e.target.id === 'polGo') policyFetch();
-  if (e.target.id === 'polNotebook') { copyText(notebookBundle()).then(ok => toast(ok ? 'คัดลอกแล้ว วางในช่องถามของ NotebookLM ได้เลย' : 'คัดลอกไม่ได้ ลองกดอีกครั้ง'));
+  if (e.target.closest('#polNotebook,.nb-btn')) { copyText(notebookBundle()).then(ok => toast(ok ? 'คัดลอกแล้ว วางในช่องถามของ NotebookLM ได้เลย' : 'คัดลอกไม่ได้ ลองกดอีกครั้ง'));
     window.open(NOTEBOOK_URL, '_blank', 'noopener'); }
   if (e.target.id === 'polLens') { copyText(LENS_PROMPT).then(ok => toast(ok ? 'คัดลอก prompt แล้ว · วางรูปใน Lens → โหมด AI → วาง prompt' : 'คัดลอกไม่ได้ ลองกดอีกครั้ง'));
     window.open('https://lens.google.com/', '_blank', 'noopener'); if (!pol.lens) { pol.lens = true; e.target.insertAdjacentHTML('afterend', '<ol class="lens-steps"><li>วางรูปใน Lens</li><li>เลือกโหมด AI แล้ววาง prompt (คัดลอกไว้ให้แล้ว)</li><li>คัดลอกคำตอบกลับมาวางในช่องข้อความแอดด้านล่าง</li><li>กดเปิดใน NotebookLM เพื่อให้ร่างใหม่</li></ol>'); } }
