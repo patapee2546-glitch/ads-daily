@@ -792,6 +792,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .fields .rng input{flex:1;accent-color:var(--c);height:24px;padding:0;border:0;background:none}.rng output{min-width:44px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text)}
 .gate-or{display:flex;align-items:center;gap:10px;color:var(--text-3);font-size:12px;margin:4px 0}.gate-or::before,.gate-or::after{content:"";flex:1;height:1px;background:var(--line-2)}
 .btn-google{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font-weight:500;cursor:pointer}.btn-google:hover{background:var(--hover)}.btn-google:focus-visible{outline:2px solid var(--accent)}
+.lens-btn{margin-top:8px;width:100%}.lens-steps{margin:6px 0 0;padding-left:20px;font-size:12px;color:var(--text-2)}.lens-steps li{margin:2px 0}
 </style>
 </head>
 <body>
@@ -1681,7 +1682,7 @@ function renderDash(){
 const PRULES = [
   {pol: 'Restricted content: Prescription drugs', id: 'A3/B6', sev: 'block', name: 'ชื่อยา/สารฉีด', rx: /botox|b0t0x|โบท็อกซ์|โบท็อก|โบท๊อกซ์|โบท๊อก|โบทอกซ์|โบทอก|botulinum|โบทูลินัม|dysport|xeomin|nabota|aestox|neuronox|ozempic|saxenda|wegovy|mounjaro/gi,
     why: 'Meta ห้ามโปรโมตยาที่ต้องสั่งโดยแพทย์ และ พ.ร.บ.ยา ห้ามโฆษณาชื่อการค้ายาอันตรายต่อประชาชน', fix: 'ใช้คำกลาง ๆ เช่น "ปรับรูปหน้า", "ลดริ้วรอย", "หน้าเรียว"', to: 'ปรับรูปหน้า'},
-  {pol: 'Before-and-after photos', id: 'A2/B2', sev: 'block', name: 'ก่อน-หลัง', rx: /ก่อน\s*[-–/&และ]*\s*หลัง(?:ทำ)?|before\s*[-–/&]?\s*(?:and\s*)?after/gi,
+  {pol: 'Before-and-after photos', id: 'A2/B2', sev: 'block', neg: true, name: 'ก่อน-หลัง', rx: /ก่อน\s*[-–/&และ]*\s*หลัง(?:ทำ)?|before\s*[-–/&]?\s*(?:and\s*)?after/gi,
     why: 'Meta ห้ามภาพ/ข้อความเปรียบเทียบก่อน-หลังสำหรับหัตถการความงามและลดน้ำหนัก และกฎหมายสถานพยาบาลห้ามเช่นกัน', fix: 'เล่าขั้นตอนหรือประสบการณ์บริการแทนผลเปรียบเทียบ', to: ''},
   {pol: 'Personal attributes', id: 'A1', sev: 'block', name: 'ชี้ลักษณะส่วนตัวของคนดู', rx: /คุณ\s*(?:มี|เป็น|กำลัง|ยัง)?\s*(?:สิว|ฝ้า|อ้วน|หย่อนคล้อย|หย่อน|ริ้วรอย|ผมร่วง|หัวล้าน|หน้าแก่|พุงย้วย|พุง|เหนียง|ขาใหญ่|แขนใหญ่|ไขมัน)|(?:สิว|ฝ้า|อ้วน|หย่อน|ริ้วรอย|ผมร่วง|พุง)[^\n.!?]{0,12}(?:ใช่ไหม|ใช่มั้ย|หรือเปล่า|รึเปล่า)/gi,
     why: 'Meta ห้ามสื่อว่ารู้ลักษณะสุขภาพหรือรูปร่างของคนดู ด้วยการพูดถึง "คุณ" ตรง ๆ', fix: 'พูดถึงปัญหาแบบกลาง ๆ เช่น "ปัญหาสิวแก้ได้", "สำหรับคนที่อยากดูแลผิว"'},
@@ -1703,7 +1704,7 @@ const PRULES = [
     why: 'Meta ห้ามเนื้อหาที่เน้นร่างกายเชิงเพศ', fix: 'พูดถึงความมั่นใจหรือรูปทรงที่สมส่วนแทน'},
   {pol: 'กฎหมายสถานพยาบาล (บุคคลมีชื่อเสียง)', id: 'B3', sev: 'caution', name: 'ดารา/อินฟลูรับรองผล', rx: /ดารา|เซเลบ|อินฟลู|influencer|ไอดอล/gi,
     why: 'กฎหมายห้ามใช้ดารา/คนมีชื่อเสียงยืนยันผลการรักษา', fix: 'ถ้ามีดาราในแอด อย่าให้พูดถึงผลการรักษา'},
-  {pol: 'Sensational content', id: 'A4', sev: 'caution', name: 'ภาพ/คำน่ากลัว', rx: /เลือด|แผลสด|ผ่าสด|เข็มทิ่ม|มีดผ่า/gi,
+  {pol: 'Sensational content', id: 'A4', sev: 'caution', neg: true, name: 'ภาพ/คำน่ากลัว', rx: /เลือด|แผลสด|ผ่าสด|เข็มทิ่ม|มีดผ่า/gi,
     why: 'Meta ห้ามเนื้อหาทางการแพทย์ที่น่ากลัวหรือรุนแรง', fix: 'ตรวจภาพประกอบว่าไม่มีเข็ม/เลือด/แผล'},
   {pol: 'กฎหมายสถานพยาบาล (โปรโมชัน)', id: 'B5', sev: 'caution', name: 'โปรลด/แถม', rx: /ลด\s*\d+\s*%|ซื้อ\s*1\s*แถม\s*1|แถมฟรี|แถม/gi,
     why: 'โปรทำได้ แต่ต้องระบุราคาและเงื่อนไขให้ชัด ไม่จูงใจเกินจำเป็น', fix: 'ใส่ราคาเต็ม ราคาโปร และเงื่อนไข/วันหมดเขต'},
@@ -1716,12 +1717,32 @@ const PRULES = [
     why: 'Meta มองว่าเป็นการสัญญาผลลัพธ์ที่ไม่สมจริง (ผอมได้โดยไม่ต้องทำอะไร)', fix: 'พูดว่าเป็นตัวช่วยควบคู่กับการดูแลตัวเอง'},
   {pol: 'Personal health and appearance', id: 'A1', sev: 'fix', name: 'ตอกย้ำจุดด้อยของร่างกาย', rx: /ไขมัน(?:เกิน|สะสม|ส่วนเกิน|เหนียง)|ลดไม่ลง|ใหญ่ไปหมด|พุง(?:ยื่น|ย้วย|ห้อย)|ต้นขาใหญ่|ต้นแขนใหญ่|หุ่นพัง|อ้วน|เหนียง|six\s*pack\s*หาย/gi,
     why: 'Meta ห้ามเนื้อหาที่ทำให้คนรู้สึกแย่กับรูปร่างตัวเองเพื่อขายบริการ', fix: 'พูดถึงเป้าหมายเชิงบวก เช่น "กระชับสัดส่วน" "ดูแลรูปร่าง" แทนการชี้ปัญหา'},
+  // ---- what a Google Lens description of the picture says (ตรวจลึกด้วย Google Lens): "ไม่มี…" is skipped (neg)
+  {pol: 'กฎหมายสถานพยาบาล (บุคคลมีชื่อเสียง)', id: 'B3', sev: 'fix', neg: true, name: 'คนในภาพแต่งตัวคล้ายแพทย์', rx: /(?:ชุด|เสื้อ)(?:กาวน์|สีขาว|ขาว)\s*(?:คล้าย|แบบ|เหมือน)\s*(?:ชุด)?แพทย์|แต่ง(?:ตัว|กาย)\s*(?:เป็น|คล้าย|เหมือน)\s*(?:แพทย์|หมอ)|สวมเสื้อกาวน์/gi,
+    why: 'กฎหมายห้ามคนที่ไม่ใช่แพทย์แต่งกายคล้ายแพทย์ในโฆษณาสถานพยาบาล', fix: 'เปลี่ยนชุด หรือถ้าเป็นแพทย์จริงให้ใส่ชื่อและเลขใบประกอบวิชาชีพ'},
+  {pol: 'Sensational content', id: 'A4', sev: 'fix', neg: true, name: 'ภาพแสดงหัตถการ', rx: /(?:แสดง|กำลัง|ภาพ)\s*(?:การ|ขณะ)?\s*(?:ฉีด|ผ่าตัด|เจาะ|ยิงเลเซอร์|เลเซอร์|ทำหัตถการ)|หัตถการ(?:กับ|บน)(?:ตัวเอง|ผู้อื่น|ลูกค้า|คนไข้)/gi,
+    why: 'Meta และกฎหมายสถานพยาบาลไม่ให้แสดงขั้นตอนหัตถการที่ดูน่ากลัวหรือชวนเลียนแบบ', fix: 'ใช้ภาพบรรยากาศคลินิกหรือภาพหลังทำที่ไม่เปรียบเทียบแทน'},
+  {pol: 'Sensational content', id: 'A4', sev: 'block', neg: true, name: 'เลือด/อวัยวะภายใน', rx: /มีเลือด|เห็นเลือด|อวัยวะภายใน|แผลเปิด|เจ็บปวด/gi,
+    why: 'Meta ห้ามภาพทางการแพทย์ที่รุนแรง เห็นเลือด แผล หรืออวัยวะภายใน', fix: 'ตัดภาพนั้นออก'},
+  {pol: 'Adult nudity and sexual activity', id: 'A5', sev: 'block', neg: true, name: 'เปิดเผยร่างกาย/อนาจาร', rx: /เปิดเผย\s*(?:หน้าอก|เต้านม|อวัยวะเพศ|ก้น)|เห็น\s*(?:หน้าอก|เต้านม|หัวนม|อวัยวะเพศ)|เปลือย|อนาจาร|ยั่วยุ\s*(?:ทาง)?กามารมณ์|สัญลักษณ์\s*(?:เปรียบ|แทน)\s*อวัยวะเพศ/gi,
+    why: 'Meta ห้ามภาพเปลือยหรือเชิงเพศ', fix: 'ใช้ภาพที่แต่งกายมิดชิด ไม่เน้นสัดส่วน'},
+  {pol: 'กฎหมายสถานพยาบาล (สถาบัน)', id: 'B7', sev: 'block', neg: true, name: 'อ้างถึงสถาบันพระมหากษัตริย์', rx: /พระบรมฉายาลักษณ์|ถวายพระพร|สถาบันพระมหากษัตริย์|ทรงพระเจริญ/gi,
+    why: 'ห้ามใช้พระบรมฉายาลักษณ์หรืออ้างสถาบันพระมหากษัตริย์ในโฆษณาเชิงพาณิชย์', fix: 'ตัดภาพและข้อความนั้นออกจากแอด'},
+  {pol: 'กฎหมายสถานพยาบาล (ไลฟ์สด)', id: 'B8', sev: 'fix', neg: true, name: 'ภาพจากไลฟ์สด', rx: /สัญลักษณ์\s*live|live\s*สด|ไลฟ์สด|ภาพจากการ\s*(?:live|ไลฟ์)/gi,
+    why: 'ไลฟ์สดของสถานพยาบาลถือเป็นโฆษณา ต้องขออนุญาตเนื้อหาเหมือนแอดทั่วไป', fix: 'ใช้ภาพที่ผ่านการขออนุญาตโฆษณาแล้ว หรือตัดสัญลักษณ์ Live ออก'},
+  {pol: 'กฎหมายสถานพยาบาล (แพทย์)', id: 'B9', sev: 'fix', neg: true, name: 'แพทย์คู่กับยา/ผลิตภัณฑ์', rx: /แพทย์\s*(?:ถือ|ยืน(?:อยู่)?\s*(?:กับ|ข้าง|คู่กับ)|แนะนำ|โชว์)\s*(?:ยา|ผลิตภัณฑ์|เครื่องมือ|ขวด|กล่อง)/gi,
+    why: 'แพทย์ห้ามโฆษณาหรือรับรองยา/ผลิตภัณฑ์', fix: 'ไม่ให้แพทย์ถือหรือแนะนำผลิตภัณฑ์ในภาพ'},
+  {pol: 'กฎหมายสถานพยาบาล (ขายสินค้า)', id: 'B5', sev: 'caution', neg: true, name: 'ชวนซื้อสินค้า', rx: /สั่งซื้อ|ซื้อได้ที่|จำหน่าย/gi,
+    why: 'โฆษณาสถานพยาบาลขายสินค้าได้จำกัด และสินค้าต้องมีเลข อย.', fix: 'แยกโฆษณาสินค้าออก หรือใส่เลข อย. ให้ครบ'},
 ];
+// a hit right after "ไม่มี / ไม่ได้ / ไม่พบ / ไม่เห็น / ไม่" (+ ภาพ/การ/ข้อความ…) is a negative statement, not a problem
+const NEGATED = /(?:ไม่มี|ไม่ได้|ไม่พบ|ไม่ปรากฏ|ไม่เห็น|ไม่|ปราศจาก|no|without)\s*(?:ภาพ|การ|ข้อความ|สัญลักษณ์|คำว่า|ฉาก)?\s*['"‘“]?\s*$/i;
+const negated = (text, at) => NEGATED.test(text.slice(Math.max(0, at - 16), at));
 const SEV = {block: ['Block', 't-bad'], fix: ['Fix Required', 't-warn'], caution: ['Caution', 'muted']};
 const POLICY_INDEX = 'https://transparency.meta.com/policies/ad-standards/';
 function policyScan(text){
   const hits = [];
-  for (const r of PRULES) for (const m of text.matchAll(r.rx)) hits.push({r, at: m.index, end: m.index + m[0].length, word: m[0]});
+  for (const r of PRULES) for (const m of text.matchAll(r.rx)) if (!(r.neg && negated(text, m.index))) hits.push({r, at: m.index, end: m.index + m[0].length, word: m[0]});
   const verdict = hits.some(h => h.r.sev === 'block') ? 'block' : hits.some(h => h.r.sev === 'fix') ? 'fix' : 'pass';
   // safer text: drop/replace the words whose rule has a replacement
   let safe = text; for (const r of PRULES) if ('to' in r) safe = safe.replace(r.rx, r.to);
@@ -1730,6 +1751,26 @@ function policyScan(text){
 console.assert(policyScan('เอวหาย 6 นิ้ว').verdict === 'block' && policyScan('ไม่อยากออกกำลังกาย ไขมันหายจริง').hits.length >= 2, 'body rules');
 console.assert(policyScan('โบท็อกซ์ ลดริ้วรอย 100% อันดับ 1').verdict === 'block' && policyScan('ปรึกษาแพทย์ฟรี ทักแชทได้เลย ฆสพ. 123').verdict === 'pass'
   && policyScan('คุณมีสิวใช่ไหม').hits.some(h => h.r.id === 'A1') && !/โบท็อก/.test(policyScan('โปรโบท็อกซ์ 50u').safe), 'policy rules');
+// ---- "ขาดสิ่งที่ควรมี": what a Thai clinic ad must show, flagged when it is missing (warn, never block)
+// ponytail: regex heuristics on the text only (caption + OCR + Lens description); a number written oddly can be missed. Upgrade = a form with the licence fields.
+const hasRx = (text, rx) => [...text.matchAll(new RegExp(rx.source, rx.flags.includes('g') ? rx.flags : rx.flags + 'g'))].some(m => !negated(text, m.index));
+const MUST = [
+  {name: 'เลข ฆสพ. (เลขอนุญาตโฆษณา)', need: null, ok: /ฆสพ\.?\s*(?:ที่|เลขที่)?\s*\d|ใบอนุญาตโฆษณา\s*(?:เลขที่)?\s*\d/i, why: 'โฆษณาสถานพยาบาลต้องได้รับอนุญาตและแสดงเลข ฆสพ.'},
+  {name: 'เลข อย. ของผลิตภัณฑ์', need: /ผลิตภัณฑ์|ครีม|เซรั่ม|ตัวยา|ยาฉีด|ยาทา|(?:^|\s)ยา(?:\s|$)|ฟิลเลอร์|filler|โบท็อก|โบทอก|botox|อาหารเสริม|วิตามิน/i, ok: /อย\.?\s*(?:เลขที่)?\s*[\d-]{6,}|เลข\s*(?:ที่)?\s*อย\.?\s*[\d-]/i, why: 'พูดถึงผลิตภัณฑ์/ยา ต้องแสดงเลข อย. ที่ตรงกับตัวสินค้า'},
+  {name: 'ชื่อคลินิก', need: null, ok: /คลินิก\s*\S|clinic|สถานพยาบาล\s*\S|โรงพยาบาล\s*\S/i, why: 'ต้องระบุชื่อสถานพยาบาลให้ตรงกับใบอนุญาต'},
+  {name: 'ชื่อแพทย์ + คุณวุฒิ', need: /แพทย์|หมอ|ดร\.|นพ\.|พญ\./, ok: /(?:นพ\.|พญ\.|ทพ\.|ทพญ\.|นายแพทย์|แพทย์หญิง|ดร\.|dr\.?)\s*\S+[\s\S]{0,120}?(?:ว\.\s*\d|เลขที่ใบอนุญาต|ใบประกอบวิชาชีพ|วุฒิบัตร|อนุมัติบัตร|แพทยศาสตร|เฉพาะทาง|board)/i, why: 'ถ้าพูดถึงแพทย์ ต้องมีชื่อแพทย์และคุณวุฒิ/เลขใบประกอบวิชาชีพ'},
+  {name: 'ข้อความ "ภาพพรีเซ็นเตอร์"', need: /ดารา|อินฟลู|influencer|พรีเซ็นเตอร์|presenter|ชุด(?:สี)?ขาว\s*คล้าย\s*แพทย์/i, ok: /ภาพพรีเซ็นเตอร์/, why: 'ภาพดารา/อินฟลูเอนเซอร์ หรือคนแต่งชุดขาวคล้ายแพทย์ ต้องมีข้อความ "ภาพพรีเซ็นเตอร์" กำกับ'},
+];
+const policyMissing = text => !text.trim() ? [] : MUST.filter(m => (!m.need || hasRx(text, m.need)) && !m.ok.test(text));
+console.assert(policyScan('ไม่มีภาพก่อน-หลัง ไม่มีเลือด').hits.length === 0 && policyScan('มีภาพก่อน-หลัง').verdict === 'block'
+  && policyMissing('โปรฟิลเลอร์ คลินิกเอ').some(m => /ฆสพ/.test(m.name)) && policyMissing('ปรึกษาคุณหมอ คลินิกเอ ฆสพ. 123/2567').some(m => /แพทย์/.test(m.name))
+  && !policyMissing('ไม่มีแพทย์ในภาพ คลินิกเอ ฆสพ. 12').some(m => /แพทย์/.test(m.name)) && policyMissing('').length === 0, 'must-have rules');
+const LENS_PROMPT = `อธิบายทุกสิ่งในรูปต่อเนื่องย่อหน้าเดียว ระบุประเภทภาพ คัดลอกข้อความทุกคำ รวมคำว่า ฟรี พิเศษ No.1 ดีที่สุด แห่งแรก เชี่ยวชาญ 100% รับประกัน FDA ชื่อคลินิก แพทย์ คุณวุฒิ เลขอย. เลขฆสพ. ราคา วันที่ เบอร์โทร ไอดี โลโก้ ยี่ห้อ คำเตือน มีข้อความชักชวนซื้อสินค้าหรือผลิตภัณฑ์ไหม เช่น ซื้อได้ สั่งซื้อ จำหน่าย มีคนกี่คน เพศ ใส่อะไร ทำอะไร เป็นแพทย์ พยาบาล ดารา อินฟลูเอนเซอร์ หรือลูกค้า มีชื่อตำแหน่งไหม ถ้าเป็นดาราหรืออินฟลูเอนเซอร์ แต่งตัวเป็นแพทย์หรือใส่ชุดขาวคล้ายแพทย์ไหม มีข้อความ 'ภาพพรีเซ็นเตอร์' กำกับไหม ถ้ามีแพทย์ในภาพ แพทย์ถือหรือยืนอยู่กับยา เครื่องมือแพทย์ หรือผลิตภัณฑ์ใดไหม เปิดเผยหน้าอกหรืออวัยวะเพศไหม เห็นทั้งหมดหรือบางส่วน มีปิดบังไหม อนาจารหรือยั่วยุกามารมณ์ไหม มีสัญลักษณ์เปรียบอวัยวะเพศไหม แสดงหัตถการไหม เช่น ผ่าตัด ฉีด เจาะ เลเซอร์ ถ้ามีหัตถการ ทำกับตัวเองหรือทำกับผู้อื่น มีเจ็บปวด เลือด อวัยวะภายในไหม มีผลิตภัณฑ์อะไร ประเภทใด ชื่อ ยี่ห้อ เลขทะเบียน ถ้าเครื่องมือแพทย์เห็นกี่เปอร์เซ็นต์ มีภาพก่อน-หลังไหม ระบุระยะเวลาไหม เป็นภาพจากการ Live สดหรือไม่ มีสัญลักษณ์ Live ปรากฏไหม มีข้อความหรือภาพถวายพระพร พระบรมฉายาลักษณ์ หรืออ้างอิงสถาบันพระมหากษัตริย์ไหม บอกเฉพาะที่เห็นจริง อย่าคาดเดา อย่าแสดงความเห็น อ่านไม่ออกระบุไม่ชัดเจน เขียนต่อเนื่องย่อหน้าเดียว ห้ามขึ้นบรรทัดใหม่ ห้ามแยกหัวข้อ`;
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch { const a = Object.assign(document.createElement('textarea'), {value: t}); a.style.cssText = 'position:fixed;opacity:0'; document.body.append(a); a.select();
+    const ok = document.execCommand('copy'); a.remove(); return ok; }
+}
 const POL0 = () => ({url: '', text: '', ad: null, busy: false, err: '', media: [], ocr: '', mBusy: '', run: null});
 let pol = POL0(), polView = null;   // a link belongs to the tab it was pasted in: leaving that tab starts clean
 function policyResultHTML(){
@@ -1763,7 +1804,7 @@ function policyResultHTML(){
     <h3 class="ph3">ข้อความที่ไฮไลต์</h3><div class="ptext">${marked}</div>
     ${safe !== all ? `<h3 class="ph3">ข้อความที่ตัดคำเสี่ยงแล้ว <button class="link" id="polCopy">คัดลอก</button></h3><div class="ptext" id="polSafe">${esc(safe)}</div>
       <p class="muted" style="font-size:11px">ตัดเฉพาะคำที่แทนได้อัตโนมัติ ข้อที่เหลือต้องเขียนใหม่เอง</p>` : ''}
-    ${/ฆสพ|ใบอนุญาตโฆษณา/.test(pol.text) ? '' : '<p class="muted" style="font-size:12px;margin-top:14px">หมายเหตุ: ไม่เห็นเลขใบอนุญาตโฆษณา (ฆสพ.) ในข้อความ เช็คว่าข้อความนี้ขออนุญาตโฆษณาแล้ว (กฎหมายสถานพยาบาล)</p>'}`;
+    ${(miss => miss.length ? `<h3 class="ph3">ขาดสิ่งที่ควรมี (${miss.length})</h3>${miss.map(m => `<div class="pi fix"><div><span class="ptag fix">ควรมี</span> <b>${esc(m.name)}</b></div><div class="pwhy">${esc(m.why)}</div></div>`).join('')}` : '')(policyMissing(all))}`;
 }
 function renderPolicy(){
   return `<div class="dash-h"><h2>ตรวจกฎ Meta</h2><p>ตรวจข้อความแอดในเว็บทันที ไม่ใช้ AI · วิธีตรวจและระดับความเสี่ยงตาม skill meta-ad-policy-checker (gooseworks-ai/goose-skills) + กฎหมายโฆษณาสถานพยาบาลไทย</p></div>
@@ -1777,6 +1818,8 @@ function renderPolicy(){
       <div id="polRunBox">${runHTML()}</div>
       <label class="pl" style="margin-top:14px">รูป / คลิปแอด (อัปโหลด หรือกด Cmd+V วางภาพ)</label>
       <label class="pdrop"><input type="file" id="polFile" accept="image/*,video/*" multiple hidden><span>เลือกไฟล์รูปหรือคลิป</span><small class="muted">อ่านตัวหนังสือในภาพ + ดูว่ามีภาพก่อน-หลัง เข็ม เลือด ซูมไขมัน ชุดชั้นใน · คลิปดูทุก ~3 วินาที</small></label>
+      <button class="ghost lens-btn" id="polLens" type="button">ตรวจลึกด้วย Google Lens</button>
+      ${pol.lens ? '<ol class="lens-steps"><li>วางรูปใน Lens</li><li>เลือกโหมด AI แล้ววาง prompt (คัดลอกไว้ให้แล้ว)</li><li>คัดลอกคำตอบกลับมาวางในช่องข้อความแอดด้านล่าง</li></ol>' : ''}
       <label class="pl" style="margin-top:14px">ข้อความแอด (แก้ได้ ตรวจทันทีที่พิมพ์)</label>
       <textarea id="polText" class="ptarea" placeholder="วางแคปชัน / หัวข้อ / ข้อความในรูป">${esc(pol.text)}</textarea>
       <p class="muted" style="font-size:11px">ใช้ได้ทั้งแอดใหม่ก่อนยิง และแอดที่โดนปฏิเสธ · ตรวจคำ + ตัวหนังสือในภาพ + ภาพเสี่ยงคร่าว ๆ ไม่เข้าใจบริบทหรือเสียงพูด · Meta ยังเป็นผู้ตัดสินสุดท้าย</p>
@@ -1903,6 +1946,8 @@ async function policyFetch(){
 document.addEventListener('input', e => { if (e.target.id === 'polText') { pol.text = e.target.value; $('#polOut').innerHTML = policyResultHTML(); if (pol.run && !pol.run.busy) pol.run = null; const rb = $('#polRunBox'); if (rb) rb.innerHTML = runHTML(); } else if (e.target.id === 'polUrl') pol.url = e.target.value; });
 document.addEventListener('click', e => {
   if (e.target.id === 'polGo') policyFetch();
+  if (e.target.id === 'polLens') { copyText(LENS_PROMPT).then(ok => toast(ok ? 'คัดลอก prompt แล้ว · วางรูปใน Lens → โหมด AI → วาง prompt' : 'คัดลอกไม่ได้ ลองกดอีกครั้ง'));
+    window.open('https://lens.google.com/', '_blank', 'noopener'); if (!pol.lens) { pol.lens = true; e.target.insertAdjacentHTML('afterend', '<ol class="lens-steps"><li>วางรูปใน Lens</li><li>เลือกโหมด AI แล้ววาง prompt (คัดลอกไว้ให้แล้ว)</li><li>คัดลอกคำตอบกลับมาวางในช่องข้อความแอดด้านล่าง</li></ol>'); } }
   if (e.target.id === 'polCopy') navigator.clipboard?.writeText($('#polSafe').textContent).then(() => toast('คัดลอกข้อความแล้ว'));
 });
 document.addEventListener('keydown', e => { if (e.target.id === 'polUrl' && e.key === 'Enter') policyFetch(); });
