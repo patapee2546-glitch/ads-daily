@@ -794,6 +794,12 @@ tbody tr:active{background:var(--accent-tint-2)}
 .btn-google{display:flex;align-items:center;justify-content:center;gap:10px;height:40px;border-radius:12px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--text);font-weight:500;cursor:pointer}.btn-google:hover{background:var(--hover)}.btn-google:focus-visible{outline:2px solid var(--accent)}
 .lens-btn{margin-top:8px;width:100%}.lens-steps{margin:6px 0 0;padding-left:20px;font-size:12px;color:var(--text-2)}.lens-steps li{margin:2px 0}
 .nb-btn{margin:10px 0 4px}
+.promo-clinic{margin-bottom:12px}.promo-clinic h3{margin:0 0 10px;font-size:15px}
+.promo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.promo-card{display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--tint)}
+.promo-card img,.promo-noimg{width:72px;height:72px;object-fit:cover;border-radius:8px;background:var(--hover)}
+.promo-top{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}.promo-top .pill{margin-left:auto}
+.promo-lines{margin:6px 0;padding-left:16px;font-size:12.5px;color:var(--text)}.promo-lines li{margin:2px 0}
 </style>
 </head>
 <body>
@@ -914,6 +920,7 @@ tbody tr:active{background:var(--accent-tint-2)}
     <button role="tab" data-view="reports"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/></svg>รีพอร์ต</button>
     <button role="tab" data-view="policy"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>ตรวจกฎ Meta</button>
     <button role="tab" data-view="brain"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="4.5" cy="6" r="1.8"/><circle cx="19.5" cy="6" r="1.8"/><circle cx="5" cy="19" r="1.8"/><circle cx="19" cy="18.5" r="1.8"/><path d="M6 7.2 9.6 10.3M18 7.2l-3.6 3.1M6.4 17.9l3.3-3.6M17.6 17.4l-3.3-3.2"/></svg>สมอง</button>
+    <button role="tab" data-view="promo"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>โปรประจำเดือน</button>
   </nav>
   <main id="main"></main>
   <aside id="panel" aria-label="รายละเอียดคลินิก"></aside>
@@ -1829,7 +1836,7 @@ function renderPolicy(){
       <div id="polRunBox">${runHTML()}</div>
       <label class="pl" style="margin-top:14px">รูป / คลิปแอด (อัปโหลด หรือกด Cmd+V วางภาพ)</label>
       <label class="pdrop"><input type="file" id="polFile" accept="image/*,video/*" multiple hidden><span>เลือกไฟล์รูปหรือคลิป</span><small class="muted">อ่านตัวหนังสือในภาพ + ดูว่ามีภาพก่อน-หลัง เข็ม เลือด ซูมไขมัน ชุดชั้นใน · คลิปดูทุก ~3 วินาที</small></label>
-      <button class="ghost lens-btn" id="polLens" type="button">ตรวจลึกด้วย Google Lens</button> <button class="ghost lens-btn nb-btn" type="button">เปิด NotebookLM</button>
+      <button class="ghost lens-btn" id="polLens" type="button">ตรวจลึกด้วย Google Lens</button>
       ${pol.lens ? '<ol class="lens-steps"><li>วางรูปใน Lens</li><li>เลือกโหมด AI แล้ววาง prompt (คัดลอกไว้ให้แล้ว)</li><li>คัดลอกคำตอบกลับมาวางในช่องข้อความแอดด้านล่าง</li><li>กดเปิดใน NotebookLM เพื่อให้ร่างใหม่</li></ol>' : ''}
       <label class="pl" style="margin-top:14px">ข้อความแอด (แก้ได้ ตรวจทันทีที่พิมพ์)</label>
       <textarea id="polText" class="ptarea" placeholder="วางแคปชัน / หัวข้อ / ข้อความในรูป">${esc(pol.text)}</textarea>
@@ -1907,7 +1914,7 @@ document.addEventListener('paste', e => { if (view !== 'policy') return; const f
 
 // ---- does this post run as an ad? (policy-check {running}: text match in the nightly snapshot + live status from Meta)
 const RUN_ST = {ACTIVE: ['กำลังรัน', 't-ok'], PAUSED: ['หยุดอยู่', 'muted'], CAMPAIGN_PAUSED: ['แคมเปญหยุด', 'muted'], ADSET_PAUSED: ['ชุดโฆษณาหยุด', 'muted'],
-  DISAPPROVED: ['ไม่ผ่านการอนุมัติ', 't-bad'], WITH_ISSUES: ['มีปัญหา', 't-bad'], PENDING_REVIEW: ['รอตรวจ', 't-warn'], IN_PROCESS: ['กำลังประมวลผล', 't-warn'], ARCHIVED: ['เก็บถาวร', 'muted'], DELETED: ['ลบแล้ว', 'muted']};
+  DISAPPROVED: ['ไม่ผ่านการอนุมัติ', 't-bad'], WITH_ISSUES: ['มีปัญหา', 't-bad'], PENDING_REVIEW: ['รอตรวจ', 't-warn'], IN_PROCESS: ['กำลังประมวลผล', 't-warn'], PREAPPROVED: ['ผ่านเบื้องต้น', 't-warn'], PENDING_BILLING_INFO: ['รอข้อมูลชำระเงิน', 't-warn'], ARCHIVED: ['เก็บถาวร', 'muted'], DELETED: ['ลบแล้ว', 'muted']};
 function renderRunning(){
   return `<div class="dash-h"><h2>เช็คโพสต์รันแอด</h2><p>วางลิงก์โพสต์ / Reel / แอด แล้วดูว่าโพสต์นี้กำลังรันแอดอยู่ไหม แอดไหน ใช้ไปเท่าไร</p></div>
   <div class="card pad" style="max-width:860px">
@@ -1916,7 +1923,7 @@ function renderRunning(){
     ${pol.err ? `<div class="t-bad" style="font-size:12px;margin-top:6px">${esc(pol.err)}</div>` : ''}
     ${pol.ad ? `<div class="pad-ad">${pol.ad.image ? `<img src="${esc(pol.ad.image)}" alt="" referrerpolicy="no-referrer">` : ''}<div><b>${esc(pol.ad.name || '')}</b><small class="muted">${esc((pol.text || '').slice(0, 140))}${(pol.text || '').length > 140 ? '…' : ''}</small></div></div>` : ''}
     <div id="polRunBox">${pol.ad ? runHTML() : ''}</div>
-    <p class="muted" style="font-size:11px;margin-top:12px">จับคู่ข้อความโพสต์กับแอดทุกตัวใน 90 วัน (รายชื่อแอดอัปเดตทุกคืนตี 2) · สถานะเป็นสถานะสดจาก Meta ตอนกดเช็ค</p>
+    <p class="muted" style="font-size:11px;margin-top:12px">จับคู่กับแอดทุกตัวใน 90 วัน + เช็คสดในบัญชีโฆษณาของคลินิกตอนกดเช็ค (เจอแอดที่เพิ่งสร้างวันนี้ด้วย) · สถานะเป็นสถานะสดจาก Meta ตอนกดเช็ค</p>
   </div>`;
 }
 function runHTML(){
@@ -1925,18 +1932,19 @@ function runHTML(){
   if (r.busy) return '<div class="prun muted">กำลังเช็คว่าโพสต์นี้รันแอดอยู่ไหม…</div>';
   if (r.err) return `<div class="prun t-bad">${esc(r.err)}</div>`;
   const on = r.ads.filter(a => a.status === 'ACTIVE');
-  const head = on.length ? `<b class="t-ok">✓ กำลังรันแอดอยู่ ${on.length} ตัว</b>` : r.ads.length ? '<b class="t-warn">เคยรันแอด แต่ตอนนี้หยุดอยู่</b>' : '<b>ยังไม่ได้รันแอด</b><small class="muted">ไม่พบแอดที่ใช้ข้อความนี้ใน 90 วันล่าสุด (ข้อมูลแอดอัปเดตทุกคืนตี 2)</small>';
+  const wait = r.ads.filter(a => ['IN_PROCESS', 'PENDING_REVIEW', 'PREAPPROVED'].includes(a.status));
+  const head = on.length ? `<b class="t-ok">✓ กำลังรันแอดอยู่ ${on.length} ตัว</b>` : wait.length ? `<b class="t-warn">มีแอดแล้ว ${wait.length} ตัว กำลังประมวลผล/รอตรวจ</b>` : r.ads.length ? '<b class="t-warn">เคยรันแอด แต่ตอนนี้หยุดอยู่</b>' : '<b>ยังไม่ได้รันแอด</b><small class="muted">ไม่พบแอดที่ใช้ข้อความนี้ใน 90 วันล่าสุด (ข้อมูลแอดอัปเดตทุกคืนตี 2)</small>';
   return `<div class="prun"><div class="prun-h">โพสต์นี้รันแอดอยู่ไหม</div>${head}
     ${r.ads.map(a => { const st = RUN_ST[a.status] || [a.status || 'ไม่ทราบสถานะ', 'muted'];
-      return `<div class="prun-ad"><span class="ptag ${st[1]}">${st[0]}</span><span class="nm"><b>${esc(a.name)}</b><small class="muted">${esc(a.clinic)} · ${esc(a.campaign || '')}</small></span>
-        <span class="sp">${baht(a.spend14)}<small class="muted">14 วัน · ${int(a.res14)} แชท</small></span>
+      return `<div class="prun-ad"><span class="ptag ${st[1]}">${st[0]}</span><span class="nm"><b>${esc(a.name)}</b><small class="muted">${esc(a.clinic)} · ${esc(a.campaign || '')}${a.adset ? ' › ' + esc(a.adset) : ''}${a.created ? ' · สร้าง ' + new Date(a.created).toLocaleString('th-TH', {timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}</small></span>
+        <span class="sp">${a.spend14 == null ? '<small class="muted">แอดใหม่ ยังไม่มียอด</small>' : `${baht(a.spend14)}<small class="muted">14 วัน · ${int(a.res14)} แชท</small>`}</span>
         ${a.act ? `<a class="link" href="https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(a.act)}&selected_ad_ids=${encodeURIComponent(a.ad_id)}" target="_blank" rel="noopener">เปิด</a>` : ''}</div>`; }).join('')}
     ${r.total > r.ads.length ? `<small class="muted">แสดง ${r.ads.length} จาก ${r.total} แอด</small>` : ''}</div>`;
 }
 async function policyRun(){
   const P = pol;   // the tab may be left (and pol reset) before Meta answers: write only into this check's own state
   P.run = {busy: true}; if (pol === P && ['policy', 'running'].includes(view)) { fxKey = ''; render(); }
-  const {data, error} = await sb.functions.invoke('policy-check', {body: {running: P.text}});
+  const {data, error} = await sb.functions.invoke('policy-check', {body: {running: P.text, url: P.url}});
   let m = data?.error; if (error && !m) { try { m = (await error.context.json()).error; } catch {} }
   P.run = error || m ? {err: m || 'เช็คไม่ได้'} : data;
   if (pol === P && ['policy', 'running'].includes(view)) { fxKey = ''; render(); }
@@ -1957,7 +1965,7 @@ async function policyFetch(){
 document.addEventListener('input', e => { if (e.target.id === 'polText') { pol.text = e.target.value; $('#polOut').innerHTML = policyResultHTML(); if (pol.run && !pol.run.busy) pol.run = null; const rb = $('#polRunBox'); if (rb) rb.innerHTML = runHTML(); } else if (e.target.id === 'polUrl') pol.url = e.target.value; });
 document.addEventListener('click', e => {
   if (e.target.id === 'polGo') policyFetch();
-  if (e.target.closest('#polNotebook,.nb-btn')) { copyText(notebookBundle()).then(ok => toast(ok ? 'คัดลอกแล้ว วางในช่องถามของ NotebookLM ได้เลย' : 'คัดลอกไม่ได้ ลองกดอีกครั้ง'));
+  if (e.target.id === 'polNotebook') { copyText(notebookBundle()).then(ok => toast(ok ? 'คัดลอกแล้ว วางในช่องถามของ NotebookLM ได้เลย' : 'คัดลอกไม่ได้ ลองกดอีกครั้ง'));
     window.open(NOTEBOOK_URL, '_blank', 'noopener'); }
   if (e.target.id === 'polLens') { copyText(LENS_PROMPT).then(ok => toast(ok ? 'คัดลอก prompt แล้ว · วางรูปใน Lens → โหมด AI → วาง prompt' : 'คัดลอกไม่ได้ ลองกดอีกครั้ง'));
     window.open('https://lens.google.com/', '_blank', 'noopener'); if (!pol.lens) { pol.lens = true; e.target.insertAdjacentHTML('afterend', '<ol class="lens-steps"><li>วางรูปใน Lens</li><li>เลือกโหมด AI แล้ววาง prompt (คัดลอกไว้ให้แล้ว)</li><li>คัดลอกคำตอบกลับมาวางในช่องข้อความแอดด้านล่าง</li><li>กดเปิดใน NotebookLM เพื่อให้ร่างใหม่</li></ol>'); } }
@@ -3285,7 +3293,56 @@ function renderReports(){
         ${j.log && j.status === 'failed' ? `<details><summary>ดู log</summary><pre>${esc(j.log)}</pre></details>` : ''}</div>`; }).join('')
       || `<div class="job muted">ยังไม่ได้สร้างรีพอร์ตจากเครื่องนี้ · กดงานในปฏิทินด้านบน</div>`}</div>`;
 }
-const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
+// ---- โปรประจำเดือน: promos of the selected Spe's clinics in one month, read from the ads that spent that month
+// (angel-ads {month}); an ad counts as a promo when its copy has a price / discount / freebie.
+// ponytail: keyword regex on the ad copy; a promo told only inside the picture is missed. Upgrade = OCR or a typed promo list.
+const PROMO_RX = /\d[\d,]*\s*(?:฿|บาท|\.-|-\.|baht)|฿\s*\d|ราคาพิเศษ|ส่วนลด|ลด\s*\d|ลดเหลือ|โปร(?!แกรม|ไฟล์|ดัก)|promotion|ฟรี|free|แถม|เหลือ(?:เพียง|แค่)?\s*\d|\d\s*แถม\s*\d|special/i;
+const PRICE_LINE_RX = /\d[\d,]*\s*(?:฿|บาท|\.-|-\.|baht)|฿\s*\d|ลด\s*\d|ลดเหลือ|ส่วนลด|ราคาพิเศษ|แถม|ฟรี|free|special|เหลือ(?:เพียง|แค่)?\s*\d/i;
+const priceLines = body => [...new Set(String(body || '').split(/\n+/).map(l => l.trim()).filter(l => l && PRICE_LINE_RX.test(l)))].slice(0, 6);
+console.assert(PROMO_RX.test('Smooth Skin Edit 199.-') && PROMO_RX.test('ซื้อ 1 แถม 1') && PROMO_RX.test('จาก 2,990 เหลือ 1,990') && PROMO_RX.test('WEDNESDAY SPECIAL')
+  && !PROMO_RX.test('ปรึกษาแพทย์ ทักแชทได้เลย') && !PROMO_RX.test('โปรแกรมดูแลผิว') && priceLines('หัวข้อ\nเพียง 299 บาท\nทักเลย').join() === 'เพียง 299 บาท', 'promo rules');
+const MONTH_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONTH_TH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+const PROMO = {};   // 'owner|YYYY-MM' -> {clinicId: {ads} | 'loading' | {error}}
+let promoMonth = '';
+function loadPromo(key, month, cs){
+  const P = PROMO[key] = {};
+  for (const c of cs) { P[c.id] = 'loading';
+    sb.functions.invoke('angel-ads', {body: {clinic_id: c.id, month}}).then(async ({data, error}) => {
+      P[c.id] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
+      if (view === 'promo' && !typingInMain()) { fxKey = ''; render(); }
+    }); }
+}
+function promoCards(ads){
+  const by = new Map();
+  for (const a of ads || []) { if (!PROMO_RX.test(a.name + '\n' + (a.body || ''))) continue;
+    const key = String(a.body || a.name).replace(/\s+/g, ' ').trim(), x = by.get(key) ?? {names: [], spend: 0, results: 0, active: false, thumb: null, lines: priceLines(a.body).length ? priceLines(a.body) : priceLines(a.name)};
+    x.names.push(a.name); x.spend += a.spend || 0; x.results += a.results || 0; x.active ||= a.status === 'ACTIVE'; x.thumb ||= a.thumb; by.set(key, x); }
+  return [...by.values()].sort((a, b) => b.spend - a.spend);
+}
+function renderPromo(){
+  const now = TODAY.slice(0, 7); promoMonth ||= now;
+  const months = []; for (let d = new Date(now + '-01T00:00:00Z'), i = 0; i < 13; i++, d.setUTCMonth(d.getUTCMonth() - 1)) months.push(d.toISOString().slice(0, 7));
+  const label = m => `${MONTH_EN[+m.slice(5) - 1]} ${MONTH_TH[+m.slice(5) - 1]} ${m.slice(0, 4)}`;
+  const cs = db.clinics.filter(c => c.act), key = OWNER + '|' + promoMonth;
+  if (!PROMO[key]) loadPromo(key, promoMonth, cs);
+  const P = PROMO[key], busy = cs.filter(c => P[c.id] === 'loading').length;
+  const head = `<div class="dash-h"><h2>โปรประจำเดือน</h2><p>โปรของทุกคลินิกของ ${esc(OWNER_NAME[OWNER] || OWNER)} อ่านจากแอดที่ใช้เงินในเดือนนั้น · จับจากราคา/ลด/แถม/ฟรีในข้อความแอด</p></div>
+    <div class="ang-ctl"><select id="promoMonth" aria-label="เดือน">${months.map(m => `<option value="${m}" ${m === promoMonth ? 'selected' : ''}>${label(m)}</option>`).join('')}</select>
+    ${busy ? `<span class="muted">กำลังดึงจาก Meta… เหลือ ${busy}/${cs.length} คลินิก</span>` : ''}</div>`;
+  const body = cs.map(c => { const d = P[c.id];
+    const inner = d === 'loading' ? '<p class="muted">กำลังดึง…</p>' : d?.error ? `<p class="t-bad">${esc(d.error)}</p>`
+      : (cards => cards.length ? `<div class="promo-grid">${cards.map(x => `<article class="promo-card">
+          ${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="promo-noimg"></div>'}
+          <div><div class="promo-top"><b>${esc(x.names[0])}</b>${x.names.length > 1 ? `<small class="muted"> +${x.names.length - 1} แอด</small>` : ''}<span class="pill ${x.active ? 'ok' : ''}">${x.active ? 'เปิดอยู่' : 'หยุดแล้ว'}</span></div>
+          ${x.lines.length ? `<ul class="promo-lines">${x.lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>` : ''}
+          <small class="muted">ใช้ ${baht(x.spend)} · ผลลัพธ์ ${int(x.results)}${x.results ? ` · ${baht(x.spend / x.results)}/ผลลัพธ์` : ''}</small></div></article>`).join('')}</div>`
+        : '<p class="muted">ไม่มีแอดโปรเดือนนี้</p>')(promoCards(d?.ads));
+    return `<section class="card pad promo-clinic"><h3>${esc(c.name)}</h3>${inner}</section>`; }).join('');
+  return head + (cs.length ? body : '<div class="card pad muted">ไม่มีคลินิกที่มีบัญชีโฆษณา</div>');
+}
+document.addEventListener('change', e => { if (e.target.id === 'promoMonth') { promoMonth = e.target.value; fxKey = ''; render(); } });
+const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
   : `<div class="card"><div class="card-h"><b>ข้อความสรุป ${thDate(day)}</b><span>วางใน LINE หรือ Obsidian ได้</span></div><pre>${esc(summaryText(day))}</pre></div>`;
 const typingInMain = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.closest('#main');
 
