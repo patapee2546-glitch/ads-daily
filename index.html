@@ -828,6 +828,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .bs-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.bs-row{display:flex;justify-content:space-between;gap:8px}.bs-row b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bs-row time{font-size:12.5px;color:var(--bs-mute);flex:none}.bs-snip{font-size:13.5px;color:var(--bs-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bs-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}.bs-chip{display:inline-flex;align-items:center;gap:5px;max-width:200px;padding:3px 9px;border-radius:6px;background:#f0f2f5;color:#1c1e21;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-filter{margin:0;padding:10px 20px;background:#e7f0fd;font-size:13.5px;border-bottom:1px solid var(--bs-line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .bs-chip.go{cursor:pointer}.bs-chip.go:hover{background:#e4e6eb;text-decoration:underline}
 .bs-link{all:unset;cursor:pointer;color:#0064d1}.bs-link:hover{text-decoration:underline}.bs-link:focus-visible{outline:2px solid #0a7cff}
 .bs-chip.ad svg{width:18px;height:10px;flex:none;color:#1c1e21}.bs-chip.wait{background:#ffebe9;color:#c4001a}
@@ -3660,7 +3661,7 @@ document.addEventListener('click', e => { if (e.target.id === 'liveReload') { lo
 // ---- แชทรายวัน: one clinic's inbox for one day, shown as a chat. Read only: the page-chats function makes GET calls
 // only (nothing is marked as read) and nothing is stored; the answer lives in this tab's memory and is gone on reload.
 const CHATS = {};   // 'clinicId|day' -> {chats} | 'loading' | {error}
-let chatClinic = '', chatSel = '', chatOpen = false;
+let chatClinic = '', chatSel = '', chatOpen = false, chatFilter = null;   // chatFilter: {kind: 'set'|'camp', id, name}: only chats from that ad set / campaign
 const hhmm = t => new Date(t).toLocaleTimeString('th-TH', {timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit'});
 const ago = ms => ms < 36e5 ? `${Math.max(1, Math.round(ms / 6e4))} นาที` : ms < 864e5 ? `${Math.round(ms / 36e5)} ชม.` : `${Math.round(ms / 864e5)} วัน`;
 // first human reply after the customer's first message that day (automatic replies do not count as answered)
@@ -3677,7 +3678,7 @@ const msgSnippet = m => m.text ? m.text.split('\n')[0] : m.sticker ? '[สติ
 const BS_BADGE = {messenger: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0a7cff"/><path d="m6 15 4-4 2.5 2 3.5-4-4 4-2.5-2z" fill="#fff"/></svg>',
   instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f9b234"/><stop offset=".5" stop-color="#e1306c"/><stop offset="1" stop-color="#833ab4"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#igg)"/><rect x="6" y="6" width="12" height="12" rx="4" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="none" stroke="#fff" stroke-width="1.6"/></svg>'};
 const bsAvatar = (ch, size) => `<span class="bs-av" style="width:${size}px;height:${size}px">${ch.avatar ? `<img src="${esc(ch.avatar)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : `<b>${esc((ch.customer || '?').trim().charAt(0))}</b>`}<i>${BS_BADGE[ch.platform] || ''}</i></span>`;
-const bsAdChip = a => `<span class="bs-chip ad${a.adsetId ? ' go' : ''}"${a.adsetId ? ` data-chatset="${esc(a.campaignId || '')}|${esc(a.adsetId)}"` : ''} title="${esc([a.campaign && 'แคมเปญ: ' + a.campaign, a.adset && 'ชุดโฆษณา: ' + a.adset, a.name && 'แอด: ' + a.name, a.adsetId && 'กดเพื่อดูชุดโฆษณานี้ในหน้าสื่อล้า'].filter(Boolean).join('\n') || 'ad_id.' + a.id)}"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1C3 1 1 3.5 1 6s2 5 5 5c2.3 0 3.6-1.6 6-5 2.4-3.4 3.7-5 6-5 3 0 5 2.5 5 5s-2 5-5 5c-2.3 0-3.6-1.6-6-5C9.6 2.6 8.3 1 6 1Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>${esc(a.adset || 'ad_id.' + a.id)}</span>`;
+const bsAdChip = a => `<span class="bs-chip ad${a.adsetId ? ' go' : ''}"${a.adsetId ? ` data-chatfilter="set|${esc(a.adsetId)}|${esc(a.adset)}"` : ''} title="${esc([a.campaign && 'แคมเปญ: ' + a.campaign, a.adset && 'ชุดโฆษณา: ' + a.adset, a.name && 'แอด: ' + a.name, a.adsetId && 'กดเพื่อดูแชทอื่นจากชุดโฆษณานี้'].filter(Boolean).join('\n') || 'ad_id.' + a.id)}"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1C3 1 1 3.5 1 6s2 5 5 5c2.3 0 3.6-1.6 6-5 2.4-3.4 3.7-5 6-5 3 0 5 2.5 5 5s-2 5-5 5c-2.3 0-3.6-1.6-6-5C9.6 2.6 8.3 1 6 1Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>${esc(a.adset || 'ad_id.' + a.id)}</span>`;
 function renderChats(){
   const cs = db.clinics.filter(c => c.pages?.length);
   if (!cs.some(c => String(c.id) === chatClinic)) chatClinic = String(cs[0]?.id ?? '');
@@ -3694,8 +3695,10 @@ function renderChats(){
   if (d === 'loading') return head + '<div class="bs"><p class="bs-empty">กำลังดึงแชทจากเพจ…</p></div>';
   if (d?.error) return head + `<div class="card pad t-bad">${esc(d.error)}</div>`;
   const onDay = ch => ({...ch, messages: ch.messages.filter(m => !m.prior)});
-  const chats = d?.chats || [], st = chats.map(ch => chatStats(onDay(ch))), waiting = st.filter(x => x.waiting).length, rs = st.map(x => x.replyMs).filter(x => x != null);
-  const notes = (d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('');
+  const fromIt = ch => !chatFilter || (ch.ads || []).some(a => (chatFilter.kind === 'set' ? a.adsetId : a.campaignId) === chatFilter.id);
+  const chats = (d?.chats || []).filter(fromIt), st = chats.map(ch => chatStats(onDay(ch))), waiting = st.filter(x => x.waiting).length, rs = st.map(x => x.replyMs).filter(x => x != null);
+  const notes = (d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('')
+    + (chatFilter ? `<p class="bs-filter">แชทจาก${chatFilter.kind === 'set' ? 'ชุดโฆษณา' : 'แคมเปญ'} <b>${esc(chatFilter.name)}</b> · ${chats.length} แชท <button class="bs-link" data-chatfilter="">ดูทุกแชท ×</button></p>` : '');
   const sum = `<div class="bs-sum"><div><b>${chats.length}</b><span>แชทวันนี้</span></div><div><b>${chats.length - waiting}</b><span>ตอบแล้ว</span></div>
     <div><b class="${waiting ? 'bs-red' : ''}">${waiting}</b><span>ยังไม่ตอบ</span></div><div><b>${rs.length ? ago(rs.reduce((a, b) => a + b, 0) / rs.length) : '–'}</b><span>ตอบครั้งแรกเฉลี่ย</span></div></div>`;
   if (!chats.length) return head + `<div class="bs">${notes}${sum}<p class="bs-empty">ไม่มีแชทในวันนี้</p></div>`;
@@ -3715,15 +3718,18 @@ function renderChats(){
       ${m.sticker ? `<img class="bs-sticker" src="${esc(m.sticker)}" alt="สติกเกอร์" referrerpolicy="no-referrer">` : ''}${files ? `<div class="bs-files">${files}</div>` : ''}
       <span class="bs-meta">${m.prior ? liveDate(m.at) + ' ' : ''}${hhmm(m.at)}${m.page ? (m.auto ? ' · ตอบอัตโนมัติ' : ' · แอดมิน') : ''}</span></div>`; }).join('');
   const banner = (sel.ads || []).map(a => `<div class="bs-ad">${a.thumb ? `<img src="${esc(a.thumb)}" alt="" referrerpolicy="no-referrer">` : ''}<div><b>แชทนี้มาจากแอด: ${esc(a.name || 'ad_id.' + a.id)}</b>
-      <span>${a.campaign ? `<button class="bs-link" data-chatset="${esc(a.campaignId || '')}|">แคมเปญ ${esc(a.campaign)}</button>` : ''}${a.adset ? ` › <button class="bs-link" data-chatset="${esc(a.campaignId || '')}|${esc(a.adsetId || '')}">ชุดโฆษณา ${esc(a.adset)}</button>` : ''}</span></div>${a.act ? `<a href="https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(a.act)}&selected_ad_ids=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">ดูโฆษณา</a>` : ''}</div>`).join('');
+      <span>${a.campaign ? `<button class="bs-link" data-chatfilter="camp|${esc(a.campaignId || '')}|${esc(a.campaign)}" title="ดูแชทอื่นจากแคมเปญนี้">แคมเปญ ${esc(a.campaign)}</button>` : ''}${a.adset ? ` › <button class="bs-link" data-chatfilter="set|${esc(a.adsetId || '')}|${esc(a.adset)}" title="ดูแชทอื่นจากชุดโฆษณานี้">ชุดโฆษณา ${esc(a.adset)}</button>` : ''}
+        ${a.adsetId ? ` · <button class="bs-link" data-chatset="${esc(a.campaignId || '')}|${esc(a.adsetId)}">ดูตัวเลขในสื่อล้า</button>` : ''}</span></div>${a.act ? `<a href="https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(a.act)}&selected_ad_ids=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">ดูโฆษณา</a>` : ''}</div>`).join('');
   return head + `<div class="bs${sel.platform === 'instagram' ? ' ig' : ''}">${notes}${sum}<div class="bs-wrap${chatOpen ? ' open' : ''}"><div class="bs-list" role="list" aria-label="แชทของวัน">${list}</div>
     <div class="bs-thread"><div class="bs-top"><button class="bs-back" data-chatback aria-label="กลับไปรายการแชท">‹</button>${bsAvatar(sel, 44)}<div><b>${esc(sel.customer)}</b>
       <span>${sel.platform === 'instagram' ? 'Instagram' : 'Messenger'} · ${esc(sel.page)}</span></div></div>${banner}<div class="bs-msgs">${bubbles}</div></div></div></div>`;
 }
-document.addEventListener('change', e => { if (e.target.id === 'chatClinic') { chatClinic = e.target.value; chatSel = ''; chatOpen = false; fxKey = ''; render(); } });
+document.addEventListener('change', e => { if (e.target.id === 'chatClinic') { chatClinic = e.target.value; chatSel = ''; chatFilter = null; chatOpen = false; fxKey = ''; render(); } });
 document.addEventListener('click', e => {
   const go = e.target.closest('[data-chatset]'); if (go) { e.preventDefault(); const [camp, set] = go.dataset.chatset.split('|');
     tiredClinic = +chatClinic; tiredCamp = camp || null; tiredSet = set || null; tiredLevel = set ? 'ads' : camp ? 'adsets' : 'campaigns'; tiredAll = true; view = 'tired'; fxKey = ''; render(); return; }
+  const f = e.target.closest('[data-chatfilter]'); if (f) { e.preventDefault(); const [kind, id, ...name] = f.dataset.chatfilter.split('|');
+    chatFilter = kind && id ? {kind, id, name: name.join('|')} : null; chatSel = ''; chatOpen = false; fxKey = ''; render(); return; }
   const it = e.target.closest('[data-chat]'); if (it) { chatSel = it.dataset.chat; chatOpen = true; render(); const m = $('.bs-msgs'); if (m) m.scrollTop = m.scrollHeight; return; }
   if (e.target.closest('[data-chatback]')) { chatOpen = false; render(); return; }
   if (e.target.id === 'chatReload') { delete CHATS[chatClinic + '|' + day]; fxKey = ''; render(); } });
