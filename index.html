@@ -3515,38 +3515,50 @@ function renderCreatives(){
 }
 
 // ---- export: one document used for both the PDF (printed) and the HTML file (saved)
-// Client report layout (PDF + offline HTML). One family, IBM Plex Sans Thai (Thai and Latin cut to match, tabular figures);
-// the clinic's own CI colour is the only accent: its name, a light tint behind every artwork, the numbers that matter.
-const XP_FONT = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap';
-const EXPORT_CSS = `@page{size:A4 landscape;margin:10mm}
+// Client report layout (PDF + offline HTML), Kami rules (紙, paper) on Kami's white-paper variant: white page and cards, warm greys, one serif
+// for Thai and Latin (Noto Serif Thai 400/500, no bold), hairlines only where they separate, and one accent: the
+// clinic's own CI colour, kept to its name and the cost-per-result figure.
+const XP_FONT = 'https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;500&display=swap';
+const EXPORT_CSS = `@page{size:A4 landscape;margin:0}
 *{box-sizing:border-box}
-body{margin:0;font-family:"IBM Plex Sans Thai","Sukhumvit Set","Thonburi",Tahoma,sans-serif;color:#1f2328;background:#fff;font-size:8.5pt;line-height:1.45;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.xp-page{--ci:#1f2328;--tint:color-mix(in srgb,var(--ci) 8%,#fff);display:flex;flex-direction:column;height:190mm;page-break-after:always;break-after:page}
+html,body{background:#ffffff}
+body{margin:0;font-family:"Noto Serif Thai",Charter,Georgia,serif;color:#141413;font-size:9.2pt;line-height:1.42;font-weight:400;font-variant-numeric:tabular-nums;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.xp-page{--ci:#1B365D;display:flex;flex-direction:column;height:210mm;padding:12mm 14mm;overflow:hidden;background:#ffffff;page-break-after:always;break-after:page}
 .xp-page:last-child{page-break-after:auto;break-after:auto}
-.xp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10mm;padding-bottom:3mm;margin-bottom:4mm;border-bottom:.6mm solid var(--ci)}
-.xp-head h1{margin:0;font-size:22pt;line-height:1.1;font-weight:600;color:var(--ci);letter-spacing:-.01em}
-.xp-tot{display:flex;gap:8mm;margin:0}.xp-tot div{text-align:right}.xp-tot dt{color:#6b7280;font-size:7.5pt}.xp-tot dd{margin:0;font-size:11pt;font-weight:600}
-.xp-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:5mm;min-height:0}
-.xp-card{display:grid;grid-template-columns:44% 1fr;gap:4.5mm;padding:3.5mm;border:.25mm solid #e3e5e8;border-radius:2.5mm;min-height:0;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
-.xp-art{margin:0;display:flex;flex-direction:column;gap:1.5mm;min-height:0}
-.xp-frame{position:relative;flex:1;min-height:0;background:var(--tint);border-radius:1.5mm;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.xp-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12mm;padding-bottom:10pt;margin-bottom:14pt;border-bottom:.5pt solid #e8e6dc}
+.xp-head h1{margin:0;font-size:22pt;line-height:1.2;font-weight:500;color:var(--ci)}
+.xp-tot{display:flex;gap:22pt;margin:0}.xp-tot div{text-align:right}.xp-tot dt{color:#6b6a64;font-size:9pt}.xp-tot dd{margin:0;font-size:13pt;font-weight:500;color:#141413}
+.xp-grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:14pt;min-height:0}
+.xp-card{display:grid;grid-template-columns:42% 1fr;gap:12pt;padding:10pt;background:#ffffff;border:.5pt solid #e8e6dc;border-radius:4pt;min-height:0;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+.xp-art{margin:0;display:flex;flex-direction:column;gap:4pt;min-height:0}
+.xp-frame{position:relative;flex:1;min-height:0;background:#f3f2ee;border-radius:3pt;display:flex;align-items:center;justify-content:center;overflow:hidden}
 .xp-frame img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.xp-play{position:absolute;left:2mm;top:2mm;background:#1f2328;color:#fff;border-radius:1mm;padding:.3mm 2mm;font-size:7.5pt}
-.xp-strip{display:flex;gap:1mm}.xp-strip img{width:8mm;height:8mm;object-fit:cover;border-radius:.8mm}
+.xp-play{position:absolute;left:5pt;top:5pt;background:#30302e;color:#faf9f5;border-radius:2pt;padding:1pt 5pt;font-size:8.5pt}
+.xp-strip{display:flex;gap:3pt}.xp-strip img{width:22pt;height:22pt;object-fit:cover;border-radius:2pt}
 .xp-body{display:flex;flex-direction:column;min-width:0;min-height:0}
-.xp-body h2{margin:0;font-size:11pt;line-height:1.3;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.xp-where{margin:1mm 0 0;color:#6b7280;font-size:7.5pt;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.xp-cap{margin:2.5mm 0 0;white-space:pre-line;color:#3d434b;overflow:hidden;display:-webkit-box;-webkit-line-clamp:7;-webkit-box-orient:vertical}
-.xp-metrics{margin:auto 0 0;padding-top:2.5mm;border-top:.25mm solid #e3e5e8;display:grid;grid-template-columns:repeat(3,1fr);gap:2mm}
-.xp-metrics dt{color:#6b7280;font-size:7pt}.xp-metrics dd{margin:0;font-size:12.5pt;font-weight:600}.xp-metrics div:last-child dd{color:var(--ci)}
-.xp-foot{margin:1.5mm 0 0;color:#6b7280;font-size:7.5pt;display:flex;justify-content:space-between;gap:3mm}.xp-foot a{color:var(--ci);text-decoration:none;font-weight:600}
-.xp-sum{width:100%;border-collapse:collapse;font-size:10pt}.xp-sum th{color:#6b7280;font-weight:400;font-size:8pt;text-align:left;padding:0 3mm 2mm;border-bottom:.4mm solid #1f2328}
-.xp-sum td{padding:2.6mm 3mm;border-bottom:.25mm solid #e3e5e8}.xp-sum .n{text-align:right}.xp-sum tfoot td{font-weight:600;border-bottom:0;border-top:.4mm solid #1f2328}
-.xp-dot{display:inline-block;width:3mm;height:3mm;border-radius:50%;margin-right:2.5mm;vertical-align:-.3mm}
-@media screen{body{background:#eceef1;padding:24px 12px}.xp-page{height:auto;max-width:1120px;margin:0 auto 24px;padding:28px;background:#fff;border-radius:10px}
-  .xp-grid{grid-template-columns:repeat(auto-fit,minmax(460px,1fr));grid-template-rows:none}.xp-card{height:400px}.xp-head{flex-wrap:wrap}}
-@media screen and (max-width:560px){.xp-card{grid-template-columns:1fr;height:auto}.xp-frame{height:320px}.xp-tot{flex-wrap:wrap;gap:4mm}.xp-page{padding:16px}}`;
-function exportDoc(){
+.xp-body h2{margin:0;font-size:13pt;line-height:1.3;font-weight:500;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.xp-where{margin:3pt 0 0;color:#6b6a64;font-size:8.5pt;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.xp-cap{margin:8pt 0 0;white-space:pre-line;color:#504e49;overflow:hidden;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}
+.xp-metrics{margin:auto 0 0;padding-top:8pt;border-top:.5pt solid #e5e3d8;display:grid;grid-template-columns:repeat(3,1fr);gap:6pt}
+.xp-metrics dt{color:#6b6a64;font-size:8.5pt}.xp-metrics dd{margin:0;font-size:13pt;font-weight:500}.xp-metrics div:last-child dd{color:var(--ci)}
+.xp-foot{margin:4pt 0 0;color:#6b6a64;font-size:8.5pt;display:flex;justify-content:space-between;gap:8pt}.xp-foot a{color:#3d3d3a;text-decoration:underline;text-decoration-color:#e8e6dc;text-underline-offset:2pt}
+.xp-sum{width:100%;border-collapse:collapse;font-size:10pt}.xp-sum th{color:#6b6a64;font-weight:400;font-size:9pt;text-align:left;padding:0 8pt 8pt;border-bottom:.5pt solid #e8e6dc}
+.xp-sum td{padding:9pt 8pt;border-bottom:.5pt solid #e5e3d8}.xp-sum .n{text-align:right}.xp-sum tfoot td{font-weight:500;border-bottom:0}
+.xp-dot{display:inline-block;width:7pt;height:7pt;border-radius:50%;margin-right:8pt;vertical-align:0}
+@media print{.xp-page.xp-all{height:auto;overflow:visible}.xp-all .xp-grid{grid-template-rows:none;grid-auto-rows:83mm}}
+/* on screen the file is browsed: a gallery on parchment, artwork on top at its own shape, words under it */
+@media screen{body{padding:56px 24px;font-size:15px;line-height:1.55}.xp-page{height:auto;max-width:1120px;margin:0 auto 72px;padding:0;overflow:visible}
+  .xp-head{flex-wrap:wrap;margin-bottom:32px;padding-bottom:18px}.xp-head h1{font-size:36px;line-height:1.1}.xp-tot{gap:32px}.xp-tot dt{font-size:13px}.xp-tot dd{font-size:20px}
+  .xp-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));grid-template-rows:none;gap:28px;align-items:start}
+  .xp-card{display:flex;flex-direction:column;gap:14px;padding:14px;border-radius:6px}
+  .xp-frame{flex:none;border-radius:4px}.xp-frame img{width:100%;height:auto;max-height:none}
+  .xp-strip img{width:44px;height:44px;border-radius:3px}.xp-play{font-size:12px;left:10px;top:10px;padding:2px 8px;border-radius:3px}
+  .xp-body h2{font-size:19px}.xp-where{font-size:13px;margin-top:4px}.xp-cap{font-size:14.5px;-webkit-line-clamp:6;margin-top:10px}
+  .xp-metrics{margin-top:16px;padding-top:12px}.xp-metrics dt{font-size:12px}.xp-metrics dd{font-size:20px}.xp-foot{font-size:13px;margin-top:8px}
+  .xp-sum{font-size:16px}.xp-sum th{font-size:13px}.xp-sum td{padding:14px 10px}}
+@media screen and (max-width:560px){body{padding:24px 16px}.xp-head h1{font-size:28px}.xp-tot{flex-wrap:wrap;gap:16px}.xp-grid{grid-template-columns:1fr}}`;
+// split: PDF pages of 4 cards with the clinic header on each; the HTML file keeps one section per clinic to scroll through
+function exportDoc(split = true){
   const L = LIVE[OWNER] || {}, all = db.clinics.filter(c => c.act), cs = liveClinic ? all.filter(c => String(c.id) === liveClinic) : all;
   const today = thLong(TODAY, true), spe = OWNER_NAME[OWNER] || OWNER, rows = [];
   const fig = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
@@ -3554,8 +3566,9 @@ function exportDoc(){
   for (const c of cs) { const d = L[c.id]; if (!d?.ads) continue; const cards = liveCards(d.ads); if (!cards.length) continue;
     const sum = {n: cards.length, s: cards.reduce((a, x) => a + x.spend7, 0), r: cards.reduce((a, x) => a + x.results7, 0)}; rows.push([c.name, sum, c.ci]);
     const head = `<header class="xp-head"><h1>${esc(c.name)}</h1><dl class="xp-tot">${fig('สื่อที่กำลังรัน', sum.n)}${fig('ใช้ 7 วันรวม', baht(sum.s))}${fig('ข้อมูล ณ', today)}</dl></header>`;
-    for (let i = 0; i < cards.length; i += 4)
-      pages += `<section class="xp-page"${c.ci ? ` style="--ci:${c.ci}"` : ''}>${head}<div class="xp-grid">${cards.slice(i, i + 4).map(x => `<article class="xp-card">
+    const per = split ? 4 : cards.length;
+    for (let i = 0; i < cards.length; i += per)
+      pages += `<section class="xp-page${split ? '' : ' xp-all'}"${c.ci ? ` style="--ci:${c.ci}"` : ''}>${head}<div class="xp-grid">${cards.slice(i, i + per).map(x => `<article class="xp-card">
         <figure class="xp-art"><div class="xp-frame">${x.images?.[0] ? `<img src="${esc(x.images[0])}" alt="">` : ''}${x.video ? '<span class="xp-play">▶ วิดีโอ</span>' : ''}</div>
           ${x.images?.length > 1 ? `<div class="xp-strip">${x.images.slice(1, 9).map(u => `<img src="${esc(u)}" alt="">`).join('')}</div>` : ''}</figure>
         <div class="xp-body"><h2>${esc(x.name)}</h2><p class="xp-where">${esc(x.campaign)} › ${esc(x.adset)}</p>
@@ -3576,7 +3589,7 @@ function livePrint(){
   let box = $('#xpPrint'); if (!box) { document.body.insertAdjacentHTML('beforeend', `<div id="xpPrint"></div><style id="xpStyle">#xpPrint{display:none}@media print{body>*:not(#xpPrint){display:none!important}#xpPrint{display:block}${EXPORT_CSS.replace(/@media screen[\s\S]*$/, '')}}</style>`); box = $('#xpPrint'); }
   box.innerHTML = pages; const t = document.title; document.title = title;
   const imgs = [...box.querySelectorAll('img')];
-  Promise.all([document.fonts.load('600 12pt "IBM Plex Sans Thai"', 'ก').catch(() => 0), ...imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))])
+  Promise.all([document.fonts.load('500 13pt "Noto Serif Thai"', 'ก').catch(() => 0), ...imgs.map(i => i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }))])
     .then(() => { window.print(); document.title = t; });
 }
 // the offline file carries its font: Google's CSS for the family, every font file inlined as data
@@ -3596,7 +3609,7 @@ async function proxyDataUri(url){
   return new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.readAsDataURL(b); });
 }
 async function liveHtml(){
-  const {pages, title} = exportDoc(), urls = [...new Set([...pages.matchAll(/<img src="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')))], map = {};
+  const {pages, title} = exportDoc(false), urls = [...new Set([...pages.matchAll(/<img src="([^"]+)"/g)].map(m => m[1].replace(/&amp;/g, '&')))], map = {};
   let done = 0; liveCancel = false;
   const step = () => { liveBusy = `ยกเลิก · เตรียมรูป ${done}/${urls.length}`; const b = $('#liveHtml'); if (b) { b.textContent = liveBusy; b.disabled = false; } };
   step();
