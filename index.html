@@ -3314,17 +3314,26 @@ const NOTICE_RX = /ปฏิทิน|วันทำการ|วันหย�
 const MONTH_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const MONTH_TH = ['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
 const MONTH_TH_S = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
-const MONTH_WORDS = /โปรประจำเดือน|โปรโมชั่?นเดือน|เดือนเกิด|พิเศษเฉพาะเดือน|เฉพาะเดือนนี้|ถึงสิ้นเดือน|ทั้งเดือน|ตลอดเดือน|monthly\s*promo/i;
-const RANGE_RX = /ถึง|ภายใน|ตลอด|วันนี้\s*[-–]|\d{1,2}\s*[-–]\s*\d{1,2}|เท่านั้น|หมดเขต/;
+// month-tied phrases with no month name: they still say "this month only"
+const MONTH_WORDS = /เดือนเกิด|โปร(?:โมชั่?น)?ประจำเดือน|monthly\s*promo|เฉพาะเดือนนี้|ตลอดเดือนนี้|ทั้งเดือนนี้|ถึงสิ้นเดือน/i;
 const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// how strongly a text says "this month" (0 = not at all). A plain date ("4 พฤศจิกายน 68") only counts next to a range word.
+// how strongly a text ties a promo to this month (0 = not at all). A month name counts only inside a promo phrase:
+// "โปร(โมชั่น)/ดีล (ประจำ)เดือน X", "โปร…ต้อนรับเดือน X", "เฉพาะ/ตลอดเดือน X", "X นี้เท่านั้น", "THE X … EDIT", "1-30 X", "ถึง 30 X".
+// "เปิดตัว…รับเดือน X" or a plain date ("4 พฤศจิกายน 68") is not enough.
 function monthScore(text, month){
   const n = +month.slice(5), t = String(text || ''), mm = String(n);
-  const names = new RegExp(`(\\d{1,2}\\s*)?(?:${MONTH_TH[n - 1]}|${reEsc(MONTH_TH_S[n - 1])}|\\b${MONTH_EN[n - 1]}\\b|\\b${MONTH_EN[n - 1].slice(0, 3)}\\b)`, 'gi');
-  const named = [...t.matchAll(names)].some(m => !m[1] || RANGE_RX.test(t.slice(Math.max(0, m.index - 25), m.index + m[0].length + 25)));
+  const M = `(?:${MONTH_TH[n - 1]}|${reEsc(MONTH_TH_S[n - 1])}|\\b${MONTH_EN[n - 1]}\\b|\\b${MONTH_EN[n - 1].slice(0, 3)}\\b)`;
+  const tied = [
+    `(?:โปร(?:โมชั่?น)?|ดีล|deal|promo)[^\\n]{0,12}?(?:ประจำ)?\\s*เดือน\\s*${M}`,
+    `(?:โปร|ดีล|promo)[^\\n]{0,20}?ต้อนรับ\\s*(?:เดือน)?\\s*${M}`,
+    `(?:เฉพาะ|ตลอด|ทั้ง)\\s*(?:ใน)?\\s*(?:เดือน)?\\s*${M}`,
+    `${M}\\s*(?:\\d{2,4}\\s*)?นี้\\s*(?:เท่านั้น)`,
+    `\\bthe\\s+${M}\\b|${M}\\s*(?:sale|special|deal|promo|edit)\\b`,
+    `\\d{1,2}\\s*[-–]\\s*\\d{1,2}\\s*${M}|(?:ถึง|ภายใน|หมดเขต)\\s*(?:วันที่)?\\s*\\d{1,2}\\s*${M}`,
+  ].some(r => new RegExp(r, 'i').test(t));
   const twin = new RegExp(`(?:^|[^\\d.,])0?${mm}\\.0?${mm}(?![\\d.])`).test(t);   // 11.11 / 12.12
   const span = new RegExp(`\\d{1,2}\\s*\\/\\s*0?${mm}(?:\\s*\\/\\s*\\d{2,4})?\\s*(?:[-–]|ถึง)\\s*\\d{1,2}\\s*\\/\\s*0?${mm}(?!\\d)`).test(t);   // 1/12 - 31/12
-  return (named || twin || span ? 2 : 0) + (MONTH_WORDS.test(t) ? 2 : 0);
+  return (tied || twin || span ? 2 : 0) + (MONTH_WORDS.test(t) ? 2 : 0);
 }
 // "this month's promo": a month signal AND a promo signal, and not a notice/review unless it shows a hard price
 const promoScore = (text, month) => { const t = String(text || '');
@@ -3336,7 +3345,9 @@ console.assert(promoScore('REVIEW โปรแกรมฟิลเลอร์�
   && promoScore('THE DECEMBER BEAUTY EDIT เพียง 6,999.- พิเศษเฉพาะ เดือนธันวาคม นี้เท่านั้น!', '2026-12') >= 2
   && promoScore('THE DECEMBER BEAUTY EDIT เพียง 6,999.-', '2026-12') >= 2
   && promoScore('ONDA PRO 60,000 ลดเหลือ 16,999', '2026-11') === 0 && promoScore('เพียง 1,111 บาท', '2026-11') === 0
-  && promoScore('โปร 1/12 - 31/12 เท่านั้น', '2026-12') >= 2 && !PROMO_RX.test('โปรแกรมดูแลผิว'), 'promo rules');
+  && promoScore('โปร 1/12 - 31/12 เท่านั้น', '2026-12') >= 2
+  && promoScore('▶ เปิดตัวหัตถการรับเดือนพฤศจิกายน มัดรวม 5 โปรสุดปังที่ P.A. Clinic 💖 Program Laser รักแร้ ราคา 399.- #แถมฟรี', '2026-11') === 0
+  && promoScore('💥 โปรเด็ดต้อนรับเดือนพฤศจิกายน ปรับโช้คอัพ โปรโมชั่น 12,900.-', '2026-11') >= 2 && !PROMO_RX.test('โปรแกรมดูแลผิว'), 'promo rules');
 const PROMO = {};   // 'owner|YYYY-MM' -> {clinicId: {ads, posts} | 'loading' | {error}}
 let promoMonth = '', promoSets = [];   // promoSets[i] = the images of card i, for the lightbox
 function loadPromo(key, month, cs){
@@ -3377,7 +3388,12 @@ function promoItems(d, c, month){
     const x = by.get(key) ?? by.set(key, {key, text: a.body || '', images: a.thumb ? [a.thumb] : [], link: `https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(c.act)}&selected_ad_ids=${encodeURIComponent(a.id)}`, created: null, spend: 0, results: 0, ads: [], active: false}).get(key);
     x.spend += a.spend || 0; x.results += a.results || 0; x.ads.push(a.name); x.active ||= a.status === 'ACTIVE';
   }
-  const items = [...by.values()].map(x => { const all = x.text + '\n' + x.ads.join('\n'), seen = PROMO_OCR[x.images[0]]?.text ?? '';
+  const same = new Map();   // same caption = same post shown through several ads
+  for (const x of by.values()) { const k = String(x.text || x.key).replace(/\s+/g, '').slice(0, 300), y = same.get(k);
+    if (!y) { same.set(k, x); continue; }
+    y.spend += x.spend; y.results += x.results; y.ads.push(...x.ads); y.active ||= x.active;
+    if (x.images.length > y.images.length) y.images = x.images; if (y.key.startsWith('ad:') && !x.key.startsWith('ad:')) { y.key = x.key; y.link = x.link; } }
+  const items = [...same.values()].map(x => { const all = x.text + '\n' + x.ads.join('\n'), seen = PROMO_OCR[x.images[0]]?.text ?? '';
     return {...x, score: promoScore(all, month) || (seen ? promoScore(all + '\n' + seen, month) : 0), promo: PROMO_RX.test(all + '\n' + seen)}; });
   // priced but no month in the words: read the picture (lazily, one at a time) before deciding
   for (const x of items) if (!x.score && x.promo && !NOTICE_RX.test(x.text) && x.images[0] && !(x.images[0] in PROMO_OCR)) { PROMO_OCR[x.images[0]] = 'queued'; promoOcrQueue.push(x.images[0]); }
