@@ -815,26 +815,34 @@ tbody tr:active{background:var(--accent-tint-2)}
 .alert-grid .sw{grid-column:1/-1;flex-direction:row;align-items:center;font-size:12px;color:var(--text-2)}.alert-set p{font-size:11.5px;margin:4px 0 0}
 .lv-card{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--tint);min-width:0}
 .lv-media{position:relative}.lv-play{position:absolute;top:8px;left:8px;background:oklch(0% 0 0 / .65);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;pointer-events:none}
-.ch-sum{display:flex;flex-wrap:wrap;gap:24px;margin-bottom:12px}.ch-sum div{display:flex;flex-direction:column}.ch-sum b{font-size:20px;font-weight:600}.ch-sum span{font-size:12px;color:var(--text-3)}
-.ch-wrap{display:grid;grid-template-columns:320px minmax(0,1fr);height:calc(100vh - 270px);min-height:420px;padding:0;overflow:hidden}
-.ch-list{overflow-y:auto;border-right:1px solid var(--line)}
-.ch-item{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 8px;width:100%;padding:10px 14px;border-bottom:1px solid var(--edge);cursor:pointer}
-.ch-item:hover{background:var(--hover)}.ch-item[aria-current=true]{background:var(--accent-tint-2)}.ch-item:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.ch-item b{font-weight:600;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ch-item time{font-size:11.5px;color:var(--text-3)}
-.ch-item p{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ch-item small{grid-column:1/-1;font-size:11.5px;color:var(--text-3);display:flex;gap:6px;align-items:center}
-.ch-wait{color:var(--bad);font-weight:600}.ch-ig{color:var(--accent)}
-.ch-thread{display:flex;flex-direction:column;min-width:0;min-height:0}
-.ch-top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line)}.ch-top b{font-size:15px}.ch-back{display:none}
-.ch-msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px}
-.ch-msg{max-width:72%;display:flex;flex-direction:column;gap:3px;align-self:flex-start}.ch-msg.me{align-self:flex-end;align-items:flex-end}
-.ch-bub{padding:8px 12px;border-radius:16px 16px 16px 4px;background:var(--surface-2);border:1px solid var(--line);font-size:13.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
-.ch-msg.me .ch-bub{border-radius:16px 16px 4px 16px;background:var(--accent);border-color:transparent;color:#fff}
-.ch-msg.auto .ch-bub{background:var(--accent-tint-2);color:var(--text);border-color:var(--line)}
-.ch-meta{font-size:11px;color:var(--text-3)}.ch-files{display:flex;flex-wrap:wrap;gap:4px}.ch-files img{width:120px;height:120px;object-fit:cover;border-radius:10px;display:block}
-.ch-files a.f{font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;color:var(--text-2)}.ch-sticker{width:72px;height:72px}
-.ch-gap{align-self:center;font-size:11px;color:var(--text-3);margin:6px 0}
-@media (max-width:760px){.ch-wrap{grid-template-columns:1fr;height:auto}.ch-wrap.open .ch-list{display:none}.ch-wrap:not(.open) .ch-thread{display:none}.ch-back{display:inline-flex}.ch-msgs{max-height:70vh}.ch-msg{max-width:86%}}
+.bs{--bs-line:#dadde1;--bs-mute:#65676b;--bs-me:#0a7cff;background:#fff;color:#1c1e21;border-radius:14px;overflow:hidden;font-family:"Sukhumvit Set","Anuphan",system-ui,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bs.ig{--bs-me:#7b3ff2}.bs-note{margin:0;padding:10px 20px;background:#fff8e1;color:#5c4400;font-size:13px;border-bottom:1px solid var(--bs-line)}
+.bs-sum{display:flex;flex-wrap:wrap;gap:28px;padding:14px 20px;border-bottom:1px solid var(--bs-line)}.bs-sum div{display:flex;flex-direction:column}.bs-sum b{font-size:20px;font-weight:600}.bs-sum span{font-size:12px;color:var(--bs-mute)}.bs-red{color:#e41e3f}
+.bs-empty{margin:0;padding:28px 20px;color:var(--bs-mute)}
+.bs-wrap{display:grid;grid-template-columns:400px minmax(0,1fr);height:calc(100vh - 300px);min-height:480px}
+.bs-list{overflow-y:auto;border-right:1px solid var(--bs-line)}
+.bs-item{all:unset;box-sizing:border-box;display:flex;gap:12px;width:100%;padding:12px 16px;cursor:pointer;border-left:3px solid transparent}
+.bs-item:hover{background:#f2f2f2}.bs-item[aria-current=true]{background:#f0f2f5;border-left-color:var(--bs-me)}.bs-item:focus-visible{outline:2px solid #0a7cff;outline-offset:-2px}
+.bs-av{position:relative;flex:none;border-radius:50%;background:#e4e6eb;display:inline-flex;align-items:center;justify-content:center}.bs-av img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.bs-av b{font-size:18px;color:#65676b}.bs-av i{position:absolute;right:-2px;bottom:-2px;width:22px;height:22px;border-radius:50%;background:#fff;padding:2px;display:flex}.bs-av i svg{width:100%;height:100%}
+.bs-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.bs-row{display:flex;justify-content:space-between;gap:8px}.bs-row b{font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-row time{font-size:12.5px;color:var(--bs-mute);flex:none}.bs-snip{font-size:13.5px;color:var(--bs-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}.bs-chip{display:inline-flex;align-items:center;gap:5px;max-width:200px;padding:3px 9px;border-radius:6px;background:#f0f2f5;color:#1c1e21;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bs-chip.ad svg{width:18px;height:10px;flex:none;color:#1c1e21}.bs-chip.wait{background:#ffebe9;color:#c4001a}
+.bs-thread{display:flex;flex-direction:column;min-width:0;min-height:0}
+.bs-top{display:flex;align-items:center;gap:12px;padding:12px 20px;border-bottom:1px solid var(--bs-line)}.bs-top b{display:block;font-size:17px;font-weight:600}.bs-top span{font-size:13px;color:var(--bs-mute)}
+.bs-back{all:unset;display:none;cursor:pointer;font-size:26px;line-height:1;padding:0 6px;color:var(--bs-mute)}
+.bs-ad{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--bs-line);background:#fafafa}.bs-ad img{width:48px;height:48px;border-radius:6px;object-fit:cover}
+.bs-ad div{flex:1;min-width:0;display:flex;flex-direction:column}.bs-ad b{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bs-ad span{font-size:12.5px;color:var(--bs-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bs-ad a{font-size:13px;color:#0064d1;font-weight:600}
+.bs-msgs{flex:1;overflow-y:auto;padding:18px 24px;display:flex;flex-direction:column;gap:4px;background:#fff}
+.bs-msg{max-width:65%;display:flex;flex-direction:column;gap:2px;align-self:flex-start;margin-top:2px}.bs-msg.me{align-self:flex-end;align-items:flex-end}.bs-msg.prior{opacity:.62}
+.bs-bub{padding:9px 14px;border-radius:18px;background:#f0f0f0;color:#050505;font-size:15px;line-height:1.4;white-space:pre-wrap;overflow-wrap:anywhere}
+.bs-msg.me .bs-bub{background:var(--bs-me);color:#fff}.bs-msg.auto .bs-bub{background:#e7f0fd;color:#050505}
+.bs-meta{font-size:11.5px;color:var(--bs-mute);padding:0 6px}.bs-files{display:flex;flex-wrap:wrap;gap:4px}.bs-files img{max-width:260px;max-height:320px;border-radius:14px;display:block;object-fit:cover}
+.bs-file{font-size:13px;padding:8px 12px;border-radius:12px;background:#f0f0f0;color:#050505}.bs-sticker{width:96px;height:96px}
+.bs-time{align-self:center;font-size:12px;color:var(--bs-mute);margin:10px 0 4px}
+.bs-day{align-self:stretch;display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--bs-mute);margin:12px 0}.bs-day::before,.bs-day::after{content:"";flex:1;height:1px;background:var(--bs-line)}
+@media (max-width:760px){.bs-wrap{grid-template-columns:1fr;height:auto}.bs-wrap.open .bs-list{display:none}.bs-wrap:not(.open) .bs-thread{display:none}.bs-back{display:inline-block}.bs-msgs{max-height:68vh;padding:14px}.bs-msg{max-width:85%}}
 </style>
 </head>
 <body>
@@ -3662,6 +3670,12 @@ function chatStats(ch){
 console.assert((x => x.waiting === false && x.replyMs === 6e4)(chatStats({messages: [{at: '2026-11-30T03:00:00Z', page: false}, {at: '2026-11-30T03:00:05Z', page: true, auto: true}, {at: '2026-11-30T03:01:00Z', page: true}]}))
   && chatStats({messages: [{at: '2026-11-30T03:00:00Z', page: false}, {at: '2026-11-30T03:00:05Z', page: true, auto: true}]}).waiting === true, 'chat stats');
 const msgSnippet = m => m.text ? m.text.split('\n')[0] : m.sticker ? '[สติกเกอร์]' : m.files?.length ? `[${/image/.test(m.files[0].type) || m.files[0].preview ? 'รูป' : 'ไฟล์'}]` : '';
+// light inbox in the Business Suite manner: round picture with a Messenger / Instagram badge, label chips, the ad the chat
+// came from (Meta's "ad_id.<id>" label, resolved to ad / ad set / campaign), blue or purple page bubbles, grey customer bubbles
+const BS_BADGE = {messenger: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#0a7cff"/><path d="m6 15 4-4 2.5 2 3.5-4-4 4-2.5-2z" fill="#fff"/></svg>',
+  instagram: '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="igg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#f9b234"/><stop offset=".5" stop-color="#e1306c"/><stop offset="1" stop-color="#833ab4"/></linearGradient></defs><rect width="24" height="24" rx="7" fill="url(#igg)"/><rect x="6" y="6" width="12" height="12" rx="4" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="none" stroke="#fff" stroke-width="1.6"/></svg>'};
+const bsAvatar = (ch, size) => `<span class="bs-av" style="width:${size}px;height:${size}px">${ch.avatar ? `<img src="${esc(ch.avatar)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : `<b>${esc((ch.customer || '?').trim().charAt(0))}</b>`}<i>${BS_BADGE[ch.platform] || ''}</i></span>`;
+const bsAdChip = a => `<span class="bs-chip ad" title="${esc([a.name, a.adset && 'ชุดโฆษณา: ' + a.adset, a.campaign && 'แคมเปญ: ' + a.campaign].filter(Boolean).join('\n') || 'ad_id.' + a.id)}"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1C3 1 1 3.5 1 6s2 5 5 5c2.3 0 3.6-1.6 6-5 2.4-3.4 3.7-5 6-5 3 0 5 2.5 5 5s-2 5-5 5c-2.3 0-3.6-1.6-6-5C9.6 2.6 8.3 1 6 1Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>${esc(a.adset || 'ad_id.' + a.id)}</span>`;
 function renderChats(){
   const cs = db.clinics.filter(c => c.pages?.length);
   if (!cs.some(c => String(c.id) === chatClinic)) chatClinic = String(cs[0]?.id ?? '');
@@ -3670,38 +3684,43 @@ function renderChats(){
     sb.functions.invoke('page-chats', {body: {clinic_id: c.id, day}}).then(async ({data, error}) => {
       CHATS[key] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
       if (view === 'chats' && !typingInMain()) { fxKey = ''; render(); } }); }
-  const head = `<div class="dash-h"><h2>แชทรายวัน</h2><p>แชทในกล่องข้อความของเพจ ${thDate(day)} · เปิดดูอย่างเดียว ไม่ทำให้แชทถูกอ่าน · ไม่บันทึกข้อความไว้ในระบบ</p></div>
+  const head = `<div class="dash-h"><h2>แชทรายวัน</h2><p>กล่องข้อความของเพจ ${thDate(day)} · เปิดดูอย่างเดียว ไม่ทำให้แชทถูกอ่าน · ไม่บันทึกข้อความไว้ในระบบ</p></div>
     <div class="ang-ctl"><select id="chatClinic" aria-label="คลินิก">${cs.map(x => `<option value="${x.id}" ${String(x.id) === chatClinic ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
       <button class="ghost" id="chatReload">ดึงใหม่</button></div>`;
   if (!c) return head + '<div class="card pad muted">ไม่มีคลินิกที่รู้เพจ</div>';
   const d = CHATS[key];
-  if (d === 'loading') return head + '<div class="card pad muted">กำลังดึงแชทจากเพจ…</div>';
+  if (d === 'loading') return head + '<div class="bs"><p class="bs-empty">กำลังดึงแชทจากเพจ…</p></div>';
   if (d?.error) return head + `<div class="card pad t-bad">${esc(d.error)}</div>`;
-  const chats = d?.chats || [], st = chats.map(chatStats), waiting = st.filter(x => x.waiting).length, rs = st.map(x => x.replyMs).filter(x => x != null);
-  const notes = (d?.notes || []).map(n => `<p class="muted" style="font-size:12px;margin:0 0 8px">${esc(n)}</p>`).join('');
-  const sum = `<div class="ch-sum"><div><b>${chats.length}</b><span>แชทวันนี้</span></div><div><b>${chats.length - waiting}</b><span>ตอบแล้ว</span></div>
-    <div><b class="${waiting ? 't-bad' : ''}">${waiting}</b><span>ยังไม่ตอบ</span></div><div><b>${rs.length ? ago(rs.reduce((a, b) => a + b, 0) / rs.length) : '–'}</b><span>ตอบครั้งแรกเฉลี่ย</span></div></div>`;
-  if (!chats.length) return head + notes + sum + '<div class="card pad muted">ไม่มีแชทในวันนี้</div>';
+  const onDay = ch => ({...ch, messages: ch.messages.filter(m => !m.prior)});
+  const chats = d?.chats || [], st = chats.map(ch => chatStats(onDay(ch))), waiting = st.filter(x => x.waiting).length, rs = st.map(x => x.replyMs).filter(x => x != null);
+  const notes = (d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('');
+  const sum = `<div class="bs-sum"><div><b>${chats.length}</b><span>แชทวันนี้</span></div><div><b>${chats.length - waiting}</b><span>ตอบแล้ว</span></div>
+    <div><b class="${waiting ? 'bs-red' : ''}">${waiting}</b><span>ยังไม่ตอบ</span></div><div><b>${rs.length ? ago(rs.reduce((a, b) => a + b, 0) / rs.length) : '–'}</b><span>ตอบครั้งแรกเฉลี่ย</span></div></div>`;
+  if (!chats.length) return head + `<div class="bs">${notes}${sum}<p class="bs-empty">ไม่มีแชทในวันนี้</p></div>`;
   if (!chats.some(x => x.id === chatSel)) chatSel = chats[0].id;
   const now = Date.now(), sel = chats.find(x => x.id === chatSel);
   const list = chats.map((ch, i) => { const x = st[i];
-    return `<button class="ch-item" data-chat="${esc(ch.id)}" aria-current="${ch.id === chatSel}"><b>${esc(ch.customer)}</b><time>${hhmm(x.last.at)}</time>
-      <p>${x.last.page ? 'แอดมิน: ' : ''}${esc(msgSnippet(x.last))}</p>
-      <small>${ch.platform === 'instagram' ? '<span class="ch-ig">IG</span>' : ''}${ch.messages.length} ข้อความ${x.waiting ? ` · <span class="ch-wait">ยังไม่ตอบ · รอ ${ago(now - Date.parse(x.last.page ? x.first.at : x.last.at))}</span>` : ''}</small></button>`; }).join('');
+    return `<button class="bs-item" data-chat="${esc(ch.id)}" aria-current="${ch.id === chatSel}">${bsAvatar(ch, 52)}
+      <span class="bs-main"><span class="bs-row"><b>${esc(ch.customer)}</b><time>${hhmm(x.last.at)}</time></span>
+        <span class="bs-snip">${x.last.page ? 'คุณ: ' : ''}${esc(msgSnippet(x.last))}</span>
+        <span class="bs-chips">${x.waiting ? `<span class="bs-chip wait">ยังไม่ตอบ · ${ago(now - Date.parse(x.last.page ? x.first.at : x.last.at))}</span>` : ''}${(ch.labels || []).map(l => `<span class="bs-chip">${esc(l)}</span>`).join('')}${(ch.ads || []).map(bsAdChip).join('')}</span></span></button>`; }).join('');
   let prev = null;
-  const bubbles = sel.messages.map(m => { const gap = prev && Date.parse(m.at) - Date.parse(prev.at) > 30 * 6e4 ? `<div class="ch-gap">${hhmm(m.at)}</div>` : ''; prev = m;
+  const bubbles = sel.messages.map(m => { const gap = prev?.prior && !m.prior ? `<div class="bs-day">${thDate(day)}</div>`
+      : prev && Date.parse(m.at) - Date.parse(prev.at) > 30 * 6e4 ? `<div class="bs-time">${m.prior ? liveDate(m.at) + ' ' : ''}${hhmm(m.at)}</div>` : ''; prev = m;
     const files = (m.files || []).map(f => f.preview || /image/.test(f.type) ? `<a href="${esc(f.url || f.preview)}" target="_blank" rel="noopener"><img src="${esc(f.preview || f.url)}" alt="ไฟล์แนบ" loading="lazy" referrerpolicy="no-referrer"></a>`
-      : `<a class="f" href="${esc(f.url || '#')}" target="_blank" rel="noopener">${esc(f.name || 'ไฟล์แนบ')}</a>`).join('');
-    return gap + `<div class="ch-msg${m.page ? ' me' : ''}${m.auto ? ' auto' : ''}">${m.text ? `<div class="ch-bub">${esc(m.text)}</div>` : ''}
-      ${m.sticker ? `<img class="ch-sticker" src="${esc(m.sticker)}" alt="สติกเกอร์" referrerpolicy="no-referrer">` : ''}${files ? `<div class="ch-files">${files}</div>` : ''}
-      <span class="ch-meta">${hhmm(m.at)}${m.page ? (m.auto ? ' · ตอบอัตโนมัติ' : ' · แอดมิน') : ''}</span></div>`; }).join('');
-  return head + notes + sum + `<div class="card ch-wrap${chatOpen ? ' open' : ''}"><div class="ch-list" role="list" aria-label="แชทของวัน">${list}</div>
-    <div class="ch-thread"><div class="ch-top"><button class="ghost icon ch-back" data-chatback aria-label="กลับไปรายการแชท">‹</button><b>${esc(sel.customer)}</b>
-      <span class="muted" style="font-size:12px">${sel.platform === 'instagram' ? 'Instagram' : 'Messenger'} · ${esc(sel.page)}</span></div><div class="ch-msgs">${bubbles}</div></div></div>`;
+      : `<a class="bs-file" href="${esc(f.url || '#')}" target="_blank" rel="noopener">${esc(f.name || 'ไฟล์แนบ')}</a>`).join('');
+    return gap + `<div class="bs-msg${m.page ? ' me' : ''}${m.auto ? ' auto' : ''}${m.prior ? ' prior' : ''}">${m.text ? `<div class="bs-bub">${esc(m.text)}</div>` : ''}
+      ${m.sticker ? `<img class="bs-sticker" src="${esc(m.sticker)}" alt="สติกเกอร์" referrerpolicy="no-referrer">` : ''}${files ? `<div class="bs-files">${files}</div>` : ''}
+      <span class="bs-meta">${m.prior ? liveDate(m.at) + ' ' : ''}${hhmm(m.at)}${m.page ? (m.auto ? ' · ตอบอัตโนมัติ' : ' · แอดมิน') : ''}</span></div>`; }).join('');
+  const banner = (sel.ads || []).map(a => `<div class="bs-ad">${a.thumb ? `<img src="${esc(a.thumb)}" alt="" referrerpolicy="no-referrer">` : ''}<div><b>แชทนี้มาจากแอด: ${esc(a.name || 'ad_id.' + a.id)}</b>
+      <span>${a.adset ? `ชุดโฆษณา ${esc(a.adset)}` : ''}${a.campaign ? ` · แคมเปญ ${esc(a.campaign)}` : ''}</span></div>${a.act ? `<a href="https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(a.act)}&selected_ad_ids=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">ดูโฆษณา</a>` : ''}</div>`).join('');
+  return head + `<div class="bs${sel.platform === 'instagram' ? ' ig' : ''}">${notes}${sum}<div class="bs-wrap${chatOpen ? ' open' : ''}"><div class="bs-list" role="list" aria-label="แชทของวัน">${list}</div>
+    <div class="bs-thread"><div class="bs-top"><button class="bs-back" data-chatback aria-label="กลับไปรายการแชท">‹</button>${bsAvatar(sel, 44)}<div><b>${esc(sel.customer)}</b>
+      <span>${sel.platform === 'instagram' ? 'Instagram' : 'Messenger'} · ${esc(sel.page)}</span></div></div>${banner}<div class="bs-msgs">${bubbles}</div></div></div></div>`;
 }
 document.addEventListener('change', e => { if (e.target.id === 'chatClinic') { chatClinic = e.target.value; chatSel = ''; chatOpen = false; fxKey = ''; render(); } });
 document.addEventListener('click', e => {
-  const it = e.target.closest('[data-chat]'); if (it) { chatSel = it.dataset.chat; chatOpen = true; render(); const m = $('.ch-msgs'); if (m) m.scrollTop = m.scrollHeight; return; }
+  const it = e.target.closest('[data-chat]'); if (it) { chatSel = it.dataset.chat; chatOpen = true; render(); const m = $('.bs-msgs'); if (m) m.scrollTop = m.scrollHeight; return; }
   if (e.target.closest('[data-chatback]')) { chatOpen = false; render(); return; }
   if (e.target.id === 'chatReload') { delete CHATS[chatClinic + '|' + day]; fxKey = ''; render(); } });
 const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'chats' ? renderChats() :  view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
