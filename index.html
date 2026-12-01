@@ -814,6 +814,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .alert-grid select,.alert-grid input[type=number]{height:32px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:0 10px;font-size:13px;color:var(--text)}
 .alert-grid .sw{grid-column:1/-1;flex-direction:row;align-items:center;font-size:12px;color:var(--text-2)}.alert-set p{font-size:11.5px;margin:4px 0 0}
 .lv-card{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--tint);min-width:0}
+.lv-chats{align-self:flex-start;margin-top:auto;font-size:13px}
 .lv-media{position:relative}.lv-play{position:absolute;top:8px;left:8px;background:oklch(0% 0 0 / .65);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;pointer-events:none}
 .bs{--bs-line:#dadde1;--bs-mute:#65676b;--bs-me:#0a7cff;background:#fff;color:#1c1e21;border-radius:14px;overflow:hidden;font-family:"Sukhumvit Set","Anuphan",system-ui,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .bs.ig{--bs-me:#7b3ff2}.bs-note{margin:0;padding:10px 20px;background:#fff8e1;color:#5c4400;font-size:13px;border-bottom:1px solid var(--bs-line)}
@@ -3559,6 +3560,7 @@ function liveCardHTML(x, c, i){
     <small class="muted">${esc(x.campaign)} › ${esc(x.adset)}</small>
     ${lines.length ? `<details class="promo-cap"><summary>${lines.slice(0, 3).map(esc).join('<br>')}</summary>${lines.slice(3).map(esc).join('<br>')}</details>` : ''}
     <small class="muted">${liveStats(x)} · เริ่ม ${liveDate(x.created)} · <a href="${amLink(c, x.ids)}" target="_blank" rel="noopener">เปิดใน Ads Manager</a></small>
+    ${c.pages?.length ? `<button class="ghost lv-chats" data-livechats="${c.id}|${esc(String(x.name || '').replace(/\|/g, '/'))}|${x.ids.join('|')}">ดูแชทที่ทักมาจากสื่อนี้ (7 วัน)</button>` : ''}
   </article>`;
 }
 function renderCreatives(){
@@ -3695,7 +3697,7 @@ document.addEventListener('click', e => { if (e.target.id === 'liveReload') { lo
 // ---- แชทรายวัน: one clinic's inbox for one day, shown as a chat. Read only: the page-chats function makes GET calls
 // only (nothing is marked as read) and nothing is stored; the answer lives in this tab's memory and is gone on reload.
 const CHATS = {};   // 'clinicId|day' -> {chats} | 'loading' | {error}
-let chatClinic = '', chatSel = '', chatOpen = false, chatFilter = null;   // chatFilter: {kind: 'set'|'camp', id, name}: only chats from that ad set / campaign
+let chatClinic = '', chatSel = '', chatOpen = false, chatFilter = null, chatRange = null;   // chatRange {since, until}: several days (opened from a สื่อที่รันอยู่ card)   // chatFilter: {kind: 'set'|'camp', id, name}: only chats from that ad set / campaign
 const hhmm = t => new Date(t).toLocaleTimeString('th-TH', {timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit'});
 const ago = ms => ms < 36e5 ? `${Math.max(1, Math.round(ms / 6e4))} นาที` : ms < 864e5 ? `${Math.round(ms / 36e5)} ชม.` : `${Math.round(ms / 864e5)} วัน`;
 // first human reply after the customer's first message that day (automatic replies do not count as answered)
@@ -3716,12 +3718,12 @@ const bsAdChip = a => `<span class="bs-chip ad${a.adsetId ? ' go' : ''}"${a.adse
 function renderChats(){
   const cs = db.clinics.filter(c => c.pages?.length);
   if (!cs.some(c => String(c.id) === chatClinic)) chatClinic = String(cs[0]?.id ?? '');
-  const c = cs.find(x => String(x.id) === chatClinic), key = chatClinic + '|' + day;
+  const until = chatRange?.until || day, c = cs.find(x => String(x.id) === chatClinic), key = chatClinic + '|' + until + (chatRange ? '|' + chatRange.since : '');
   if (c && !CHATS[key]) { CHATS[key] = 'loading';
-    sb.functions.invoke('page-chats', {body: {clinic_id: c.id, day}}).then(async ({data, error}) => {
+    sb.functions.invoke('page-chats', {body: {clinic_id: c.id, day: until, since: chatRange?.since}}).then(async ({data, error}) => {
       CHATS[key] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
       if (view === 'chats' && !typingInMain()) { fxKey = ''; render(); } }); }
-  const head = `<div class="dash-h"><h2>แชทรายวัน</h2><p>กล่องข้อความของเพจ ${thDate(day)} · เปิดดูอย่างเดียว ไม่ทำให้แชทถูกอ่าน · ไม่บันทึกข้อความไว้ในระบบ</p></div>
+  const head = `<div class="dash-h"><h2>แชทรายวัน</h2><p>กล่องข้อความของเพจ ${chatRange ? `${thDate(chatRange.since)} – ${thDate(until)}` : thDate(day)} · เปิดดูอย่างเดียว ไม่ทำให้แชทถูกอ่าน · ไม่บันทึกข้อความไว้ในระบบ</p></div>
     <div class="ang-ctl"><select id="chatClinic" aria-label="คลินิก">${cs.map(x => `<option value="${x.id}" ${String(x.id) === chatClinic ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
       <button class="ghost" id="chatReload">ดึงใหม่</button></div>`;
   if (!c) return head + '<div class="card pad muted">ไม่มีคลินิกที่รู้เพจ</div>';
@@ -3729,13 +3731,13 @@ function renderChats(){
   if (d === 'loading') return head + '<div class="bs"><p class="bs-empty">กำลังดึงแชทจากเพจ…</p></div>';
   if (d?.error) return head + `<div class="card pad t-bad">${esc(d.error)}</div>`;
   const onDay = ch => ({...ch, messages: ch.messages.filter(m => !m.prior)});
-  const fromIt = ch => !chatFilter || (ch.ads || []).some(a => (chatFilter.kind === 'set' ? a.adsetId : a.campaignId) === chatFilter.id);
+  const fromIt = ch => !chatFilter || (ch.ads || []).some(a => chatFilter.kind === 'ads' ? chatFilter.ids.includes(a.id) : (chatFilter.kind === 'set' ? a.adsetId : a.campaignId) === chatFilter.id);
   const chats = (d?.chats || []).filter(fromIt), st = chats.map(ch => chatStats(onDay(ch))), waiting = st.filter(x => x.waiting).length, rs = st.map(x => x.replyMs).filter(x => x != null);
   const notes = (d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('')
-    + (chatFilter ? `<p class="bs-filter">แชทจาก${chatFilter.kind === 'set' ? 'ชุดโฆษณา' : 'แคมเปญ'} <b>${esc(chatFilter.name)}</b> · ${chats.length} แชท <button class="bs-link" data-chatfilter="">ดูทุกแชท ×</button></p>` : '');
-  const sum = `<div class="bs-sum"><div><b>${chats.length}</b><span>แชทวันนี้</span></div><div><b>${chats.length - waiting}</b><span>ตอบแล้ว</span></div>
+    + (chatFilter ? `<p class="bs-filter">แชทจาก${{set: 'ชุดโฆษณา', camp: 'แคมเปญ', ads: 'สื่อ'}[chatFilter.kind]} <b>${esc(chatFilter.name)}</b> · ${chats.length} แชท <button class="bs-link" data-chatfilter="">ดูทุกแชท ×</button></p>` : '');
+  const sum = `<div class="bs-sum"><div><b>${chats.length}</b><span>${chatRange ? 'แชท 7 วัน' : 'แชทวันนี้'}</span></div><div><b>${chats.length - waiting}</b><span>ตอบแล้ว</span></div>
     <div><b class="${waiting ? 'bs-red' : ''}">${waiting}</b><span>ยังไม่ตอบ</span></div><div><b>${rs.length ? ago(rs.reduce((a, b) => a + b, 0) / rs.length) : '–'}</b><span>ตอบครั้งแรกเฉลี่ย</span></div></div>`;
-  if (!chats.length) return head + `<div class="bs">${notes}${sum}<p class="bs-empty">ไม่มีแชทในวันนี้</p></div>`;
+  if (!chats.length) return head + `<div class="bs">${notes}${sum}<p class="bs-empty">${chatRange ? 'ยังไม่มีแชทที่ Meta ติดป้ายว่ามาจากสื่อนี้ใน 7 วัน (นับเฉพาะ Messenger)' : 'ไม่มีแชทในวันนี้'}</p></div>`;
   if (!chats.some(x => x.id === chatSel)) chatSel = chats[0].id;
   const now = Date.now(), sel = chats.find(x => x.id === chatSel);
   const list = chats.map((ch, i) => { const x = st[i];
@@ -3744,7 +3746,7 @@ function renderChats(){
         <span class="bs-snip">${x.last.page ? 'คุณ: ' : ''}${esc(msgSnippet(x.last))}</span>
         <span class="bs-chips">${x.waiting ? `<span class="bs-chip wait">ยังไม่ตอบ · ${ago(now - Date.parse(x.last.page ? x.first.at : x.last.at))}</span>` : ''}${(ch.labels || []).map(l => `<span class="bs-chip">${esc(l)}</span>`).join('')}${(ch.ads || []).map(bsAdChip).join('')}</span></span></button>`; }).join('');
   let prev = null;
-  const bubbles = sel.messages.map(m => { const gap = prev?.prior && !m.prior ? `<div class="bs-day">${thDate(day)}</div>`
+  const bubbles = sel.messages.map(m => { const gap = prev?.prior && !m.prior ? `<div class="bs-day">${chatRange ? 'ใน 7 วันนี้' : thDate(day)}</div>`
       : prev && Date.parse(m.at) - Date.parse(prev.at) > 30 * 6e4 ? `<div class="bs-time">${m.prior ? liveDate(m.at) + ' ' : ''}${hhmm(m.at)}</div>` : ''; prev = m;
     const files = (m.files || []).map(f => f.preview || /image/.test(f.type) ? `<a href="${esc(f.url || f.preview)}" target="_blank" rel="noopener"><img src="${esc(f.preview || f.url)}" alt="ไฟล์แนบ" loading="lazy" referrerpolicy="no-referrer"></a>`
       : `<a class="bs-file" href="${esc(f.url || '#')}" target="_blank" rel="noopener">${esc(f.name || 'ไฟล์แนบ')}</a>`).join('');
@@ -3758,15 +3760,18 @@ function renderChats(){
     <div class="bs-thread"><div class="bs-top"><button class="bs-back" data-chatback aria-label="กลับไปรายการแชท">‹</button>${bsAvatar(sel, 44)}<div><b>${esc(sel.customer)}</b>
       <span>${sel.platform === 'instagram' ? 'Instagram' : 'Messenger'} · ${esc(sel.page)}</span></div></div>${banner}<div class="bs-msgs">${bubbles}</div></div></div></div>`;
 }
-document.addEventListener('change', e => { if (e.target.id === 'chatClinic') { chatClinic = e.target.value; chatSel = ''; chatFilter = null; chatOpen = false; fxKey = ''; render(); } });
+document.addEventListener('change', e => { if (e.target.id === 'chatClinic') { chatClinic = e.target.value; chatSel = ''; chatFilter = chatRange = null; chatOpen = false; fxKey = ''; render(); } });
 document.addEventListener('click', e => {
   const go = e.target.closest('[data-chatset]'); if (go) { e.preventDefault(); const [camp, set] = go.dataset.chatset.split('|');
     tiredClinic = +chatClinic; tiredCamp = camp || null; tiredSet = set || null; tiredLevel = set ? 'ads' : camp ? 'adsets' : 'campaigns'; tiredAll = true; view = 'tired'; fxKey = ''; render(); return; }
   const f = e.target.closest('[data-chatfilter]'); if (f) { e.preventDefault(); const [kind, id, ...name] = f.dataset.chatfilter.split('|');
-    chatFilter = kind && id ? {kind, id, name: name.join('|')} : null; chatSel = ''; chatOpen = false; fxKey = ''; render(); return; }
+    chatFilter = kind && id ? {kind, id, name: name.join('|')} : null; if (!chatFilter) chatRange = null; chatSel = ''; chatOpen = false; fxKey = ''; render(); return; }
   const it = e.target.closest('[data-chat]'); if (it) { chatSel = it.dataset.chat; chatOpen = true; render(); const m = $('.bs-msgs'); if (m) m.scrollTop = m.scrollHeight; return; }
   if (e.target.closest('[data-chatback]')) { chatOpen = false; render(); return; }
-  if (e.target.id === 'chatReload') { delete CHATS[chatClinic + '|' + day]; fxKey = ''; render(); } });
+  if (e.target.id === 'chatReload') { for (const k in CHATS) if (k.startsWith(chatClinic + '|')) delete CHATS[k]; fxKey = ''; render(); return; }
+  // สื่อที่รันอยู่ card → the chats Meta tagged with any of its ad ids, last 7 days
+  const lc = e.target.closest('[data-livechats]'); if (lc) { const [cid, name, ...ids] = lc.dataset.livechats.split('|');
+    chatClinic = cid; chatRange = {since: shiftDay(TODAY, -6), until: TODAY}; chatFilter = {kind: 'ads', ids, id: ids[0], name}; chatSel = ''; chatOpen = false; view = 'chats'; fxKey = ''; render(); } });
 const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'chats' ? renderChats() :  view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
   : `<div class="card"><div class="card-h"><b>ข้อความสรุป ${thDate(day)}</b><span>วางใน LINE หรือ Obsidian ได้</span></div><pre>${esc(summaryText(day))}</pre></div>`;
 const typingInMain = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.closest('#main');
