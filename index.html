@@ -814,6 +814,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .alert-grid select,.alert-grid input[type=number]{height:32px;border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:0 10px;font-size:13px;color:var(--text)}
 .alert-grid .sw{grid-column:1/-1;flex-direction:row;align-items:center;font-size:12px;color:var(--text-2)}.alert-set p{font-size:11.5px;margin:4px 0 0}
 .lv-card{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--tint);min-width:0}
+.lq{display:flex;flex-direction:column;gap:4px;min-width:130px}.lq-bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:var(--line)}.lq small{white-space:nowrap;font-size:12px}
 .lv-chats{align-self:flex-start;margin-top:auto;font-size:13px}
 .lv-media{position:relative}.lv-play{position:absolute;top:8px;left:8px;background:oklch(0% 0 0 / .65);color:#fff;border-radius:8px;padding:2px 8px;font-size:12px;pointer-events:none}
 .bs{--bs-line:#dadde1;--bs-mute:#65676b;--bs-me:#0a7cff;background:#fff;color:#1c1e21;border-radius:14px;overflow:hidden;font-family:"Sukhumvit Set","Anuphan",system-ui,sans-serif;box-shadow:0 1px 2px rgba(0,0,0,.08)}
@@ -1436,7 +1437,7 @@ function renderToday(){
     <div class="card-h"><b>${dayLabel()}</b><span>${list.length} คลินิก</span>${dayFrom ? '<span class="muted">ยอดรวมทั้งช่วง · จุดสถานะเป็นของวันสุดท้าย · การเข้าถึง/ความถี่ = คนไม่ซ้ำทั้งช่วงจาก Meta</span>' : ''}${!dayFrom && day === TODAY ? `<span class="t-warn">วันนี้ยังไม่จบ · ยอดถึง ${esc(window.ADS_DATA?.[day]?.fetched || '–')}</span>` : ''}<span class="spacer"></span>
       <span><kbd>J</kbd> <kbd>K</kbd> เลื่อน · <kbd>Enter</kbd> เปิด · <kbd>←</kbd> <kbd>→</kbd> เปลี่ยนวัน · <kbd>/</kbd> ค้นหา</span></div>
     <div class="scroll"><table>
-      <thead><tr><th>คลินิก</th><th>งบ · ลีด</th><th class="num">ใช้ / เพดาน</th><th class="num" title="ผลลัพธ์จริง / ที่คาดหวัง (ต่อวัน × จำนวนวันที่เลือก) · กดตัวเลขหลัง / เพื่อตั้ง">ผลลัพธ์ / คาดหวัง</th><th class="num">฿/ผลลัพธ์</th><th class="num" title="จำนวนการซื้อ เหมือนช่อง การซื้อ ใน Ads Manager">การซื้อ</th><th class="num" title="การเข้าถึง (คนไม่ซ้ำ) ของวันนั้น ทั้งบัญชี">การเข้าถึง</th><th class="num" title="จำนวนคนไม่ซ้ำที่เห็นแอดรูป · คนที่เห็นทั้งรูปและวิดีโอถูกนับทั้งสองช่อง">เข้าถึงรูป</th><th class="num" title="จำนวนคนไม่ซ้ำที่เห็นแอดวิดีโอ (แอดที่มีการเล่น 3 วิ)">เข้าถึงวิดีโอ</th><th class="num" title="ความถี่ = การแสดงผล ÷ การเข้าถึง">ความถี่</th><th class="num" title="CPM = ค่าแสดงแอด 1,000 ครั้ง (ยอดใช้ ÷ การแสดงผล × 1,000) · เหลือง = แพงกว่าเฉลี่ย 7 วันก่อนหน้า 30% ขึ้นไป">CPM</th><th class="num" title="การเล่นวิดีโอนาน 3 วินาทีขึ้นไป · ดู 3 วิ นับเป็นจำนวนครั้ง (คนเดียวดูซ้ำนับทุกรอบ) · % = ดู 3 วิ ÷ จำนวนครั้งที่แอดวิดีโอถูกแสดง">วิดีโอ 3 วิ</th><th class="num" title="เงินคงเหลือล่าสุด ÷ ยอดใช้เฉลี่ย 7 วัน">รันได้อีก</th><th title="อ่านจาก ฿/แชท · CPM · อัตราคนทัก · หยุดดู 3 วิ · ความถี่ ของ 7 วันล่าสุดเทียบ 7 วันก่อนหน้า แล้วสรุปว่าเพราะอะไร · บรรทัดล่าง = ประเด็นที่ทีมพิมพ์ไว้">ประเด็น (สรุปจากตัวเลข)</th></tr></thead>
+      <thead><tr><th>คลินิก</th><th>งบ · ลีด</th><th class="num">ใช้ / เพดาน</th><th class="num" title="ผลลัพธ์จริง / ที่คาดหวัง (ต่อวัน × จำนวนวันที่เลือก) · กดตัวเลขหลัง / เพื่อตั้ง">ผลลัพธ์ / คาดหวัง</th><th class="num">฿/ผลลัพธ์</th><th title="ค่าเฉลี่ย % High / Medium / Low Intent และแชทผี จากวันที่ทีมกรอกในช่วงนี้ · ตัวเลขข้างล่าง = นัดหมายรวม">คุณภาพแชท</th><th class="num" title="จำนวนการซื้อ เหมือนช่อง การซื้อ ใน Ads Manager">การซื้อ</th><th class="num" title="การเข้าถึง (คนไม่ซ้ำ) ของวันนั้น ทั้งบัญชี">การเข้าถึง</th><th class="num" title="จำนวนคนไม่ซ้ำที่เห็นแอดรูป · คนที่เห็นทั้งรูปและวิดีโอถูกนับทั้งสองช่อง">เข้าถึงรูป</th><th class="num" title="จำนวนคนไม่ซ้ำที่เห็นแอดวิดีโอ (แอดที่มีการเล่น 3 วิ)">เข้าถึงวิดีโอ</th><th class="num" title="ความถี่ = การแสดงผล ÷ การเข้าถึง">ความถี่</th><th class="num" title="CPM = ค่าแสดงแอด 1,000 ครั้ง (ยอดใช้ ÷ การแสดงผล × 1,000) · เหลือง = แพงกว่าเฉลี่ย 7 วันก่อนหน้า 30% ขึ้นไป">CPM</th><th class="num" title="การเล่นวิดีโอนาน 3 วินาทีขึ้นไป · ดู 3 วิ นับเป็นจำนวนครั้ง (คนเดียวดูซ้ำนับทุกรอบ) · % = ดู 3 วิ ÷ จำนวนครั้งที่แอดวิดีโอถูกแสดง">วิดีโอ 3 วิ</th><th class="num" title="เงินคงเหลือล่าสุด ÷ ยอดใช้เฉลี่ย 7 วัน">รันได้อีก</th><th title="อ่านจาก ฿/แชท · CPM · อัตราคนทัก · หยุดดู 3 วิ · ความถี่ ของ 7 วันล่าสุดเทียบ 7 วันก่อนหน้า แล้วสรุปว่าเพราะอะไร · บรรทัดล่าง = ประเด็นที่ทีมพิมพ์ไว้">ประเด็น (สรุปจากตัวเลข)</th></tr></thead>
       <tbody>${list.length ? list.map(c => {
         const r = sumRec(c.name), k = calc(r), cap = capOf(r, c.name), pct = +r.budget?.spend && +cap ? r.budget.spend/cap*100 : null;
         const m = sumMeta(c.name), err = m.error;  // raw Meta numbers (reach / frequency / 3-s plays)
@@ -1447,6 +1448,7 @@ function renderToday(){
             ${pct != null ? `<span class="bar" title="${pct.toFixed(0)}% ของเพดาน"><b class="${pct>120?'over':pct>100?'warn':''}" style="width:${Math.min(pct,125)/1.25}%"></b><i style="left:80%"></i></span>` : ''}</div></td>
           <td class="num">${expCell(c, r)}</td>
           <td class="num">${k.cpr ? (b => `<span class="${cprTone(k.cpr, b)}"${b ? ` title="เฉลี่ย 7 วันก่อนหน้า ${baht(b)} ต่อผลลัพธ์ (${k.cpr >= b ? '+' : ''}${Math.round((k.cpr / b - 1) * 100)}%)"` : ''}>${baht(k.cpr)}</span>`)(cprBase(c.name)) : '–'}</td>
+          <td>${leadCell(c.name)}</td>
           <td class="num">${r.ads?.purchases != null ? `<span class="run"><b>${+r.ads.purchases ? int(r.ads.purchases) : '–'}</b>${+r.ads.purchase_value ? `<small>${baht(r.ads.purchase_value)}</small>` : ''}</span>` : '<span class="muted">–</span>'}</td>
           <td class="num">${m.reach ? int(m.reach) : `<span class="muted"${m.loading ? ' title="กำลังดึงการเข้าถึงทั้งช่วงจาก Meta"' : ''}>${m.loading ? '…' : '–'}</span>`}</td>
           <td class="num">${m.reach_img != null ? int(m.reach_img) : `<span class="muted">${m.loading ? '…' : '–'}</span>`}</td>
@@ -1456,10 +1458,25 @@ function renderToday(){
           <td class="num">${m.video_3s ? `<span class="run"><b>${int(m.video_3s)}</b>${m.imp_vid ? `<small title="ดู 3 วิ ${int(m.video_3s)} ครั้ง ÷ แอดวิดีโอถูกแสดง ${int(m.imp_vid)} ครั้ง · นับเป็นครั้งทั้งคู่ จึงไม่เกิน 100%">${Math.round(m.video_3s / m.imp_vid * 100)}% ของ ${int(m.imp_vid)} ครั้งที่แสดง</small>` : ''}</span>` : '<span class="muted">–</span>'}</td>
           <td class="num">${runwayCell(c.name)}</td>
           ${issueCell(c, r)}</tr>`;
-      }).join('') : `<tr><td colspan="14" class="muted">ไม่พบคลินิกที่ชื่อมี "${esc(q)}"</td></tr>`}</tbody>
+      }).join('') : `<tr><td colspan="15" class="muted">ไม่พบคลินิกที่ชื่อมี "${esc(q)}"</td></tr>`}</tbody>
     </table></div></div>`;
 }
 
+// overall chat quality: the average of the days the team filled in (คุณภาพแชท/ลีด), as one bar + High / แชทผี figures
+const LEAD_Q = [['hi', 'High', 'var(--ok)'], ['mid', 'Medium', 'var(--warn)'], ['lo', 'Low', 'oklch(70% 0.15 50)'], ['ghost', 'แชทผี', 'var(--bad)']];
+function leadAvg(days){
+  const xs = days.filter(l => LEAD_Q.some(([k]) => l?.[k] !== '' && l?.[k] != null));
+  return {n: xs.length, booked: days.reduce((a, l) => a + (+l?.booked || 0), 0),
+    ...Object.fromEntries(LEAD_Q.map(([k]) => [k, xs.length ? xs.reduce((a, l) => a + (+l[k] || 0), 0) / xs.length : null]))};
+}
+console.assert((a => a.n === 2 && a.hi === 30 && a.booked === 3)(leadAvg([{hi: 20, booked: 1}, {}, {hi: '40', ghost: 10, booked: 2}])), 'leadAvg');
+function leadCell(name){
+  const a = leadAvg(rangeDays().map(d => rec(d, name).lead));
+  if (!a.n) return `<span class="muted">${a.booked ? `นัด ${a.booked}` : '–'}</span>`;
+  const tip = LEAD_Q.map(([k, l]) => `${l} ${Math.round(a[k])}%`).join(' · ') + ` · เฉลี่ยจาก ${a.n} วันที่กรอก${a.booked ? ` · นัดหมาย ${a.booked}` : ''}`;
+  return `<span class="lq" title="${tip}"><span class="lq-bar">${LEAD_Q.map(([k, , col]) => a[k] > 0 ? `<i style="flex:${a[k]};background:${col}"></i>` : '').join('')}</span>
+    <small>${(lv => lv ? `<b class="${{ดี: 't-ok', กลาง: 't-warn', แย่: 't-bad'}[lv]}">${lv}</b> · ` : '')(leadLevel(a))}High ${Math.round(a.hi)}%${a.ghost > 0 ? ` · <span class="t-bad">ผี ${Math.round(a.ghost)}%</span>` : ''}${a.booked ? ` · นัด ${a.booked}` : ''}</small></span>`;
+}
 // results vs expected: the clinic's expected results per day × the days on screen; click the "/ …" part to set it
 function expCell(c, r){
   const n = rangeDays().length, want = c.exp ? c.exp * n : 0, got = +r.ads?.results || 0;
