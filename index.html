@@ -3853,6 +3853,7 @@ function renderPanel(){
         ${t.id==='budget' && k.pct != null ? `<p class="why"><span>ใช้ ${k.pct.toFixed(0)}% ของเพดาน</span></p>` : ''}
         ${t.id==='budget' ? manualBalHTML(c) : ''}
         ${t.id === 'lead' ? `<button class="note-open" data-open-lead title="เปิดหน้าโน้ตแชท/ลีด พิมพ์ยาวๆ ได้">${d.note ? esc(d.note) : '<span class="muted">สิ่งที่เจอ / ต้องทำ: กดเพื่อเปิดหน้าโน้ตแชท/ลีด</span>'}</button>`
+          : t.id === 'ads' && !d.note ? ''   // แอด: no note box (only shown if an old note exists, so nothing written is hidden)
           : `<textarea data-k="${t.id}.note" placeholder="สิ่งที่เจอ / ต้องทำ" aria-label="สิ่งที่เจอ ${t.name}">${esc(d.note)}</textarea>`}
       </section>`;
     }).join('')}
