@@ -691,7 +691,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .tr-sel{font-size:12px;font-weight:500;background:var(--accent);color:#fff;border-radius:6px;padding:2px 8px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tr-sel i{font-style:normal;margin-left:4px;cursor:pointer}
 .tr-sum{display:flex;gap:18px;flex-wrap:wrap;padding:12px 14px 4px;font-size:13px;color:var(--text-2)}.tr-sum b{font-size:20px;margin-right:4px;font-variant-numeric:tabular-nums}
-.tr-t td{vertical-align:middle}.tr-t tr[data-trdrill]{cursor:pointer}.tr-t tr[data-trdrill]:hover td{background:var(--hover)}
+.tr-t td{vertical-align:middle}.tr-t tr[data-rejdrill]{cursor:pointer}.tr-t tr[data-rejdrill]:hover td{background:var(--hover)}.rej-n{display:inline-flex;align-items:center;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:4px}.rej-n.bad{background:#c62828;color:#fff}.rej-n.warn{background:var(--warn-tint,#fff3cd);color:#8a5a00}.tr-t tr[data-trdrill]{cursor:pointer}.tr-t tr[data-trdrill]:hover td{background:var(--hover)}
 .tr-on{font-size:12px;color:var(--text-3);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tr-on::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--none)}.tr-on.on{color:var(--text)}.tr-on.on::before{background:var(--ok)}
 .tr-name{display:flex;align-items:center;gap:10px;min-width:220px;max-width:420px}.tr-name img{width:36px;height:36px;border-radius:6px;object-fit:cover;flex:none}
 .tr-name span{display:grid;gap:2px}.tr-post{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;min-width:0}.tr-post:hover span{text-decoration:underline}.tr-post:hover img{outline:2px solid var(--accent)}.tr-open{font-size:11px;color:var(--accent)}.tr-name small{font-size:11.5px}.tr-why{display:block;font-size:11.5px;color:var(--text-3);margin-top:3px;white-space:nowrap}
@@ -2878,21 +2878,53 @@ function rejPanelHTML(){
       <div class="meta muted">${esc(x.c.name)} · ${esc(x.camp)} › ${esc(x.set)}</div></div>
     <div class="rej-body">${media}</div>`;
 }
+// like Ads Manager: แคมเปญ / ชุดโฆษณา / โฆษณา tabs with a ⊘ count, click a row to drill in, plus a "rejected since" range
+let rejLevel = 'ads', rejCamp = null, rejSet = null, rejRange = 'all', rejList = [];
+const REJ_RANGES = [['all', 'ทั้งหมด'], ['1', 'วันนี้'], ['7', '7 วันที่ผ่านมา'], ['14', '14 วันที่ผ่านมา'], ['30', '30 วันที่ผ่านมา']];
+const rejDay = at => at ? new Date(Date.parse(at) + 7 * 3600e3).toISOString().slice(0, 10) : '';
+console.assert(rejDay('2026-11-30T20:00:00+0000') === '2026-12-01', 'rejDay bkk');
 function renderReject(){
   const A = window.ADS_DATA || {}, d = Object.keys(A).filter(k => !A[k].history).sort().at(-1), src = A[d]?.clinics || {};
-  const all = rejRows = db.clinics.flatMap(c => (src[c.name]?.problems || []).map((t, k) => ({c, id: src[c.name].problem_ids?.[k] || null, ...rejParse(t)})));
+  const all = rejRows = db.clinics.flatMap(c => (src[c.name]?.problems || []).map((t, k) => { const x = {c, id: src[c.name].problem_ids?.[k] || null, day: rejDay(src[c.name].problem_at?.[k]), ...rejParse(t)};
+    x.ck = c.name + '|' + x.camp; x.sk = x.ck + '|' + x.set; return x; }));
   const names = [...new Set(all.map(x => x.c.name))];
   if (rejClinic && !names.includes(rejClinic)) rejClinic = '';
-  const rows = all.filter(x => !rejClinic || x.c.name === rejClinic), nRej = rows.filter(x => x.kind === 'ถูกปฏิเสธ').length;
+  const since = rejRange === 'all' ? '' : shiftDay(TODAY, 1 - +rejRange);
+  const base = all.filter(x => (!rejClinic || x.c.name === rejClinic) && (!since || (x.day && x.day >= since)));
+  if (rejCamp && !base.some(x => x.ck === rejCamp)) rejCamp = rejSet = null;
+  if (rejSet && !base.some(x => x.sk === rejSet)) rejSet = null;
+  const inCamp = base.filter(x => !rejCamp || x.ck === rejCamp), ads = rejList = inCamp.filter(x => !rejSet || x.sk === rejSet);
+  const nRej = l => l.filter(x => x.kind === 'ถูกปฏิเสธ').length;
+  const badge = l => `${nRej(l) ? `<span class="rej-n bad" title="ถูกปฏิเสธ">⊘ ${nRej(l)}</span>` : ''}${l.length - nRej(l) ? `<span class="rej-n warn" title="ติดปัญหา">! ${l.length - nRej(l)}</span>` : ''}`;
+  const latest = l => l.map(x => x.day).filter(Boolean).sort().at(-1);
+  const when = day => day ? thDate(day) : '<span class="muted">–</span>';
   const head = `<div class="dash-h"><h2>สื่อ reject</h2><p>แอดที่เปิดอยู่แต่ Meta ปฏิเสธหรือติดปัญหา · จากการดึงล่าสุด${d ? ` ${thDate(d)} ${esc(A[d].fetched || '')}` : ''}</p></div>
-    <div class="ang-ctl"><select id="rejClinic" aria-label="คลินิก"><option value="">ทุกคลินิก (${all.length})</option>${names.map(n => `<option ${n === rejClinic ? 'selected' : ''} value="${esc(n)}">${esc(n)} (${all.filter(x => x.c.name === n).length})</option>`).join('')}</select></div>`;
-  if (!rows.length) return head + `<div class="card"><div class="card-h"><b class="t-ok">ไม่มีสื่อถูก reject</b><span>แอดที่เปิดอยู่ของ ${db.clinics.length} คลินิกผ่านการตรวจทั้งหมด</span></div></div>`;
-  return head + `<div class="card"><div class="tr-sum"><span><b class="t-bad">${nRej}</b> ถูกปฏิเสธ</span><span><b class="t-warn">${rows.length - nRej}</b> ติดปัญหา</span><span class="muted">นับเฉพาะแอดที่เปิดอยู่ในแคมเปญและชุดโฆษณาที่เปิดอยู่</span></div>
-    <div class="scroll"><table class="tr-t"><thead><tr><th>คลินิก</th><th>สถานะ</th><th>เหตุผลจาก Meta</th><th>โฆษณา</th><th>ชุดโฆษณา</th><th>แคมเปญ</th></tr></thead>
-    <tbody>${rows.map(x => `<tr tabindex="0" data-rej="${rejRows.indexOf(x)}" aria-selected="${!!rejSel && rejSel.ad === x.ad && rejSel.set === x.set && rejSel.c === x.c}" style="cursor:pointer"><td>${adsLink(x.c, esc(x.c.name))}</td><td><span class="pill ${x.kind === 'ถูกปฏิเสธ' ? 'bad' : 'warn'}">${esc(x.kind)}</span></td>
-      <td>${esc(x.why) || '<span class="muted">ไม่ระบุ</span>'}</td><td><b style="font-weight:500">${esc(x.ad)}</b></td><td class="muted">${esc(x.set)}</td><td class="muted">${esc(x.camp)}</td></tr>`).join('')}</tbody></table></div>
-    <div class="legend-note">กดแถวเพื่อดูสื่อและแคปชันทางขวา · กดชื่อคลินิกเพื่อเปิด Ads Manager · รายการอัปเดตทุกครั้งที่ดึงจาก Meta (ทุก 30 นาที หรือกดปุ่ม ดึงจาก Meta)</div></div>`;
+    <div class="ang-ctl"><select id="rejClinic" aria-label="คลินิก"><option value="">ทุกคลินิก (${all.length})</option>${names.map(n => `<option ${n === rejClinic ? 'selected' : ''} value="${esc(n)}">${esc(n)} (${all.filter(x => x.c.name === n).length})</option>`).join('')}</select>
+    <span class="spacer"></span><select id="rejRange" aria-label="ช่วงวันที่โดน reject">${REJ_RANGES.map(([k, l]) => `<option value="${k}" ${k === rejRange ? 'selected' : ''}>${l}${k === 'all' ? '' : `: ${thDate(shiftDay(TODAY, 1 - +k))} – ${thDate(TODAY)}`}</option>`).join('')}</select></div>`;
+  if (!all.length) return head + `<div class="card"><div class="card-h"><b class="t-ok">ไม่มีสื่อถูก reject</b><span>แอดที่เปิดอยู่ของ ${db.clinics.length} คลินิกผ่านการตรวจทั้งหมด</span></div></div>`;
+  const nm = k => k ? k.split('|').at(-1) : '';
+  const tab = (k, label, l, sel, clear) => `<button class="tr-tab" data-rejlv="${k}" aria-selected="${rejLevel === k}">${label}${badge(l)}${sel ? `<span class="tr-sel">${esc(sel)} <i data-rejclr="${clear}" role="button" aria-label="ยกเลิกการเลือก">×</i></span>` : ''}</button>`;
+  const tabs = `<div class="tr-tabs" role="tablist">${tab('camps', 'แคมเปญ', base, nm(rejCamp), 'camp')}${tab('sets', 'ชุดโฆษณา', inCamp, nm(rejSet), 'set')}${tab('ads', 'โฆษณา', ads, '', '')}</div>`;
+  const sum = `<div class="tr-sum"><span><b class="t-bad">${nRej(ads)}</b> ถูกปฏิเสธ</span><span><b class="t-warn">${ads.length - nRej(ads)}</b> ติดปัญหา</span><span class="muted">นับเฉพาะแอดที่เปิดอยู่ในแคมเปญและชุดโฆษณาที่เปิดอยู่</span></div>`;
+  const group = (l, key) => [...Map.groupBy(l, x => x[key])].sort((a, b) => (latest(b[1]) || '').localeCompare(latest(a[1]) || ''));
+  let table;
+  if (rejLevel === 'ads') table = `<table class="tr-t"><thead><tr><th>คลินิก</th><th>สถานะ</th><th>โดน reject เมื่อ</th><th>เหตุผลจาก Meta</th><th>โฆษณา</th><th>ชุดโฆษณา</th><th>แคมเปญ</th></tr></thead>
+    <tbody>${[...ads].sort((a, b) => b.day.localeCompare(a.day)).map(x => `<tr tabindex="0" data-rej="${rejRows.indexOf(x)}" aria-selected="${!!rejSel && rejSel.ad === x.ad && rejSel.set === x.set && rejSel.c === x.c}" style="cursor:pointer"><td>${adsLink(x.c, esc(x.c.name))}</td><td><span class="pill ${x.kind === 'ถูกปฏิเสธ' ? 'bad' : 'warn'}">${esc(x.kind)}</span></td>
+      <td>${when(x.day)}</td><td>${esc(x.why) || '<span class="muted">ไม่ระบุ</span>'}</td><td><b style="font-weight:500">${esc(x.ad)}</b></td><td class="muted">${esc(x.set)}</td><td class="muted">${esc(x.camp)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">ไม่มีในช่วงนี้</td></tr>'}</tbody></table>`;
+  else { const sets = rejLevel === 'sets', g = group(sets ? inCamp : base, sets ? 'sk' : 'ck');
+    table = `<table class="tr-t"><thead><tr><th>คลินิก</th><th>${sets ? 'ชุดโฆษณา' : 'แคมเปญ'}</th><th>การดำเนินการ</th><th>โดน reject ล่าสุด</th>${sets ? '<th>แคมเปญ</th>' : ''}</tr></thead>
+    <tbody>${g.map(([k, l]) => `<tr data-rejdrill="${esc(k)}"><td>${adsLink(l[0].c, esc(l[0].c.name))}</td><td><b style="font-weight:500">${esc(sets ? l[0].set : l[0].camp)}</b></td><td>${badge(l)}</td><td>${when(latest(l))}</td>${sets ? `<td class="muted">${esc(l[0].camp)}</td>` : ''}</tr>`).join('') || '<tr><td colspan="5" class="muted">ไม่มีในช่วงนี้</td></tr>'}</tbody></table>`; }
+  return head + `<div class="card">${tabs}${sum}<div class="scroll">${table}</div>
+    <div class="legend-note">${rejLevel === 'ads' ? 'กดแถวเพื่อดูสื่อและแคปชันทางขวา' : 'กดแถวเพื่อดูข้างใน'} · กดชื่อคลินิกเพื่อเปิด Ads Manager · วันที่ = ครั้งล่าสุดที่แอดถูกแก้หรือตรวจ (Meta ไม่บอกวันที่ reject ตรงๆ) · อัปเดตทุกครั้งที่ดึงจาก Meta</div></div>`;
 }
+document.addEventListener('click', e => {
+  if (view !== 'reject') return;
+  const clr = e.target.closest('[data-rejclr]');
+  if (clr) { e.stopPropagation(); if (clr.dataset.rejclr === 'camp') rejCamp = rejSet = null; else rejSet = null; fxKey = ''; render(); return; }
+  const lv = e.target.closest('[data-rejlv]'); if (lv) { rejLevel = lv.dataset.rejlv; fxKey = ''; render(); return; }
+  const dr = e.target.closest('tr[data-rejdrill]');
+  if (dr && !e.target.closest('a')) { if (rejLevel === 'camps') { rejCamp = dr.dataset.rejdrill; rejSet = null; rejLevel = 'sets'; } else { rejSet = dr.dataset.rejdrill; rejCamp = rejSet.split('|').slice(0, 2).join('|'); rejLevel = 'ads'; } fxKey = ''; render(); }
+});
 function renderTired(){
   const cs = db.clinics.filter(c => !/google/i.test(c.name));
   if (!cs.some(c => c.id === tiredClinic)) { tiredClinic = cs[0]?.id; tiredCamp = tiredSet = null; }
@@ -2943,6 +2975,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'rejClinic') { rejClinic = e.target.value; fxKey = ''; render(); }
+  if (e.target.id === 'rejRange') { rejRange = e.target.value; fxKey = ''; render(); }
   if (e.target.id === 'trClinic') { tiredClinic = +e.target.value; tiredCamp = tiredSet = null; fxKey = ''; render(); }
   if (e.target.id === 'trAll') { tiredAll = e.target.checked; fxKey = ''; render(); }
 });
@@ -3276,7 +3309,7 @@ $('#asanaForm').onsubmit = e => { e.preventDefault(); const v = $('#asanaIn').va
   try { localStorage.setItem(ASANA_KEY, v); } catch {} REPT = null; $('#asanaDlg').close(); if (view === 'reports') { fxKey = ''; render(); } };
 document.addEventListener('click', e => {
   if (e.target.closest('[data-rejclose]')) { rejSel = null; fxKey = ''; render(); return; }
-  const rs = e.target.closest('[data-rejstep]'); if (rs && rejSel) { const list = rejRows.filter(x => !rejClinic || x.c.name === rejClinic), i = list.findIndex(x => x.ad === rejSel.ad && x.set === rejSel.set && x.c === rejSel.c);
+  const rs = e.target.closest('[data-rejstep]'); if (rs && rejSel) { const list = rejList, i = list.findIndex(x => x.ad === rejSel.ad && x.set === rejSel.set && x.c === rejSel.c);
     rejSel = list[(i + +rs.dataset.rejstep + list.length) % list.length] || rejSel; fxKey = ''; render(); return; }
   const rj = e.target.closest('tr[data-rej]'); if (rj && !e.target.closest('a')) { rejSel = rejRows[+rj.dataset.rej] || null; fxKey = ''; render(); return; }
   const rp = e.target.closest('[data-repage]'); if (rp) { rePage += +rp.dataset.repage; render(); return; }
@@ -3668,7 +3701,7 @@ const ago = ms => ms < 36e5 ? `${Math.max(1, Math.round(ms / 6e4))} นาที
 function chatStats(ch){
   const first = ch.messages.find(m => !m.page), last = ch.messages.at(-1);
   const reply = first && ch.messages.find(m => m.page && !m.auto && m.at > first.at);
-  return {waiting: !last.page || (last.auto && !ch.messages.some(m => m.page && !m.auto && m.at > (first?.at || ''))), first, last, replyMs: reply ? Date.parse(reply.at) - Date.parse(first.at) : null};
+  return {waiting: !last.page || (!!last.auto && !ch.messages.some(m => m.page && !m.auto && m.at > (first?.at || ''))), first, last, replyMs: reply ? Date.parse(reply.at) - Date.parse(first.at) : null};
 }
 console.assert((x => x.waiting === false && x.replyMs === 6e4)(chatStats({messages: [{at: '2026-11-30T03:00:00Z', page: false}, {at: '2026-11-30T03:00:05Z', page: true, auto: true}, {at: '2026-11-30T03:01:00Z', page: true}]}))
   && chatStats({messages: [{at: '2026-11-30T03:00:00Z', page: false}, {at: '2026-11-30T03:00:05Z', page: true, auto: true}]}).waiting === true, 'chat stats');
