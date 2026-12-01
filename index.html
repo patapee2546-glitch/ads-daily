@@ -3838,7 +3838,7 @@ function renderPanel(){
     ${TOPICS.map(t => {
       const d = r[t.id] || {};
       const kv = fed && META_KV[t.id] ? `<dl class="kv">${META_KV[t.id].map(([f,l,u]) => `<div><dt>${l}</dt><dd>${u ? baht(d[f]) : int(d[f])}</dd></div>`).join('')}
-        ${t.id==='ads' ? `<div><dt>฿/ผลลัพธ์</dt><dd>${k.cpr ? baht(k.cpr) : '–'}</dd></div><div class="wide"><dt>สถานะจริง</dt><dd>${esc(d.state)}</dd></div>` : ''}</dl>` : '';
+        ${t.id==='ads' ? `<div><dt>฿/ผลลัพธ์</dt><dd>${k.cpr ? baht(k.cpr) : '–'}</dd></div>` : ''}</dl>` : '';
       // clinics without Meta data (e.g. Google Ads) type these numbers by hand
       const manual = !fed && META_KV[t.id] ? META_KV[t.id].map(([f,l,u]) => [f, u ? l + ' (฿)' : l, 'number']) : [];
       return `<section class="sec">
