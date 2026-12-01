@@ -2881,7 +2881,8 @@ function rejPanelHTML(){
 // like Ads Manager: แคมเปญ / ชุดโฆษณา / โฆษณา tabs with a ⊘ count, click a row to drill in, plus a "rejected since" range
 let rejLevel = 'ads', rejCamp = null, rejSet = null, rejRange = 'all', rejList = [];
 const REJ_RANGES = [['all', 'ทั้งหมด'], ['1', 'วันนี้'], ['7', '7 วันที่ผ่านมา'], ['14', '14 วันที่ผ่านมา'], ['30', '30 วันที่ผ่านมา']];
-const rejDay = at => at ? new Date(Date.parse(at) + 7 * 3600e3).toISOString().slice(0, 10) : '';
+const rejDay = at => at ? new Date(Date.parse(at.replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) + 7 * 3600e3).toISOString().slice(0, 10) : '';   // Meta writes +0700, Safari needs +07:00
+console.assert(rejDay('2026-11-22T10:45:35+0700') === '2026-11-22', 'rejDay meta format');
 console.assert(rejDay('2026-11-30T20:00:00+0000') === '2026-12-01', 'rejDay bkk');
 function renderReject(){
   const A = window.ADS_DATA || {}, d = Object.keys(A).filter(k => !A[k].history).sort().at(-1), src = A[d]?.clinics || {};
