@@ -40,6 +40,7 @@ kbd{font:11px var(--mono);color:var(--text-3);border:1px solid var(--line-2);bor
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--none);flex:none}
 .d-ok{background:var(--ok)}.d-warn{background:var(--warn)}.d-bad{background:var(--bad)}
 .dot.d-{background:transparent;box-shadow:inset 0 0 0 1.5px var(--text-3)}
+.dot.auto{background:transparent!important;box-shadow:inset 0 0 0 2px var(--ok)}.dot.auto.d-warn{box-shadow:inset 0 0 0 2px var(--warn)}.dot.auto.d-bad{box-shadow:inset 0 0 0 2px var(--bad)}
 .t-ok{color:var(--ok)}.t-warn{color:var(--warn)}.t-bad{color:var(--bad)}
 
 /* app frame */
@@ -1206,7 +1207,10 @@ function calc(r){
   return { cpr: spend && res ? spend/res : null, pct: spend && cap ? spend/cap*100 : null };
 }
 const worst = r => TOPICS.map(t => r[t.id]?.status || '').reduce((a,b)=> RANK[b]>RANK[a]?b:a, '');
-const filled = r => TOPICS.filter(t => r[t.id]?.status).length;
+// a status the Meta pull set (applyAuto keeps it in _auto.status_<topic>) is not a check: only a status the team picked counts
+const isManual = (r, t) => !!r[t]?.status && r[t].status !== r._auto?.['status_' + t];
+const filled = r => TOPICS.filter(t => isManual(r, t.id)).length;
+console.assert(!isManual({budget: {status: 'ok'}, _auto: {status_budget: 'ok'}}, 'budget') && isManual({budget: {status: 'ok'}}, 'budget'), 'isManual');
 const shiftDay = (d, n) => { const x = new Date(d); x.setDate(x.getDate()+n); return iso(x); };
 const visible = () => db.clinics.filter(c => c.name.toLowerCase().includes(q.toLowerCase()));
 // the one line an operator needs per clinic: the worst topic's reason
@@ -1292,7 +1296,7 @@ function renderMetrics(){
   const rows = db.clinics.map(c => ({c, r: sumRec(c.name)}));
   const bad = rows.filter(({r}) => worst(r) === 'bad');
   const s = rows.reduce((a,{c,r}) => ({spend:a.spend+(+r.budget?.spend||0), cap:a.cap+(+capOf(r,c.name)||0), res:a.res+(+r.ads?.results||0), done:a.done+filled(r)}), {spend:0,cap:0,res:0,done:0});
-  const total = rows.length*4, meta = window.ADS_DATA?.[day];
+  const total = rows.length * TOPICS.length, meta = window.ADS_DATA?.[day];
   return `<div class="metrics">
     <div class="metric hero"><div class="lb">ต้องจัดการวันนี้</div>
       <div class="v ${bad.length?'':'zero'}">${bad.length} <span style="font-size:14px;font-weight:500;color:var(--text-2)">คลินิก</span></div>
@@ -1445,7 +1449,8 @@ function renderToday(){
         const m = sumMeta(c.name), err = m.error;  // raw Meta numbers (reach / frequency / 3-s plays)
         return `<tr tabindex="0" data-c="${esc(c.name)}" aria-selected="${c.name===cur}">
           <td class="name">${adsLink(c, esc(c.name))}<small>${r.ads?.monitored ? '<span class="mon">✓ มอนิเตอร์แล้ว</span> · ' : ''}${(run => [run && `<b class="run-now" title="งบรายวันของแคมเปญและชุดโฆษณาที่เปิดอยู่ใน Meta ตอนนี้ (ไม่รวมงบตลอดอายุแคมเปญ)">${esc(run)}</b>`, r.ads?.state ? esc(r.ads.state) : r._history ? '' : err ? 'ดึงจาก Meta ไม่ได้' : run ? '' : 'กรอกเอง'].filter(Boolean).join(' · '))(nowRunning(c.name))}</small></td>
-          <td><span class="dots">${TOPICS.map(t => `<span class="dot d-${r[t.id]?.status||''}" title="${t.name}: ${ST[r[t.id]?.status]||'ยังไม่เช็ค'}"></span>`).join('')}</span></td>
+          <td><span class="dots">${TOPICS.map(t => { const st = r[t.id]?.status || '', man = isManual(r, t.id);
+            return `<span class="dot d-${st}${st && !man ? ' auto' : ''}" title="${t.name}: ${!st ? 'ยังไม่เช็ค' : man ? 'เช็กแล้ว · ' + ST[st] : 'ยังไม่เช็ก · ระบบประเมินจาก Meta: ' + ST[st]}"></span>`; }).join('')}</span></td>
           <td class="num"><div class="cap"><span>${baht(r.budget?.spend)} <span class="muted">/ ${baht(cap)}</span></span>
             ${pct != null ? `<span class="bar" title="${pct.toFixed(0)}% ของเพดาน"><b class="${pct>120?'over':pct>100?'warn':''}" style="width:${Math.min(pct,125)/1.25}%"></b><i style="left:80%"></i></span>` : ''}</div></td>
           <td class="num">${expCell(c, r)}</td>
@@ -2635,7 +2640,7 @@ document.addEventListener('keydown', e => {
 function renderLog(){
   const d = logDay || TODAY, days = [];
   for (let x = TODAY; x >= LOG_START; x = shiftDay(x, -1)) days.push(x);
-  const done = x => db.clinics.filter(c => rec(x, c.name).ads?.monitored || LOG_TOPICS.some(([t]) => rec(x, c.name)[t]?.status)).length;
+  const done = x => db.clinics.filter(c => rec(x, c.name).ads?.monitored || LOG_TOPICS.some(([t]) => isManual(rec(x, c.name), t))).length;
   return `<div class="log">
     <div class="card"><div class="card-h"><b>วันที่บันทึก</b></div><nav class="log-days" aria-label="วันที่บันทึก">
       ${days.map(x => `<button data-logday="${x}" aria-current="${x === d}">${thLong(x, true)}${x === TODAY ? '<span class="tag">วันนี้</span>' : ''}<small>${done(x)}/${db.clinics.length}</small></button>`).join('')}
@@ -3958,7 +3963,7 @@ $('#panel').addEventListener('input', e => {
     if (+e.target.value > max) { e.target.value = max; d[f] = String(max); }
     d.level = leadLevel(d);
     e.target.nextElementSibling.textContent = e.target.value + '%'; e.target.setAttribute('aria-valuetext', e.target.value + '%'); $('#leadLvl').innerHTML = leadLvlHTML(d); }
-  if (f === 'status') delete rec(day, cur)._auto?.['cleared_' + t];  // picked again by hand: auto may follow again later
+  if (f === 'status') { const a = rec(day, cur)._auto; if (a) { delete a['cleared_' + t]; delete a['status_' + t]; } }  // picked by hand: a check, and the Meta pull leaves it alone
   save(day, cur);
   if (view === 'today') $('#main').innerHTML = renderToday();
   if (f === 'status') renderPanel();
@@ -4114,7 +4119,7 @@ $('#main').addEventListener('click', e => {
   const ls = e.target.closest('[data-logst]'); if (ls) {
     const [c, t, v] = ls.dataset.logst.split('|'), d = logDay || TODAY, o = (((db.days[d] ??= {})[c] ??= {})[t] ??= {});
     const was = (db.days[d][c]._auto ??= {});
-    if (o.status === v) { o.status = ''; was['cleared_' + t] = 1; } else { o.status = v; delete was['cleared_' + t]; }  // same rule as the panel
+    if (o.status === v) { o.status = ''; was['cleared_' + t] = 1; } else { o.status = v; delete was['cleared_' + t]; delete was['status_' + t]; }  // same rule as the panel
     save(d, c); $('#main').innerHTML = mainHTML(); return;
   }
   const g = e.target.closest('[data-go]'); if (g) { day = g.dataset.go; cur = g.dataset.c; view = 'today'; render(); return; }
