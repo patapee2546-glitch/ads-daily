@@ -40,7 +40,6 @@ kbd{font:11px var(--mono);color:var(--text-3);border:1px solid var(--line-2);bor
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--none);flex:none}
 .d-ok{background:var(--ok)}.d-warn{background:var(--warn)}.d-bad{background:var(--bad)}
 .dot.d-{background:transparent;box-shadow:inset 0 0 0 1.5px var(--text-3)}
-.dot.auto{background:transparent!important;box-shadow:inset 0 0 0 2px var(--ok)}.dot.auto.d-warn{box-shadow:inset 0 0 0 2px var(--warn)}.dot.auto.d-bad{box-shadow:inset 0 0 0 2px var(--bad)}
 .t-ok{color:var(--ok)}.t-warn{color:var(--warn)}.t-bad{color:var(--bad)}
 
 /* app frame */
@@ -1450,7 +1449,7 @@ function renderToday(){
         return `<tr tabindex="0" data-c="${esc(c.name)}" aria-selected="${c.name===cur}">
           <td class="name">${adsLink(c, esc(c.name))}<small>${r.ads?.monitored ? '<span class="mon">✓ มอนิเตอร์แล้ว</span> · ' : ''}${(run => [run && `<b class="run-now" title="งบรายวันของแคมเปญและชุดโฆษณาที่เปิดอยู่ใน Meta ตอนนี้ (ไม่รวมงบตลอดอายุแคมเปญ)">${esc(run)}</b>`, r.ads?.state ? esc(r.ads.state) : r._history ? '' : err ? 'ดึงจาก Meta ไม่ได้' : run ? '' : 'กรอกเอง'].filter(Boolean).join(' · '))(nowRunning(c.name))}</small></td>
           <td><span class="dots">${TOPICS.map(t => { const st = r[t.id]?.status || '', man = isManual(r, t.id);
-            return `<span class="dot d-${st}${st && !man ? ' auto' : ''}" title="${t.name}: ${!st ? 'ยังไม่เช็ค' : man ? 'เช็กแล้ว · ' + ST[st] : 'ยังไม่เช็ก · ระบบประเมินจาก Meta: ' + ST[st]}"></span>`; }).join('')}</span></td>
+            return `<span class="dot d-${man ? st : ''}" title="${t.name}: ${man ? 'เช็กแล้ว · ' + ST[st] : 'ยังไม่เช็ก' + (st ? ' · ระบบประเมิน: ' + ST[st] : '')}"></span>`; }).join('')}</span></td>
           <td class="num"><div class="cap"><span>${baht(r.budget?.spend)} <span class="muted">/ ${baht(cap)}</span></span>
             ${pct != null ? `<span class="bar" title="${pct.toFixed(0)}% ของเพดาน"><b class="${pct>120?'over':pct>100?'warn':''}" style="width:${Math.min(pct,125)/1.25}%"></b><i style="left:80%"></i></span>` : ''}</div></td>
           <td class="num">${expCell(c, r)}</td>
