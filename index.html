@@ -3865,7 +3865,7 @@ function renderPanel(){
       <button class="ghost icon" data-step="-1" aria-label="คลินิกก่อนหน้า" title="ก่อนหน้า (K)">↑</button>
       <button class="ghost icon" data-step="1" aria-label="คลินิกถัดไป" title="ถัดไป (J)">↓</button>
       <button class="ghost icon" id="close" aria-label="ปิดแผง" title="ปิด (Esc)">×</button></div>
-      <div class="meta"><span class="mono">${thDate(day)}</span>${c.page ? `<a href="${esc(c.page)}" target="_blank" rel="noopener">เปิดเพจ</a>` : ''}
+      <div class="meta"><span class="mono">${thDate(day)}</span>${c.page.split(/\s+/).filter(Boolean).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">เปิดเพจ${i ? ' ' + (i + 1) : ''}</a>`).join(' ')}
         <button class="link" data-open-brief title="บันทึกการประชุมและแปะรูปบรีฟจากลูกค้าเป็นหลักฐาน">ประชุม / บรีฟ${(n => n ? ` (${n})` : '')(Object.keys(db.days).filter(d => rec(d, c.name).brief?.note).length)}</button>
         <label class="svc-end" title="วันสิ้นสุดบริการของลูกค้ารายนี้ ระบบเตือนที่กระดิ่งล่วงหน้า ${c.alertSvc ?? SVC_AHEAD} วัน">หมดบริการ <input type="date" id="svcEnd" value="${esc(c.end)}">${svcLeft(c) != null ? `<b class="${svcLeft(c) <= 7 ? 't-bad' : svcLeft(c) <= SVC_AHEAD ? 't-warn' : 'muted'}">${svcLeft(c) < 0 ? `เลยมา ${-svcLeft(c)} วัน` : svcLeft(c) === 0 ? 'วันนี้' : `อีก ${svcLeft(c)} วัน`}</b>` : ''}</label>
         <span>${err ? 'ดึงจาก Meta ไม่ได้: ' + esc(err) : r._history ? 'ย้อนหลังจาก Meta: มีแค่ยอดเงินและผลลัพธ์ ไม่มีสถานะแอดของวันนั้น' : fed ? `ดึงจาก Meta <span class="mono">${esc(meta.fetched)}</span>` : 'กรอกเอง'}</span>
