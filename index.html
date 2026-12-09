@@ -4216,7 +4216,7 @@ async function runPull(){
   finally { b.classList.remove('busy'); showPulled(); }
 }
 function showPulled(){
-  const f = window.ADS_DATA?.[TODAY]?.fetched; $('#pullTxt').textContent = f ? `ดึงจาก Meta · ${f}` : 'ดึงจาก Meta';
+  const f = window.ADS_DATA?.[TODAY]?.fetched; $('#pullTxt').textContent = f ? `ดึงจาก Meta ${f}` : 'ดึงจาก Meta';
   // green pulse = Bangkok-time "HH:MM" of the last pull is under 40 minutes old
   const n = new Date(Date.now() + 7 * 3600e3), [h, m] = (f || '').split(':').map(Number);
   $('#pullLive').hidden = !(f && (n.getUTCHours() * 60 + n.getUTCMinutes() - (h * 60 + m) + 1440) % 1440 < 40);
