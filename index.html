@@ -850,6 +850,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .bs-time{align-self:center;font-size:12px;color:var(--bs-mute);margin:10px 0 4px}
 .bs-day{align-self:stretch;display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--bs-mute);margin:12px 0}.bs-day::before,.bs-day::after{content:"";flex:1;height:1px;background:var(--bs-line)}
 @media (max-width:760px){.bs-wrap{grid-template-columns:1fr;height:auto}.bs-wrap.open .bs-list{display:none}.bs-wrap:not(.open) .bs-thread{display:none}.bs-back{display:inline-block}.bs-msgs{max-height:68vh;padding:14px}.bs-msg{max-width:85%}}
+.chat-ad{display:flex;gap:6px;flex:1 1 260px;min-width:0}.chat-ad input{flex:1;min-width:0}
 </style>
 </head>
 <body>
@@ -3785,7 +3786,9 @@ function renderChats(){
     <div class="ang-ctl"><select id="chatClinic" aria-label="คลินิก">${cs.map(x => `<option value="${x.id}" ${String(x.id) === chatClinic ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
       ${chatRange ? `<span class="bs-range" role="group" aria-label="ช่วงวันที่">${[['7', '7 วัน'], ['30', '30 วัน'], ['all', 'ทั้งหมด']].map(([k, l]) => `<button class="ghost" data-chatrange="${k}" aria-pressed="${chatRange.pick === k}"${k === 'all' && !chatRange.start ? ' disabled title="ไม่รู้วันที่สื่อนี้เริ่มรัน"' : k === 'all' ? ` title="ตั้งแต่สื่อเริ่มรัน ${thDate(chatRange.start)}"` : ''}>${l}</button>`).join('')}
         <input type="date" id="chatFrom" aria-label="ตั้งแต่วันที่" value="${chatRange.since}" max="${until}"> – <input type="date" id="chatTo" aria-label="ถึงวันที่" value="${until}" max="${TODAY}"></span>` : ''}
-      <button class="ghost" id="chatReload">ดึงใหม่</button></div>`;
+      <button class="ghost" id="chatReload">ดึงใหม่</button>
+      <form id="chatAdForm" class="chat-ad" role="search"><input id="chatAdIn" inputmode="numeric" autocomplete="off" aria-label="ค้นแชทจาก ID โฆษณา"
+        placeholder="ID โฆษณา หรือลิงก์ Ads Manager" value="${chatFilter?.kind === 'ads' ? esc(chatFilter.ids.join(', ')) : ''}"><button class="ghost">ค้นแชท</button></form></div>`;
   if (!c) return head + '<div class="card pad muted">ไม่มีคลินิกที่รู้เพจ</div>';
   const d = CHATS[key];
   if (d === 'loading') return head + `<div class="bs"><p class="bs-empty">กำลังดึงแชทจากเพจ…${chatRange && chatRange.since < shiftDay(until, -6) ? ' ช่วงยาวอาจใช้เวลา 1–2 นาที' : ''}</p></div>`;
@@ -3823,6 +3826,13 @@ function renderChats(){
     <div class="bs-thread"><div class="bs-top"><button class="bs-back" data-chatback aria-label="กลับไปรายการแชท">‹</button>${bsAvatar(sel, 44)}<div><b>${esc(sel.customer)}</b>
       <span>${sel.platform === 'instagram' ? 'Instagram' : 'Messenger'} · ${esc(sel.page)}</span></div></div>${banner}<div class="bs-msgs">${bubbles}</div></div></div></div>`;
 }
+// ID โฆษณา box: one or more ad ids (or an Ads Manager link) -> the chats Meta tagged with those ads, last 7 days (same as a สื่อที่รันอยู่ card)
+document.addEventListener('submit', e => { if (e.target.id !== 'chatAdForm') return; e.preventDefault();
+  const v = $('#chatAdIn').value, sel = v.match(/selected_ad_ids=([\d%2C,]+)/);
+  const ids = [...new Set((sel ? decodeURIComponent(sel[1]) : v).match(/\d{10,}/g) || [])];
+  if (!ids.length) { chatFilter = chatRange = null; chatSel = ''; chatOpen = false; fxKey = ''; render(); return; }
+  chatRange = {since: shiftDay(TODAY, -6), until: TODAY, start: '', pick: '7'}; chatFilter = {kind: 'ads', ids, id: ids[0], name: 'ID ' + ids.join(', ')};
+  chatSel = ''; chatOpen = false; fxKey = ''; render(); });
 document.addEventListener('change', e => {
   if ((e.target.id === 'chatFrom' || e.target.id === 'chatTo') && chatRange && e.target.value) {
     const from = e.target.id === 'chatFrom' ? e.target.value : chatRange.since, to = e.target.id === 'chatTo' ? e.target.value : chatRange.until;
