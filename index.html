@@ -1041,11 +1041,34 @@ async function flush(){
     return cl && e ? {day: d, clinic_id: cl.id, data: forServer(e)} : null; }).filter(Boolean);
   dirty.clear(); if (!rows.length) return;
   const {error} = await sb.from('checks').upsert(rows, {onConflict: 'day,clinic_id'});
-  saveOk = !error;
+  saveOk = !error; if (!error) rows.forEach(r => act('check_edit', r.day, r.clinic_id));
   const s = $('#saved'); if (s) { s.textContent = error ? 'บันทึกไม่ได้ ลองใหม่' : '✓ บันทึกแล้ว'; s.classList.add('on'); clearTimeout(savedT); savedT = setTimeout(() => s.classList.remove('on'), 1400); }
   if (error) { console.error(error); rows.forEach(r => dirty.add(r.day + '|' + db.clinics.find(x => x.id === r.clinic_id).name)); }
 }
 window.addEventListener('beforeunload', e => { if (dirty.size) { flush(); e.preventDefault(); } });
+// ---- activity log, write-only from the page (RLS: insert own rows). Labels only: never typed text, chat text or customer data.
+// Queued in memory, sent every 15 s and when the tab hides/closes (fetch keepalive carries the auth header; sendBeacon can't).
+// ponytail: a failed send drops that batch (usage stats, not business data)
+const ACT = [], actScroll = {}; let actTok = '', actLast = Date.now();
+function act(kind, target, clinic_id = null){
+  if (!me) return; actLast = Date.now();
+  ACT.push({user_id: me, ts: new Date().toISOString(), kind, target: target ? String(target).replace(/\s+/g, ' ').trim().slice(0, 60) || null : null, clinic_id});
+}
+function actSend(){
+  if (!ACT.length || !actTok) return;
+  fetch(SB_URL + '/rest/v1/activity', {method: 'POST', keepalive: true, body: JSON.stringify(ACT.splice(0)),
+    headers: {apikey: SB_ANON, Authorization: 'Bearer ' + actTok, 'Content-Type': 'application/json', Prefer: 'return=minimal'}}).catch(() => {});
+}
+setInterval(async () => { actTok = (await sb.auth.getSession()).data.session?.access_token || actTok; actSend(); }, 15e3);
+addEventListener('pagehide', actSend);
+document.addEventListener('visibilitychange', () => { if (document.hidden) actSend(); else if (Date.now() - actLast > 30 * 60e3) act('visit', view); });
+document.addEventListener('click', e => {
+  const el = e.target.closest?.('button, a, summary, [role=tab]'); if (!el) return;
+  // chat screens show customers' names and messages: log only that a chat control was used
+  const label = view === 'chats' && el.closest('#main') ? 'แชทรายวัน' : el.getAttribute('aria-label') || el.dataset.view || el.title || el.textContent;
+  act('click', `${view}: ${label}`);
+}, true);
+addEventListener('scroll', () => { const now = Date.now(); if (now - (actScroll[view] || 0) >= 60e3) { actScroll[view] = now; act('scroll', view); } }, {capture: true, passive: true});
 // PostgREST returns at most 1000 rows per call
 async function fetchAll(table, cols){
   const out = [];
@@ -4152,7 +4175,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Enter' && e.target.matches('tr[data-c]')) open(e.target.dataset.c);
   else return;
 });
-document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => { view = b.dataset.view; render(); });
+document.querySelectorAll('[role=tab]').forEach(b => b.onclick = () => { view = b.dataset.view; act('tab', view); render(); });
 $('#q').oninput = e => { q = e.target.value; if (view !== 'dash' && view !== 'text') $('#main').innerHTML = mainHTML(); };
 // daily log edits
 $('#main').addEventListener('input', e => {
@@ -4375,7 +4398,7 @@ if (startErr) history.replaceState(null, '', location.pathname);
 async function boot(){
   const {data: {session}} = await sb.auth.getSession();
   if (!session || recovering) return showGate('', recovering ? '' : startErr);
-  me = session.user.id; $('#acctName').textContent = acctLabel(session.user.email); showAvatar(session.user);
+  me = session.user.id; actTok = session.access_token; act('visit', view); $('#acctName').textContent = acctLabel(session.user.email); showAvatar(session.user);
   try { await Promise.all([loadAll(), loadOwners()]); }
   catch (e) { return showGate('', e.message === 'notmember' ? 'บัญชีนี้ยังไม่ได้รับสิทธิ์ดูข้อมูล ติดต่อแอดมิน' : 'โหลดข้อมูลไม่ได้: ' + e.message); }
   gate.hidden = true; render(); showPulled();
