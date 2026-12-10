@@ -109,10 +109,14 @@ function helperConnect() {
   if (LOOP) return;
   const ws = new WebSocket(HELPER);
   ws.onopen = () => { helper = ws; helperNote(); };
-  ws.onclose = () => { helper = null; helperNote(); setTimeout(helperConnect, 5000); };
+  ws.onclose = async () => { helper = null; await lnaCheck(); helperNote(); setTimeout(helperConnect, 5000); };
 }
+// Chrome asks before a public site may talk to a program on this machine; a "block" there looks exactly like "helper not running"
+let lna = '';
+async function lnaCheck() { for (const name of ['loopback-network', 'local-network-access']) try { lna = (await navigator.permissions.query({name})).state; return; } catch {} }
 function helperNote() {
-  $('#hhelp').innerHTML = helper ? '<span class="ok">● ตัวช่วยคุมเครื่องต่อแล้ว</span> อีกฝั่งกดเมาส์/พิมพ์ได้' : '<span class="bad">● ยังไม่ได้เปิดตัวช่วยคุมเครื่อง</span> อีกฝั่งดูได้อย่างเดียว (เปิด remote-helper.py)';
+  if (!helper && lna === 'denied') { $('#hhelp').innerHTML = '<span class="bad">● Chrome บล็อกไม่ให้หน้านี้ต่อกับตัวช่วย</span> กดไอคอนซ้ายสุดของช่องที่อยู่เว็บ → เปิด "เครือข่ายท้องถิ่น/แอปในอุปกรณ์นี้" เป็นอนุญาต แล้วรีเฟรช'; return; }
+  $('#hhelp').innerHTML = helper ? '<span class="ok">● ตัวช่วยคุมเครื่องต่อแล้ว</span> อีกฝั่งกดเมาส์/พิมพ์ได้' : '<span class="bad">● ยังไม่ได้เปิดตัวช่วยคุมเครื่อง</span> อีกฝั่งดูได้อย่างเดียว (เปิด start-helper.command ค้างไว้ ถ้า Chrome ถามขอเชื่อมต่ออุปกรณ์ในเครื่อง ให้กดอนุญาต)';
   for (const p of peers.values()) if (p.dc.readyState === 'open') p.dc.send(JSON.stringify({helper: !!helper}));
 }
 function hostStat() { $('#hstat').textContent = stream ? `กำลังแชร์ · มีคนเข้าอยู่ ${[...peers.values()].filter(p => p.connectionState === 'connected').length} คน` : ''; }
