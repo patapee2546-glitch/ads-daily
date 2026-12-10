@@ -77,7 +77,10 @@ const SB_URL = 'https://djkbipyedlypzzxwgxsa.supabase.co';
 const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqa2JpcHllZGx5cHp6eHdneHNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MDI2MTcsImV4cCI6MjExMDk3ODYxN30.8hBLalpyonvLHc4oOOGQOLVRhRB-DgqjGnaJW6hxM8Y';  // public anon key (same as index.html)
 // ponytail: STUN only = direct connection; fails behind strict/mobile NAT. Add a TURN server here once hosting is decided.
 const ICE = [{urls: 'stun:stun.l.google.com:19302'}];
-const HELPER = 'ws://127.0.0.1:47821';   // remote-helper.py on the controlled machine
+// remote-helper.py on the controlled machine. It also serves this page itself (http://127.0.0.1:47821/): opened from there the
+// page and the helper are the same local origin, so Chrome's "public site -> program on this machine" block never applies.
+const HELPER_HTTP = 'http://127.0.0.1:47821', VIA_HELPER = location.port === '47821' || location.search.includes('viahelper');
+const HELPER = VIA_HELPER ? 'ws://' + location.host : 'ws://127.0.0.1:47821';
 const $ = s => document.querySelector(s), P = new URLSearchParams(location.search);
 const LOOP = ['localhost', '127.0.0.1'].includes(location.hostname) && P.has('loop');   // local self-test: no Supabase, fake screen, no helper
 const room = P.get('room') || '', isHost = P.has('host'), AUTO = P.has('auto') && room.length === 32, me = crypto.randomUUID();
@@ -109,14 +112,10 @@ function helperConnect() {
   if (LOOP) return;
   const ws = new WebSocket(HELPER);
   ws.onopen = () => { helper = ws; helperNote(); };
-  ws.onclose = async () => { helper = null; await lnaCheck(); helperNote(); setTimeout(helperConnect, 5000); };
+  ws.onclose = () => { helper = null; helperNote(); setTimeout(helperConnect, 5000); };
 }
-// Chrome asks before a public site may talk to a program on this machine; a "block" there looks exactly like "helper not running"
-let lna = '';
-async function lnaCheck() { for (const name of ['loopback-network', 'local-network-access']) try { lna = (await navigator.permissions.query({name})).state; return; } catch {} }
 function helperNote() {
-  if (!helper && lna === 'denied') { $('#hhelp').innerHTML = '<span class="bad">● Chrome บล็อกไม่ให้หน้านี้ต่อกับตัวช่วย</span> กดไอคอนซ้ายสุดของช่องที่อยู่เว็บ → เปิด "เครือข่ายท้องถิ่น/แอปในอุปกรณ์นี้" เป็นอนุญาต แล้วรีเฟรช'; return; }
-  $('#hhelp').innerHTML = helper ? '<span class="ok">● ตัวช่วยคุมเครื่องต่อแล้ว</span> อีกฝั่งกดเมาส์/พิมพ์ได้' : '<span class="bad">● ยังไม่ได้เปิดตัวช่วยคุมเครื่อง</span> อีกฝั่งดูได้อย่างเดียว (เปิด start-helper.command ค้างไว้ ถ้า Chrome ถามขอเชื่อมต่ออุปกรณ์ในเครื่อง ให้กดอนุญาต)';
+  $('#hhelp').innerHTML = helper ? '<span class="ok">● ตัวช่วยคุมเครื่องต่อแล้ว</span> อีกฝั่งกดเมาส์/พิมพ์ได้' : '<span class="bad">● ยังไม่ได้เปิดตัวช่วยคุมเครื่อง</span> อีกฝั่งดูได้อย่างเดียว' + (VIA_HELPER ? ' (ตัวช่วยถูกปิด เปิด start-helper.command ใหม่)' : ` · อยากให้คุมได้: เปิด start-helper.command ค้างไว้ แล้ว <a style="color:#b7adff" href="${HELPER_HTTP}/${location.search}">เปิดหน้านี้ผ่านตัวช่วย</a>`);
   for (const p of peers.values()) if (p.dc.readyState === 'open') p.dc.send(JSON.stringify({helper: !!helper}));
 }
 function hostStat() { $('#hstat').textContent = stream ? `กำลังแชร์ · มีคนเข้าอยู่ ${[...peers.values()].filter(p => p.connectionState === 'connected').length} คน` : ''; }
