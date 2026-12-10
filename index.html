@@ -3817,7 +3817,7 @@ const bsAvatar = (ch, size) => `<span class="bs-av" style="width:${size}px;heigh
 const bsAdChip = a => `<span class="bs-chip ad${a.adsetId ? ' go' : ''}"${a.adsetId ? ` data-chatfilter="set|${esc(a.adsetId)}|${esc(a.adset)}"` : ''} title="${esc([a.campaign && 'แคมเปญ: ' + a.campaign, a.adset && 'ชุดโฆษณา: ' + a.adset, a.name && 'แอด: ' + a.name, a.adsetId && 'กดเพื่อดูแชทอื่นจากชุดโฆษณานี้'].filter(Boolean).join('\n'))}"><svg viewBox="0 0 24 12" aria-hidden="true"><path d="M6 1C3 1 1 3.5 1 6s2 5 5 5c2.3 0 3.6-1.6 6-5 2.4-3.4 3.7-5 6-5 3 0 5 2.5 5 5s-2 5-5 5c-2.3 0-3.6-1.6-6-5C9.6 2.6 8.3 1 6 1Z" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>${esc(a.adset)}</span>`;
 // a repeat clicker carries one "ad_id.<id>" label per ad ever clicked: the ad the panel is about goes first, ad sets are
 // shown once, unresolved ads are never shown as raw ids, and past 4 chips the rest sit behind "+N"
-const chatFocus = a => !!chatFilter && !!a && (chatFilter.kind === 'ads' ? chatFilter.ids.includes(a.id) : (chatFilter.kind === 'set' ? a.adsetId : a.campaignId) === chatFilter.id);
+const chatFocus = a => !!chatFilter && !!a && (chatFilter.kind === 'ads' ? [a.id, a.campaignId, a.adsetId].some(x => chatFilter.ids.includes(x)) : (chatFilter.kind === 'set' ? a.adsetId : a.campaignId) === chatFilter.id);
 function bsChips(ch){
   const seen = new Set(), ads = (ch.ads || []).filter(a => a.adset).sort((a, b) => chatFocus(b) - chatFocus(a)).filter(a => !seen.has(a.adsetId || a.adset) && seen.add(a.adsetId || a.adset));
   const items = [...ads.map(a => [bsAdChip(a), a.adset]), ...(ch.labels || []).filter(l => !/^ad_id\./.test(l)).map(l => [`<span class="bs-chip">${esc(l)}</span>`, l])];
@@ -3839,18 +3839,19 @@ function renderChats(){
       ${chatRange ? `<span class="bs-range" role="group" aria-label="ช่วงวันที่">${[['7', '7 วัน'], ['30', '30 วัน'], ['all', 'ทั้งหมด']].map(([k, l]) => `<button class="ghost" data-chatrange="${k}" aria-pressed="${chatRange.pick === k}"${k === 'all' && !chatRange.start ? ' disabled title="ไม่รู้วันที่สื่อนี้เริ่มรัน"' : k === 'all' ? ` title="ตั้งแต่สื่อเริ่มรัน ${thDate(chatRange.start)}"` : ''}>${l}</button>`).join('')}
         <input type="date" id="chatFrom" aria-label="ตั้งแต่วันที่" value="${chatRange.since}" max="${until}"> – <input type="date" id="chatTo" aria-label="ถึงวันที่" value="${until}" max="${TODAY}"></span>` : ''}
       <button class="ghost" id="chatReload">ดึงใหม่</button>
-      <form id="chatAdForm" class="chat-ad" role="search"><input id="chatAdIn" inputmode="numeric" autocomplete="off" aria-label="ค้นแชทจาก ID โฆษณา"
-        placeholder="ID โฆษณา หรือลิงก์ Ads Manager" value="${chatFilter?.kind === 'ads' ? esc(chatFilter.ids.join(', ')) : ''}"><button class="ghost">ค้นแชท</button></form></div>`;
+      <form id="chatAdForm" class="chat-ad" role="search"><input id="chatAdIn" inputmode="numeric" autocomplete="off" aria-label="ค้นแชทจาก ID แอด ชุดโฆษณา หรือแคมเปญ"
+        placeholder="ID แอด / ชุดโฆษณา / แคมเปญ หรือลิงก์ Ads Manager" value="${chatFilter?.kind === 'ads' ? esc(chatFilter.ids.join(', ')) : ''}"><button class="ghost">ค้นแชท</button></form></div>`;
   if (!c) return head + '<div class="card pad muted">ไม่มีคลินิกที่รู้เพจ</div>';
   const d = CHATS[key];
   if (d === 'loading') return head + `<div class="bs"><p class="bs-empty">กำลังดึงแชทจากเพจ…${chatRange && chatRange.since < shiftDay(until, -6) ? ' ช่วงยาวอาจใช้เวลา 1–2 นาที' : ''}</p></div>`;
   if (d?.error) return head + `<div class="card pad t-bad">${esc(d.error)}</div>`;
   const onDay = ch => ({...ch, messages: ch.messages.filter(m => !m.prior)});
-  const fromIt = ch => !chatFilter || (ch.ads || []).some(a => chatFilter.kind === 'ads' ? chatFilter.ids.includes(a.id) : (chatFilter.kind === 'set' ? a.adsetId : a.campaignId) === chatFilter.id);
+  const fromIt = ch => !chatFilter || (ch.ads || []).some(a => chatFilter.kind === 'ads' ? [a.id, a.campaignId, a.adsetId].some(x => chatFilter.ids.includes(x)) : (chatFilter.kind === 'set' ? a.adsetId : a.campaignId) === chatFilter.id);
   const chats = (d?.chats || []).filter(fromIt), st = chats.map(ch => chatStats(onDay(ch))), waiting = st.filter(x => x.waiting).length, rs = st.map(x => x.replyMs).filter(x => x != null);
   const notes = (chatRange && d?.since > chatRange.since ? `<p class="bs-note">ย้อนหลังได้สูงสุด 400 วัน: แสดงตั้งแต่ ${thDate(d.since)}</p>` : '') + (d?.reached ? `<p class="bs-note">ดึงได้ถึง ${thDate(rejDay(d.reached))} เท่านั้น: เพจนี้มีแชทเยอะเกินกว่าที่อ่านได้ในครั้งเดียว แชทที่เก่ากว่านั้นในช่วงนี้ยังไม่ได้ดึงมา ลองเลือกช่วงวันที่สั้นลง</p>` : '')
     + (d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('')
-    + (chatFilter ? `<p class="bs-filter">แชทจาก${{set: 'ชุดโฆษณา', camp: 'แคมเปญ', ads: 'สื่อ'}[chatFilter.kind]} <b>${esc(chatFilter.name)}</b> · ${chats.length} แชท <button class="bs-link" data-chatfilter="">ดูทุกแชท ×</button></p>` : '');
+    + (chatFilter ? `<p class="bs-filter">${chatFilter.kind === 'ads' && d?.matched?.some(m => m.type !== 'ad') ? d.matched.map(m => m.type === 'ad' ? `แอด <b>${esc(m.id)}</b>` : `${m.type === 'campaign' ? 'แคมเปญ' : 'ชุดโฆษณา'} <b>${esc(m.name || m.id)}</b> · ${m.ads} แอด`).join(' + ')
+      : `แชทจาก${{set: 'ชุดโฆษณา', camp: 'แคมเปญ', ads: 'สื่อ'}[chatFilter.kind]} <b>${esc(chatFilter.name)}</b>`} · ${chats.length} แชท <button class="bs-link" data-chatfilter="">ดูทุกแชท ×</button></p>` : '');
   const sum = `<div class="bs-sum"><div><b>${chats.length}</b><span>${chatRange ? 'แชทในช่วงนี้' : 'แชทวันนี้'}</span></div><div><b>${chats.length - waiting}</b><span>ตอบแล้ว</span></div>
     <div><b class="${waiting ? 'bs-red' : ''}">${waiting}</b><span>ยังไม่ตอบ</span></div><div><b>${rs.length ? ago(rs.reduce((a, b) => a + b, 0) / rs.length) : '–'}</b><span>ตอบครั้งแรกเฉลี่ย</span></div>
     ${chats.length ? `<button class="ghost bs-tbl-btn" data-chattbl aria-pressed="${chatTable}">${chatTable ? 'ดูแบบแชท' : 'ดูแบบตาราง'}</button>` : ''}</div>`;
@@ -3886,8 +3887,8 @@ function renderChats(){
 }
 // ID โฆษณา box: one or more ad ids (or an Ads Manager link) -> the chats Meta tagged with those ads, last 7 days (same as a สื่อที่รันอยู่ card)
 document.addEventListener('submit', e => { if (e.target.id !== 'chatAdForm') return; e.preventDefault();
-  const v = $('#chatAdIn').value, sel = v.match(/selected_ad_ids=([\d%2C,]+)/);
-  const ids = [...new Set((sel ? decodeURIComponent(sel[1]) : v).match(/\d{10,}/g) || [])];
+  const v = $('#chatAdIn').value, sel = [...v.matchAll(/selected_(?:ad|adset|campaign)_ids=([\d%2C,]+)/g)].map(m => decodeURIComponent(m[1])).join(',');
+  const ids = [...new Set((sel || v).match(/\d{10,}/g) || [])];
   if (!ids.length) { chatFilter = chatRange = null; chatSel = ''; chatOpen = false; fxKey = ''; render(); return; }
   chatRange = {since: shiftDay(TODAY, -6), until: TODAY, start: '', pick: '7'}; chatFilter = {kind: 'ads', ids, id: ids[0], name: 'ID ' + ids.join(', ')};
   chatSel = ''; chatOpen = false; fxKey = ''; render(); });
