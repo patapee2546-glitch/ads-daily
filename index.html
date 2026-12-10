@@ -851,6 +851,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .bs-day{align-self:stretch;display:flex;align-items:center;gap:12px;font-size:12.5px;color:var(--bs-mute);margin:12px 0}.bs-day::before,.bs-day::after{content:"";flex:1;height:1px;background:var(--bs-line)}
 @media (max-width:760px){.bs-wrap{grid-template-columns:1fr;height:auto}.bs-wrap.open .bs-list{display:none}.bs-wrap:not(.open) .bs-thread{display:none}.bs-back{display:inline-block}.bs-msgs{max-height:68vh;padding:14px}.bs-msg{max-width:85%}}
 .chat-ad{display:flex;gap:6px;flex:1 1 260px;min-width:0}.chat-ad input{flex:1;min-width:0}
+.hk-ad{display:flex;gap:10px;align-items:center;min-width:260px}.hk-ad img,.hk-noimg{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none;background:rgba(255,255,255,.06)}.hk-ad div{display:flex;flex-direction:column;min-width:0}.hk-ad small{opacity:.65}.hk-up{color:#4ade80}
 </style>
 </head>
 <body>
@@ -967,6 +968,7 @@ tbody tr:active{background:var(--accent-tint-2)}
     <button role="tab" data-view="running"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H4z"/><path d="m10 8 4 2-4 2z"/><path d="M8 20h8"/></svg>โพสต์รันแอด</button>
     <button role="tab" data-view="posts"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>โพสต์เพจ</button>
     <button role="tab" data-view="angel"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9Z"/><path d="M19 15v4M17 17h4"/></svg>แอดนางฟ้า</button>
+    <button role="tab" data-view="hook"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/><path d="m7 12 2 2 3-4"/></svg>สื่อติดดี</button>
     <button role="tab" data-view="media"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-9 8"/></svg>สื่อคู่แข่ง</button>
     <button role="tab" data-view="reports"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M8 17v-5M13 17V8M18 17v-9"/></svg>รีพอร์ต</button>
     <button role="tab" data-view="policy"><svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg>ตรวจกฎ Meta</button>
@@ -2794,11 +2796,38 @@ document.addEventListener('click', e => {
   else if (e.target.dataset?.fdel != null) { funnelDraft.splice(+e.target.dataset.fdel, 1); render(); }
 });
 
+// สื่อติดดี: video ads ranked by Hook (3 s plays / impressions), with Hold (ThruPlay / 3 s plays). Same data + pickers as แอดนางฟ้า.
+let hookSort = 'hook';
+const hookRows = ads => ads.filter(a => a.v3s > 0 && a.impressions >= 500).map(a => ({...a, hook: a.v3s / a.impressions, hold: a.thru / a.v3s}))
+  .sort((x, y) => y[hookSort] - x[hookSort]);
+console.assert((r => r.length === 1 && r[0].hook === 0.2 && r[0].hold === 0.25)(hookRows([{v3s: 200, impressions: 1000, thru: 50}, {v3s: 0, impressions: 9000}, {v3s: 9, impressions: 100}])), 'hookRows');
+function renderHook(){
+  const cs = db.clinics.filter(c => !/google/i.test(c.name));
+  if (!cs.some(c => c.id === angelClinic)) angelClinic = cs[0]?.id;
+  const A = ANGEL[angelClinic + '|' + angelDays];
+  if (!A) loadAngel(angelClinic, angelDays);
+  const ctl = `<div class="ang-ctl"><select id="angClinic" aria-label="คลินิก">${cs.map(c => `<option value="${c.id}" ${c.id === angelClinic ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+    <span class="seg" role="group" aria-label="ช่วงเวลา">${[[30,'30 วัน'],[60,'60 วัน'],[90,'90 วัน'],[365,'1 ปี']].map(([d,l]) => `<button data-angd="${d}" aria-selected="${d === angelDays}">${l}</button>`).join('')}</span>
+    <span class="seg" role="group" aria-label="เรียงตาม">${[['hook','เรียงตาม Hook'],['hold','เรียงตาม Hold']].map(([k,l]) => `<button data-hksort="${k}" aria-selected="${k === hookSort}">${l}</button>`).join('')}</span></div>`;
+  const head = `<div class="card-h"><b>สื่อติดดี</b><span>แอดวิดีโอที่แสดง 500 ครั้งขึ้นไป · Hook = ดูถึง 3 วิ ÷ ครั้งที่แสดง · Hold = ThruPlay (ดูถึง 15 วิ หรือจบคลิป) ÷ คนที่ดูถึง 3 วิ · ตัวเขียว = ดีกว่าค่าเฉลี่ยบัญชี</span></div>`;
+  if (!A || A === 'loading') return `<div class="card">${head}${ctl}<div class="ang-sum">กำลังดึงจาก Meta… (1 ปีอาจใช้เวลาครึ่งนาที)</div></div>`;
+  if (A.error) return `<div class="card">${head}${ctl}<div class="ang-sum">ดึงไม่ได้: ${esc(A.error)}</div></div>`;
+  const rows = hookRows(A.ads), t = rows.reduce((o, a) => (o.i += a.impressions, o.v += a.v3s, o.t += a.thru, o), {i: 0, v: 0, t: 0});
+  const avgHook = t.i ? t.v / t.i : 0, avgHold = t.v ? t.t / t.v : 0, pc = v => (v * 100).toFixed(1) + '%';
+  return `<div class="card">${head}${ctl}
+    <div class="ang-sum"><span>${thDate(A.since)} – ${thDate(A.until)}</span><span>${rows.length} แอดวิดีโอ</span><span>Hook เฉลี่ย <b>${pc(avgHook)}</b></span><span>Hold เฉลี่ย <b>${pc(avgHold)}</b></span></div>
+    ${rows.length ? `<div class="scroll"><table class="hk"><thead><tr><th>แอด</th><th class="num">Hook 3 วิ</th><th class="num">Hold 15 วิ</th><th class="num">แสดง</th><th class="num">ดู 3 วิ</th><th class="num">ThruPlay</th><th class="num">ใช้</th><th class="num">ผลลัพธ์</th><th class="num">฿/ผลลัพธ์</th></tr></thead><tbody>
+    ${rows.map(a => `<tr><td><div class="hk-ad">${a.thumb ? `<img src="${esc(a.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="hk-noimg"></span>'}<div><b>${esc(a.name || a.ad_id)}</b><small>${esc(a.campaign || '')}${a.post ? ` · <a href="${esc(a.post)}" target="_blank" rel="noopener">ดูโพสต์</a>` : ''}</small></div></div></td>
+      <td class="num"><b class="${a.hook >= avgHook ? 'hk-up' : ''}">${pc(a.hook)}</b></td><td class="num"><b class="${a.hold >= avgHold ? 'hk-up' : ''}">${pc(a.hold)}</b></td>
+      <td class="num">${int(a.impressions)}</td><td class="num">${int(a.v3s)}</td><td class="num">${int(a.thru)}</td><td class="num">${baht(a.spend)}</td><td class="num">${int(a.results)}</td><td class="num">${a.cpr ? baht(a.cpr) : '–'}</td></tr>`).join('')}</tbody></table></div>`
+    : '<div class="ang-sum">ไม่มีแอดวิดีโอที่แสดงถึง 500 ครั้งในช่วงนี้</div>'}</div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-hksort]'); if (b) { hookSort = b.dataset.hksort; render(); } });
 async function loadAngel(id, d){
   const k = id + '|' + d; if (ANGEL[k]) return; ANGEL[k] = 'loading';
   const {data, error} = await sb.functions.invoke('angel-ads', {body: {clinic_id: id, days: d}});
   ANGEL[k] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
-  if (view === 'angel' && !typingInMain()) render();
+  if ((view === 'angel' || view === 'hook') && !typingInMain()) render();
 }
 function renderAngel(){
   const cs = db.clinics.filter(c => !/google/i.test(c.name));
@@ -3852,7 +3881,7 @@ document.addEventListener('click', e => {
     chatRange = {...chatRange, until: TODAY, pick: k, since: k === 'all' ? chatRange.start : shiftDay(TODAY, 1 - +k)}; chatSel = ''; chatOpen = false; fxKey = ''; render(); return; }
   const lc = e.target.closest('[data-livechats]'); if (lc) { const [cid, start, name, ...ids] = lc.dataset.livechats.split('|');
     chatClinic = cid; chatRange = {since: shiftDay(TODAY, -6), until: TODAY, start: start && start < TODAY ? start : '', pick: '7'}; chatFilter = {kind: 'ads', ids, id: ids[0], name}; chatSel = ''; chatOpen = false; view = 'chats'; fxKey = ''; render(); } });
-const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'chats' ? renderChats() :  view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
+const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'hook' ? renderHook() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'chats' ? renderChats() :  view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
   : `<div class="card"><div class="card-h"><b>ข้อความสรุป ${thDate(day)}</b><span>วางใน LINE หรือ Obsidian ได้</span></div><pre>${esc(summaryText(day))}</pre></div>`;
 const typingInMain = () => /INPUT|TEXTAREA/.test(document.activeElement?.tagName) && document.activeElement.closest('#main');
 
@@ -3967,7 +3996,7 @@ function render(){
   if (polView && polView !== view) pol = POL0();
   polView = ['policy', 'running'].includes(view) ? view : null;
   $('#dayslot').innerHTML = rangeButton('day');
-  document.querySelector('.datebox').style.display = ['dash', 'log', 'angel', 'media', 'reports', 'reject'].includes(view) ? 'none' : '';
+  document.querySelector('.datebox').style.display = ['dash', 'log', 'angel', 'hook', 'media', 'reports', 'reject'].includes(view) ? 'none' : '';
   document.querySelectorAll('[role=tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.view===view));
   try { if (document.querySelector(`[role=tab][data-view="${CSS.escape(view)}"]`)) sessionStorage.setItem(VIEW_KEY, view); } catch {}
   // the media library is an iframe: keep it (and its scroll/filters) across the page's periodic re-renders
