@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>บอร์ดงาน · ADSIDEA</title>
+<link rel="icon" href="icon.svg">
+<!-- separate from index.html on purpose (to be merged later); theme tokens and the login are copied from it -->
+<style>
+:root{
+  --bg:oklch(97.6% 0.002 260);
+  --blob1:oklch(82% 0.06 250 / .55); --blob2:oklch(86% 0.05 195 / .5); --blob3:oklch(88% 0.04 320 / .4);
+  --surface:oklch(100% 0 0 / .62); --surface-2:oklch(100% 0 0 / .85); --tint:oklch(100% 0 0 / .5); --hover:oklch(100% 0 0 / .6);
+  --line:oklch(100% 0 0 / .75); --line-2:oklch(70% 0.01 260 / .3);
+  --text:oklch(21% 0.006 260); --text-2:oklch(44% 0.008 260); --text-3:oklch(55% 0.008 260);
+  --accent:oklch(52% 0.19 285); --accent-tint:oklch(55% 0.17 285 / .08); --accent-tint-2:oklch(55% 0.17 285 / .18);
+  --ok:oklch(55% 0.13 155); --warn:oklch(64% 0.14 70); --bad:oklch(56% 0.17 25); --info:oklch(55% 0.13 240);
+  --shadow:0 1px 0 oklch(100% 0 0 / .8) inset,0 8px 28px oklch(30% 0.02 260 / .08); --pop:oklch(99% 0.002 260); --blur:blur(20px) saturate(150%);
+  --sans:"Inter","Anuphan",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:oklch(14% 0.004 260);
+  --blob1:oklch(38% 0.07 250 / .55); --blob2:oklch(36% 0.05 195 / .45); --blob3:oklch(34% 0.05 320 / .4);
+  --surface:oklch(100% 0 0 / .06); --surface-2:oklch(22% 0.006 260 / .88); --tint:oklch(100% 0 0 / .05); --hover:oklch(100% 0 0 / .08);
+  --line:oklch(100% 0 0 / .12); --line-2:oklch(100% 0 0 / .2);
+  --text:oklch(96% 0.002 260); --text-2:oklch(78% 0.005 260); --text-3:oklch(64% 0.006 260);
+  --accent:oklch(64% 0.17 285); --accent-tint:oklch(70% 0.15 285 / .12); --accent-tint-2:oklch(70% 0.15 285 / .24);
+  --ok:oklch(76% 0.13 155); --warn:oklch(82% 0.12 75); --bad:oklch(72% 0.15 25); --info:oklch(76% 0.11 240);
+  --shadow:0 1px 0 oklch(100% 0 0 / .08) inset,0 10px 30px oklch(0% 0 0 / .35); --pop:oklch(21.5% 0.004 260);
+}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(40vw 40vw at 8% 10%,var(--blob1),transparent 70%),radial-gradient(45vw 45vw at 95% 20%,var(--blob2),transparent 70%),radial-gradient(50vw 50vw at 60% 110%,var(--blob3),transparent 70%),var(--bg);background-attachment:fixed;color:var(--text);font:14px/1.5 var(--sans)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);flex-wrap:wrap}
+header h1{font-size:16px;font-weight:700;margin:0 8px 0 0;white-space:nowrap}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:3px;gap:2px;background:var(--tint)}
+.seg button{border:0;background:none;padding:4px 12px;border-radius:9px;cursor:pointer;color:var(--text-2);height:28px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--accent-tint-2);color:var(--text);font-weight:500}
+.seg b{font-weight:500;color:var(--text-3);margin-left:4px;font-variant-numeric:tabular-nums}
+.ghost{height:32px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--tint);cursor:pointer;color:var(--text-2);display:inline-flex;align-items:center;gap:8px;white-space:nowrap;text-decoration:none}
+.ghost:hover{color:var(--text);border-color:var(--line-2)}
+.spacer{flex:1}
+.search{height:32px;width:200px;border:1px solid var(--line);border-radius:10px;background:var(--tint);padding:0 10px}
+.btn-primary{height:32px;padding:0 16px;border:0;border-radius:10px;background:var(--accent);color:#fff;font-weight:500;cursor:pointer}
+@media (prefers-color-scheme:dark){.btn-primary{color:oklch(20% 0.03 280)}}
+.btn-danger{height:32px;padding:0 12px;border:1px solid currentColor;border-radius:10px;background:none;color:var(--bad);cursor:pointer}
+/* board */
+.board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:12px;padding:16px;overflow-x:auto;min-height:0}
+.col{display:flex;flex-direction:column;min-height:0;border:1px solid var(--line);border-radius:16px;background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow)}
+.col.over{outline:2px dashed var(--accent);outline-offset:-4px}
+.col h2{display:flex;align-items:center;gap:8px;margin:0;padding:12px 14px 8px;font-size:13px;font-weight:600}
+.col h2 small{font-weight:400;color:var(--text-3);font-size:12px}
+.col h2 .n{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--text-3);font-weight:500}
+.cards{display:grid;align-content:start;gap:8px;padding:4px 10px 12px;overflow-y:auto;min-height:60px;flex:1}
+.job{display:grid;gap:6px;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--line-2);border-radius:12px;background:var(--surface-2);cursor:grab}
+.job:hover{border-color:var(--accent)}
+.job.dragging{opacity:.4}
+.job .t{font-weight:500;line-height:1.35}
+.job .c{font-size:12px;color:var(--text-2)}
+.job .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:11px;color:var(--text-3)}
+.pill{font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--line-2);color:var(--text-2);white-space:nowrap}
+.w-ae{color:var(--info);border-color:currentColor}.w-spe{color:var(--accent);border-color:currentColor}
+.w-graphic{color:var(--warn);border-color:currentColor}.w-client{color:var(--bad);border-color:currentColor}
+.age-warn{color:var(--warn)}.age-bad{color:var(--bad);font-weight:600}
+.empty{font-size:12px;color:var(--text-3);text-align:center;padding:12px 0}
+/* dialog */
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--pop);color:var(--text);padding:20px;width:min(480px,calc(100vw - 32px));box-shadow:0 24px 60px rgba(40,20,90,.28)}
+dialog::backdrop{background:oklch(0% 0 0 / .4)}
+dialog h2{margin:0 0 12px;font-size:16px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f label{display:grid;gap:4px;font-size:12px;color:var(--text-3)}
+.f .wide{grid-column:1/-1}
+.f input,.f select,.f textarea{height:36px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);padding:0 10px;color:var(--text)}
+.f textarea{height:80px;padding:8px 10px;resize:vertical}
+.acts{display:flex;gap:8px;margin-top:16px}
+.hint{font-size:12px;color:var(--text-3);margin:8px 0 0}
+/* login (same as index.html) */
+.gate{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:radial-gradient(40vw 40vw at 8% 10%,var(--blob1),transparent 70%),radial-gradient(45vw 45vw at 95% 20%,var(--blob2),transparent 70%),radial-gradient(50vw 50vw at 60% 110%,var(--blob3),transparent 70%),var(--bg)}
+.gate[hidden]{display:none}
+.gate-card{width:min(380px,100%);display:grid;gap:12px;padding:28px;border:1px solid var(--line);border-radius:20px;background:var(--surface);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow)}
+.gate-card h1{margin:0;font-size:22px}.gate-card p{margin:0;font-size:13px;color:var(--text-2)}
+.gate-card label{display:grid;gap:4px;font-size:12px;color:var(--text-3)}
+.gate-card input{height:40px;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);padding:0 12px;font-size:14px}
+.gate-card .btn-primary{height:40px}
+.err{color:var(--bad);font-size:13px;margin:0}.err:empty{display:none}
+.toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);padding:8px 14px;border-radius:10px;background:var(--pop);border:1px solid var(--line-2);box-shadow:var(--shadow);font-size:13px}
+.toast[hidden]{display:none}
+</style>
+</head>
+<body>
+<div class="gate" id="gate" hidden>
+  <form class="gate-card" id="gateForm" autocomplete="on">
+    <h1>บอร์ดงาน</h1>
+    <p>เข้าสู่ระบบด้วยบัญชีเดียวกับอัปเดตแอดรายวัน</p>
+    <label>อีเมลหรือชื่อผู้ใช้<input type="text" id="gEmail" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>รหัสผ่าน<input type="password" id="gPw" name="password" autocomplete="current-password" required></label>
+    <p class="err" id="gErr" role="alert"></p>
+    <button class="btn-primary" type="submit">เข้าสู่ระบบ</button>
+    <button class="ghost" id="gGoogle" type="button" style="justify-content:center">เข้าสู่ระบบด้วย Google</button>
+  </form>
+</div>
+
+<div class="app" id="app" hidden>
+  <header>
+    <h1>บอร์ดงาน</h1>
+    <div class="seg" id="filters" role="group" aria-label="กรองงาน"></div>
+    <span class="spacer"></span>
+    <input class="search" id="q" type="search" placeholder="ค้นงาน / คลินิก" aria-label="ค้นงาน">
+    <button class="btn-primary" id="add">+ งานใหม่</button>
+    <a class="ghost" href="./" title="กลับไปอัปเดตแอดรายวัน">แอดรายวัน</a>
+    <button class="ghost" id="out" title="ออกจากระบบ"></button>
+  </header>
+  <main class="board" id="board" aria-label="คอลัมน์ขั้นตอนงาน"></main>
+</div>
+
+<dialog id="dlg">
+  <form id="jobForm" method="dialog">
+    <h2 id="dlgT">งานใหม่</h2>
+    <div class="f">
+      <label class="wide">ชื่องาน<input id="fTitle" required maxlength="200" placeholder="เช่น ทำแผนแอดเดือน ม.ค."></label>
+      <label class="wide">คลินิก / ลูกค้า<input id="fClient" list="clinicList" maxlength="120"></label>
+      <label>ขั้นตอน<select id="fStage"></select></label>
+      <label>รอใคร<select id="fWait"></select></label>
+      <label>AE<select id="fAe"></select></label>
+      <label>คนทำ<select id="fOwner"></select></label>
+      <label>กำหนดส่ง<input id="fDue" type="date"></label>
+      <label class="wide">โน้ต / ติดอะไร<textarea id="fNote" maxlength="4000"></textarea></label>
+    </div>
+    <p class="hint" id="fInfo"></p>
+    <p class="err" id="fErr" role="alert"></p>
+    <div class="acts">
+      <button class="btn-primary" id="fSave" value="save">บันทึก</button>
+      <button class="ghost" value="cancel" formnovalidate>ยกเลิก</button>
+      <span class="spacer"></span>
+      <button class="btn-danger" id="fDel" type="button" hidden>ลบงาน</button>
+    </div>
+  </form>
+</dialog>
+<datalist id="clinicList"></datalist>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script>
+const SB_URL = 'https://djkbipyedlypzzxwgxsa.supabase.co';
+const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqa2JpcHllZGx5cHp6eHdneHNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MDI2MTcsImV4cCI6MjExMDk3ODYxN30.8hBLalpyonvLHc4oOOGQOLVRhRB-DgqjGnaJW6hxM8Y';  // public anon key (same as index.html)
+// same session storage as index.html, so someone already signed in there lands straight on the board
+const REMEMBER_KEY = 'ads-daily-remember', USER_DOMAIN = 'ads-daily.local';
+const authStore = () => { try { return localStorage.getItem(REMEMBER_KEY) === '0' ? sessionStorage : localStorage; } catch { return localStorage; } };
+const sb = supabase.createClient(SB_URL, SB_ANON, {auth: {storage: {
+  getItem: k => authStore().getItem(k), setItem: (k, v) => authStore().setItem(k, v), removeItem: k => authStore().removeItem(k)}}});
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+// the process, left to right. Edit here to change the columns (stage keys are stored in the DB; keep a key when renaming its label)
+const STAGES = [
+  ['brief', 'รับบรีฟ', 'AE คุยลูกค้า'],
+  ['plan', 'วางแผน', 'แผนแอด / งบ'],
+  ['content', 'ทำสื่อ', 'กราฟิก / คอนเทนต์'],
+  ['approve', 'รอลูกค้าอนุมัติ', ''],
+  ['setup', 'ตั้งแอด', ''],
+  ['running', 'กำลังรัน', 'ดูแล / ปรับ'],
+  ['report', 'รีพอร์ต', ''],
+  ['done', 'เสร็จ', ''],
+];
+const WAIT = {'': 'ไม่ได้รอใคร', ae: 'รอ AE', spe: 'รอทีมแอด', graphic: 'รอกราฟิก', client: 'รอลูกค้า'};
+const STAGE_NAME = Object.fromEntries(STAGES.map(s => [s[0], s[1]]));
+
+let me = null, jobs = [], people = {}, filter = 'all', editing = null;
+const name = id => people[id] || '';
+const days = j => Math.floor((Date.now() - new Date(j.stage_since)) / 864e5);
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3500); };
+
+const FILTERS = [['all', 'ทั้งหมด', () => true], ['mine', 'งานของฉัน', j => j.ae === me || j.owner === me],
+  ...Object.entries(WAIT).filter(([k]) => k).map(([k, v]) => [k, v, j => j.waiting_on === k])];
+function render() {
+  const q = $('#q').value.trim().toLowerCase(), open = jobs.filter(j => j.stage !== 'done');
+  $('#filters').innerHTML = FILTERS.map(([k, label, fn]) => `<button data-f="${k}" aria-pressed="${filter === k}">${label}<b>${open.filter(fn).length}</b></button>`).join('');
+  const fn = FILTERS.find(f => f[0] === filter)[2];
+  const shown = jobs.filter(j => fn(j) && (!q || (j.title + ' ' + j.client).toLowerCase().includes(q)));
+  $('#board').innerHTML = STAGES.map(([key, label, sub]) => {
+    const list = shown.filter(j => j.stage === key).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
+    return `<section class="col" data-stage="${key}" aria-label="${label}"><h2>${label}${sub ? ` <small>${sub}</small>` : ''}<span class="n">${list.length}</span></h2>
+      <div class="cards">${list.map(card).join('') || '<p class="empty">ลากงานมาวางที่นี่</p>'}</div></section>`;
+  }).join('');
+}
+function card(j) {
+  const d = days(j), late = j.due && j.stage !== 'done' && j.due < new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+  const age = j.stage === 'done' ? '' : `<span class="${d >= 7 ? 'age-bad' : d >= 3 ? 'age-warn' : ''}" title="อยู่ขั้นตอนนี้มา ${d} วัน">ค้าง ${d} วัน</span>`;
+  return `<button class="job" draggable="true" data-id="${j.id}" aria-label="${esc(j.title)} ขั้นตอน ${esc(STAGE_NAME[j.stage])}">
+    <span class="t">${esc(j.title)}</span>${j.client ? `<span class="c">${esc(j.client)}</span>` : ''}
+    <span class="meta">${j.waiting_on ? `<span class="pill w-${j.waiting_on}">${WAIT[j.waiting_on]}</span>` : ''}
+      ${j.owner ? `<span>👤 ${esc(name(j.owner))}</span>` : ''}${j.ae ? `<span>AE ${esc(name(j.ae))}</span>` : ''}
+      ${j.due ? `<span class="${late ? 'age-bad' : ''}">ส่ง ${new Date(j.due + 'T00:00').toLocaleDateString('th-TH', {day: 'numeric', month: 'short'})}</span>` : ''}${age}</span></button>`;
+}
+
+async function load() {
+  const {data, error} = await sb.from('board_jobs').select('*').order('id');
+  if (error) return toast('โหลดงานไม่ได้: ' + error.message);
+  jobs = data; render();
+}
+async function save(id, patch) {
+  const {data, error} = id ? await sb.from('board_jobs').update(patch).eq('id', id).select().single()
+    : await sb.from('board_jobs').insert(patch).select().single();
+  if (error) { toast('บันทึกไม่ได้: ' + error.message); await load(); return false; }
+  const i = jobs.findIndex(j => j.id === data.id); if (i < 0) jobs.push(data); else jobs[i] = data; render(); return true;
+}
+
+// drag a card to another column = move it to that step
+let dragId = null;
+$('#board').addEventListener('dragstart', e => { const c = e.target.closest('.job'); if (!c) return; dragId = +c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+$('#board').addEventListener('dragend', () => { dragId = null; document.querySelectorAll('.dragging,.over').forEach(x => x.classList.remove('dragging', 'over')); });
+$('#board').addEventListener('dragover', e => { const col = e.target.closest('.col'); if (!col || dragId == null) return; e.preventDefault();
+  document.querySelectorAll('.over').forEach(x => x !== col && x.classList.remove('over')); col.classList.add('over'); });
+$('#board').addEventListener('drop', e => { const col = e.target.closest('.col'); if (!col || dragId == null) return; e.preventDefault();
+  const j = jobs.find(x => x.id === dragId), stage = col.dataset.stage; if (!j || j.stage === stage) return;
+  // moving to done clears "waiting on"; any other move keeps it so the team updates it on purpose
+  j.stage = stage; j.stage_since = new Date().toISOString(); render();
+  save(j.id, stage === 'done' ? {stage, waiting_on: ''} : {stage}); });
+$('#board').addEventListener('click', e => { const c = e.target.closest('.job'); if (c) openJob(jobs.find(j => j.id === +c.dataset.id)); });
+$('#filters').addEventListener('click', e => { const b = e.target.closest('[data-f]'); if (b) { filter = b.dataset.f; render(); } });
+$('#q').oninput = render;
+
+// add / edit (also the keyboard way to move a card: change ขั้นตอน)
+const opts = (o, sel) => Object.entries(o).map(([k, v]) => `<option value="${esc(k)}"${k === (sel ?? '') ? ' selected' : ''}>${esc(v)}</option>`).join('');
+function openJob(j) {
+  editing = j || null; $('#dlgT').textContent = j ? 'แก้ไขงาน' : 'งานใหม่'; $('#fErr').textContent = '';
+  const who = {'': '—', ...people};
+  $('#fTitle').value = j?.title || ''; $('#fClient').value = j?.client || ''; $('#fDue').value = j?.due || ''; $('#fNote').value = j?.note || '';
+  $('#fStage').innerHTML = opts(Object.fromEntries(STAGES.map(s => [s[0], s[1]])), j?.stage || 'brief');
+  $('#fWait').innerHTML = opts(WAIT, j?.waiting_on); $('#fAe').innerHTML = opts(who, j?.ae ?? (j ? '' : me)); $('#fOwner').innerHTML = opts(who, j?.owner);
+  $('#fInfo').textContent = j ? `อยู่ขั้นตอน "${STAGE_NAME[j.stage]}" มา ${days(j)} วัน · แก้ล่าสุด ${new Date(j.updated_at).toLocaleString('th-TH', {dateStyle: 'medium', timeStyle: 'short'})}${j.updated_by ? ' โดย ' + name(j.updated_by) : ''}` : '';
+  $('#fDel').hidden = !j; $('#dlg').showModal(); $('#fTitle').focus();
+}
+$('#add').onclick = () => openJob();
+$('#jobForm').onsubmit = async e => {
+  if (e.submitter?.value !== 'save') return;
+  e.preventDefault();
+  const patch = {title: $('#fTitle').value.trim(), client: $('#fClient').value.trim(), stage: $('#fStage').value, waiting_on: $('#fWait').value,
+    ae: $('#fAe').value || null, owner: $('#fOwner').value || null, due: $('#fDue').value || null, note: $('#fNote').value.trim()};
+  if (!patch.title) return $('#fErr').textContent = 'ใส่ชื่องานก่อน';
+  if (await save(editing?.id, patch)) $('#dlg').close();
+};
+$('#fDel').onclick = async () => {
+  if (!editing || !confirm(`ลบงาน "${editing.title}"? ลบแล้วกู้คืนไม่ได้`)) return;
+  const {error} = await sb.from('board_jobs').delete().eq('id', editing.id);
+  if (error) return $('#fErr').textContent = 'ลบไม่ได้: ' + error.message;
+  jobs = jobs.filter(j => j.id !== editing.id); $('#dlg').close(); render();
+};
+
+// login
+$('#gateForm').onsubmit = async e => {
+  e.preventDefault(); $('#gErr').textContent = '';
+  const v = $('#gEmail').value.trim().toLowerCase(), email = v.includes('@') ? v : `${v}@${USER_DOMAIN}`;
+  const {error} = await sb.auth.signInWithPassword({email, password: $('#gPw').value});
+  if (error) return $('#gErr').textContent = 'ชื่อผู้ใช้/อีเมล หรือรหัสผ่านไม่ถูกต้อง';
+  boot();
+};
+$('#gGoogle').onclick = () => sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname}});
+$('#out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
+
+async function boot() {
+  const {data: {session}} = await sb.auth.getSession();
+  if (!session) { $('#gate').hidden = false; return; }
+  me = session.user.id;
+  const [m, c] = await Promise.all([sb.from('members').select('user_id,display_name'), sb.from('clinics').select('name').eq('active', true)]);
+  if (!m.data?.length) { $('#gate').hidden = false; $('#gErr').textContent = 'บัญชีนี้ยังไม่ได้รับสิทธิ์ ติดต่อแอดมิน'; return; }
+  people = Object.fromEntries(m.data.map(x => [x.user_id, x.display_name || 'ไม่มีชื่อ']));
+  $('#clinicList').innerHTML = [...new Set((c.data || []).map(x => x.name))].map(n => `<option value="${esc(n)}">`).join('');
+  $('#out').textContent = people[me] || session.user.email; $('#out').title = 'ออกจากระบบ';
+  $('#gate').hidden = true; $('#app').hidden = false;
+  await load();
+  // someone else moves a card → reload (small table, a full reload keeps it simple)
+  sb.channel('board_jobs').on('postgres_changes', {event: '*', schema: 'public', table: 'board_jobs'}, () => { clearTimeout(boot.t); boot.t = setTimeout(load, 300); }).subscribe();
+  setInterval(render, 36e5);   // "ค้าง N วัน" ticks over even if the tab stays open
+}
+boot();
+</script>
+</body>
+</html>

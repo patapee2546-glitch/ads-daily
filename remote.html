@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รีโมท · Ads daily</title>
+<link rel="icon" href="icon.svg">
+<style>
+:root{color-scheme:dark;--bg:#0f1014;--card:#191a20;--line:#2c2e38;--fg:#eceef4;--mut:#9a9fb0;--acc:#7c6cf0;--ok:#3ecf8e;--bad:#f0616d}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 Anuphan,Inter,system-ui,sans-serif}
+main{max-width:720px;margin:6vh auto;padding:0 18px}
+h1{font-size:22px;margin:0 0 6px}
+p{color:var(--mut);margin:6px 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+button,select{font:inherit;color:var(--fg);background:#23252e;border:1px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible,video:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=text]{font:13px ui-monospace,monospace;width:100%;color:var(--fg);background:#101116;border:1px solid var(--line);border-radius:8px;padding:8px}
+label{display:block;color:var(--mut);font-size:13px;margin:10px 0 4px}
+.row{display:flex;gap:8px;align-items:center}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+/* viewer */
+body.view{overflow:hidden}
+#stage{position:fixed;inset:0;display:flex;flex-direction:column}
+#bar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;background:var(--card);border-bottom:1px solid var(--line);font-size:13px}
+#bar label{display:flex;gap:6px;align-items:center;margin:0}
+#bar input[type=range]{width:110px}
+#bar output{min-width:3.2em;color:var(--fg);font-variant-numeric:tabular-nums}
+#stat{margin-left:auto;color:var(--mut);font-variant-numeric:tabular-nums}
+#v{flex:1;min-height:0;width:100%;background:#000;object-fit:contain;cursor:crosshair}
+</style>
+</head>
+<body>
+<main id="home" hidden>
+  <h1>รีโมทเข้าเครื่อง</h1>
+  <p>เปิดห้องแล้วส่ง ID ให้อีกฝั่ง หรือใส่ ID ที่ได้รับมาเพื่อให้เขาเข้าเครื่องนี้</p>
+  <div class="card">
+    <button class="pri" id="mkRoom">เปิดห้อง (รับ ID ไปส่งให้ลูกค้า)</button>
+    <form id="join"><label for="jid">ได้รับ ID มา: ใส่แล้วกดเพื่อให้เขาเข้าเครื่องนี้</label>
+    <div class="row"><input type="text" id="jid" inputmode="numeric" autocomplete="off" placeholder="เช่น 123 456 789" required><button>ให้เข้าเครื่องนี้</button></div>
+    <p id="jerr" class="bad" aria-live="polite"></p></form>
+  </div>
+  <div class="card">
+    <p style="margin-top:0">เครื่องออฟฟิศที่ไม่มีคนนั่ง: ใช้ลิงก์ลับแทน ID เข้าได้ตลอดโดยไม่ต้องมีคนกดยอมรับ ใครมีลิงก์ก็เข้าได้ ห้ามส่งต่อ</p>
+    <button data-make="auto">สร้างลิงก์เครื่องออฟฟิศ</button>
+    <div id="links" hidden>
+      <label for="lh">1. เปิดลิงก์นี้บนเครื่องที่จะถูกคุม (Chrome)</label><div class="row"><input type="text" id="lh" readonly><button data-copy="lh">คัดลอก</button></div>
+      <label for="lv">2. ลิงก์ของคุณ ไว้เข้าไปดู/คุม</label><div class="row"><input type="text" id="lv" readonly><button data-copy="lv">คัดลอก</button><button id="go">เปิด</button></div>
+    </div>
+  </div>
+</main>
+<main id="host" hidden>
+  <h1>เครื่องนี้ให้รีโมทเข้า</h1>
+  <p id="hmsg">กดปุ่มแล้วเลือก "ทั้งหน้าจอ" เปิดแท็บนี้ค้างไว้ตลอดเวลาที่ให้เข้า</p>
+  <div class="card">
+    <button class="pri" id="share">เริ่มแชร์หน้าจอ</button> <button id="stop" hidden>หยุดแชร์</button>
+    <p id="hstat" aria-live="polite"></p>
+    <p id="hhelp" aria-live="polite"></p>
+  </div>
+</main>
+<div id="stage" hidden>
+  <div id="bar">
+    <label>FPS <input type="range" id="qFps" min="5" max="60" step="5" value="30"><output id="oFps"></output></label>
+    <label>ความคมชัด <input type="range" id="qMbps" min="1" max="30" step="1" value="8"><output id="oMbps"></output></label>
+    <label>ขนาดภาพ <select id="qScale"><option value="1">100%</option><option value="1.5">67%</option><option value="2">50%</option></select></label>
+    <label>เน้น <select id="qMode"><option value="sharp">ตัวหนังสือคม</option><option value="smooth">ภาพลื่น</option></select></label>
+    <button id="full">เต็มจอ</button>
+    <span id="rid"></span><span id="stat" aria-live="polite">กำลังเชื่อมต่อ…</span>
+  </div>
+  <video id="v" autoplay playsinline muted tabindex="0" aria-label="หน้าจอเครื่องปลายทาง"></video>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script>
+const SB_URL = 'https://djkbipyedlypzzxwgxsa.supabase.co';
+const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqa2JpcHllZGx5cHp6eHdneHNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MDI2MTcsImV4cCI6MjExMDk3ODYxN30.8hBLalpyonvLHc4oOOGQOLVRhRB-DgqjGnaJW6hxM8Y';  // public anon key (same as index.html)
+// ponytail: STUN only = direct connection; fails behind strict/mobile NAT. Add a TURN server here once hosting is decided.
+const ICE = [{urls: 'stun:stun.l.google.com:19302'}];
+const HELPER = 'ws://127.0.0.1:47821';   // remote-helper.py on the controlled machine
+const $ = s => document.querySelector(s), P = new URLSearchParams(location.search);
+const LOOP = ['localhost', '127.0.0.1'].includes(location.hostname) && P.has('loop');   // local self-test: no Supabase, fake screen, no helper
+const room = P.get('room') || '', isHost = P.has('host'), AUTO = P.has('auto') && room.length === 32, me = crypto.randomUUID();
+// office link = 32 hex (128 random bits, the link is the password). customer room = 9-digit ID read out loud; the customer must press allow
+const ROOM_OK = /^([0-9a-f]{32}|\d{9})$/.test(room);
+
+// one broadcast channel per room; messages carry from/to so several viewers can share a host
+function signal(onMsg, onReady) {
+  const got = m => { if (m && m.from !== me && (!m.to || m.to === me)) onMsg(m); };
+  if (LOOP) { const bc = new BroadcastChannel('remote-' + room); bc.onmessage = e => got(e.data); setTimeout(onReady); return m => bc.postMessage(JSON.parse(JSON.stringify({...m, from: me}))); }   // JSON round trip = what Supabase does to the payload
+  const ch = supabase.createClient(SB_URL, SB_ANON).channel('remote-' + room, {config: {broadcast: {self: false}}});
+  ch.on('broadcast', {event: 's'}, ({payload}) => got(payload)).subscribe(s => { if (s === 'SUBSCRIBED') onReady(); });
+  return m => ch.send({type: 'broadcast', event: 's', payload: {...m, from: me}});
+}
+const QDEF = {fps: 30, mbps: 8, scale: 1, mode: 'sharp'};
+const cleanQ = q => ({fps: Math.min(60, Math.max(5, +q.fps || 30)), mbps: Math.min(30, Math.max(1, +q.mbps || 8)),
+  scale: [1, 1.5, 2].includes(+q.scale) ? +q.scale : 1, mode: q.mode === 'smooth' ? 'smooth' : 'sharp'});
+
+// ---------- host ----------
+let stream = null, helper = null; const peers = new Map(), denied = new Set();
+async function applyQ(pc, q) {
+  q = cleanQ(q); const s = pc.getSenders().find(x => x.track && x.track.kind === 'video'); if (!s) return;
+  const p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
+  Object.assign(p.encodings[0], {maxBitrate: q.mbps * 1e6, maxFramerate: q.fps, scaleResolutionDownBy: q.scale});
+  p.degradationPreference = q.mode === 'sharp' ? 'maintain-resolution' : 'maintain-framerate';
+  await s.setParameters(p); s.track.contentHint = q.mode === 'sharp' ? 'detail' : 'motion'; pc.q = q;
+}
+function helperConnect() {
+  if (LOOP) return;
+  const ws = new WebSocket(HELPER);
+  ws.onopen = () => { helper = ws; helperNote(); };
+  ws.onclose = () => { helper = null; helperNote(); setTimeout(helperConnect, 5000); };
+}
+function helperNote() {
+  $('#hhelp').innerHTML = helper ? '<span class="ok">● ตัวช่วยคุมเครื่องต่อแล้ว</span> อีกฝั่งกดเมาส์/พิมพ์ได้' : '<span class="bad">● ยังไม่ได้เปิดตัวช่วยคุมเครื่อง</span> อีกฝั่งดูได้อย่างเดียว (เปิด remote-helper.py)';
+  for (const p of peers.values()) if (p.dc.readyState === 'open') p.dc.send(JSON.stringify({helper: !!helper}));
+}
+function hostStat() { $('#hstat').textContent = stream ? `กำลังแชร์ · มีคนเข้าอยู่ ${[...peers.values()].filter(p => p.connectionState === 'connected').length} คน` : ''; }
+function startHost() {
+  $('#share').hidden = true; $('#stop').hidden = false; helperConnect(); helperNote();
+  stream.getVideoTracks()[0].onended = () => location.reload();
+  const send = signal(async m => {
+    if (m.t === 'hello' && !peers.has(m.from) && !denied.has(m.from)) {
+      // an unattended office link (auto) lets anyone holding the link in; a customer link asks every time
+      if (!AUTO && !LOOP && !confirm('มีคนขอเข้าดู/คุมเครื่องนี้ อนุญาตไหม?')) { denied.add(m.from); return; }
+      const pc = new RTCPeerConnection({iceServers: ICE}); peers.set(m.from, pc);
+      pc.addTrack(stream.getVideoTracks()[0], stream);
+      pc.dc = pc.createDataChannel('ctl');
+      pc.dc.onopen = () => pc.dc.send(JSON.stringify({helper: !!helper}));
+      pc.dc.onmessage = e => { let d; try { d = JSON.parse(e.data); } catch { return; }
+        if (d.q) pc.qp = (pc.qp || Promise.resolve()).then(() => applyQ(pc, d.q)).catch(() => {});   // one at a time: overlapping setParameters calls reject
+        else if (LOOP) (window.__got ??= []).push(d);
+        else if (helper && helper.readyState === 1) helper.send(e.data); };
+      pc.onicecandidate = e => e.candidate && send({t: 'ice', to: m.from, c: e.candidate});
+      pc.onconnectionstatechange = () => { if (['failed', 'closed', 'disconnected'].includes(pc.connectionState)) { pc.close(); peers.delete(m.from); } hostStat(); };
+      await pc.setLocalDescription(await pc.createOffer()); await applyQ(pc, QDEF).catch(() => {});
+      send({t: 'offer', to: m.from, sdp: pc.localDescription});
+    } else if (m.t === 'answer' && peers.has(m.from)) await peers.get(m.from).setRemoteDescription(m.sdp);
+    else if (m.t === 'ice' && peers.has(m.from)) peers.get(m.from).addIceCandidate(m.c).catch(() => {});
+  }, hostStat);
+}
+function fakeScreen() {   // loop test: a moving canvas stands in for the screen
+  const c = Object.assign(document.createElement('canvas'), {width: 1280, height: 720}), g = c.getContext('2d'); let n = 0;
+  setInterval(() => { g.fillStyle = '#123'; g.fillRect(0, 0, 1280, 720); g.fillStyle = '#fff'; g.font = '80px sans-serif'; g.fillText('frame ' + n++, 100 + n % 400, 300); }, 33);
+  return c.captureStream(30);
+}
+if (ROOM_OK && isHost) {
+  $('#host').hidden = false;
+  if (!AUTO) $('#hmsg').textContent = 'กดปุ่มแล้วเลือก "ทั้งหน้าจอ" ทุกครั้งที่มีคนขอเข้า เครื่องนี้จะถามให้กดอนุญาตก่อน';
+  $('#share').onclick = async () => {
+    try { stream = await navigator.mediaDevices.getDisplayMedia({video: {displaySurface: 'monitor', frameRate: {ideal: 60}}, audio: false}); }
+    catch (e) { $('#hstat').innerHTML = '<span class="bad">ยังไม่ได้แชร์: ' + (e.name === 'NotAllowedError' ? 'ถูกยกเลิก หรือเครื่องยังไม่อนุญาตให้ Chrome บันทึกหน้าจอ' : e.message) + '</span>'; return; }
+    if (stream.getVideoTracks()[0].getSettings().displaySurface !== 'monitor') $('#hmsg').innerHTML = '<span class="bad">คุณแชร์แค่หน้าต่าง/แท็บ ตำแหน่งเมาส์จะไม่ตรง ให้หยุดแล้วเลือก "ทั้งหน้าจอ"</span>';
+    startHost();
+  };
+  $('#stop').onclick = () => location.reload();
+  if (LOOP) { stream = fakeScreen(); startHost(); }
+}
+
+// ---------- viewer ----------
+else if (ROOM_OK) {
+  document.body.classList.add('view'); $('#stage').hidden = false;
+  const v = $('#v'); let pc = null, dc = null, canCtl = false, last = null;
+  const q = () => ({fps: +$('#qFps').value, mbps: +$('#qMbps').value, scale: +$('#qScale').value, mode: $('#qMode').value});
+  const ctl = d => { if (dc && dc.readyState === 'open') dc.send(JSON.stringify(d)); };
+  const showQ = () => { $('#oFps').textContent = $('#qFps').value; $('#oMbps').textContent = $('#qMbps').value + ' Mbps'; };
+  for (const id of ['qFps', 'qMbps', 'qScale', 'qMode']) $('#' + id).oninput = () => { showQ(); ctl({q: q()}); };
+  if (room.length === 9) $('#rid').innerHTML = `ID <b style="font-size:16px;letter-spacing:.06em">${room.replace(/(\d{3})(?=\d)/g, '$1 ')}</b> · ให้ลูกค้าเปิด ${location.host + location.pathname} แล้วใส่ ID นี้`;
+  showQ(); $('#full').onclick = () => $('#stage').requestFullscreen();
+  const send = signal(async m => {
+    if (m.t === 'offer') {
+      if (pc) pc.close();
+      pc = new RTCPeerConnection({iceServers: ICE}); window.__pc = pc;
+      pc.ontrack = e => { v.srcObject = e.streams[0] || new MediaStream([e.track]); };
+      pc.ondatachannel = e => { dc = e.channel; dc.onopen = () => ctl({q: q()}); dc.onmessage = x => { try { canCtl = !!JSON.parse(x.data).helper; } catch {} }; };
+      pc.onicecandidate = e => e.candidate && send({t: 'ice', to: m.from, c: e.candidate});
+      pc.onconnectionstatechange = () => { if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) { $('#stat').textContent = 'หลุด กำลังต่อใหม่…'; pc = null; } };
+      await pc.setRemoteDescription(m.sdp); await pc.setLocalDescription(await pc.createAnswer());
+      send({t: 'answer', to: m.from, sdp: pc.localDescription});
+    } else if (m.t === 'ice' && pc) pc.addIceCandidate(m.c).catch(() => {});
+  }, () => { const hi = () => { if (!pc) send({t: 'hello'}); }; hi(); setInterval(hi, 3000); });
+  setInterval(async () => {   // live numbers so the sliders can be judged
+    if (!pc || pc.connectionState !== 'connected') { if (!pc) $('#stat').textContent = 'รอเครื่องปลายทาง…'; return; }
+    let r = null, rtt = null; (await pc.getStats()).forEach(s => { if (s.type === 'inbound-rtp' && s.kind === 'video') r = s; if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime != null) rtt = s.currentRoundTripTime; });
+    if (!r) return; const kb = last ? (r.bytesReceived - last.b) * 8 / (r.timestamp - last.t) : 0; last = {b: r.bytesReceived, t: r.timestamp};
+    $('#stat').textContent = `${r.frameWidth || '?'}×${r.frameHeight || '?'} · ${Math.round(r.framesPerSecond || 0)} fps · ${(kb / 1000).toFixed(1)} Mbps` + (rtt != null ? ` · ${Math.round(rtt * 1000)} ms` : '') + (canCtl ? ' · คุมได้' : ' · ดูอย่างเดียว');
+  }, 1000);
+  // pointer position inside the picture (object-fit: contain leaves bars), as 0..1 of the remote screen
+  const pos = e => { const b = v.getBoundingClientRect(), ar = v.videoWidth / v.videoHeight || 16 / 9, w = Math.min(b.width, b.height * ar), h = w / ar;
+    const x = (e.clientX - b.left - (b.width - w) / 2) / w, y = (e.clientY - b.top - (b.height - h) / 2) / h; return x < 0 || x > 1 || y < 0 || y > 1 ? null : {x, y}; };
+  let mv = null; v.onpointermove = e => { const p = pos(e); if (!p) return; if (!mv) requestAnimationFrame(() => { ctl({k: 'm', ...mv}); mv = null; }); mv = p; };
+  v.onpointerdown = e => { v.focus(); const p = pos(e); if (p) { v.setPointerCapture(e.pointerId); ctl({k: 'd', b: e.button, ...p}); } };
+  v.onpointerup = e => { const p = pos(e); if (p) ctl({k: 'u', b: e.button, ...p}); };
+  v.oncontextmenu = e => e.preventDefault();
+  v.addEventListener('wheel', e => { e.preventDefault(); ctl({k: 'w', dx: Math.sign(e.deltaX), dy: Math.sign(e.deltaY)}); }, {passive: false});
+  // keys go by physical key (e.code) so the remote machine's own keyboard layout decides the letter
+  v.onkeydown = e => { e.preventDefault(); if (!e.repeat) ctl({k: 'kd', c: e.code}); };
+  v.onkeyup = e => { e.preventDefault(); ctl({k: 'ku', c: e.code}); };
+}
+
+// ---------- home: make a pair of links ----------
+else {
+  $('#home').hidden = false;
+  const here = location.origin + location.pathname;
+  $('#mkRoom').onclick = () => { location.href = here + '?room=' + (crypto.getRandomValues(new Uint32Array(1))[0] % 9e8 + 1e8); };
+  $('#join').onsubmit = e => { e.preventDefault(); const id = $('#jid').value.replace(/\D/g, '');
+    if (id.length !== 9) { $('#jerr').textContent = 'ID ต้องเป็นตัวเลข 9 หลัก'; return; } location.href = here + '?room=' + id + '&host'; };
+  document.onclick = e => {
+    const mk = e.target.dataset.make, cp = e.target.dataset.copy;
+    if (mk) { const code = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''), base = location.origin + location.pathname + '?room=' + code;
+      $('#lh').value = base + '&host' + (mk === 'auto' ? '&auto' : ''); $('#lv').value = base; $('#links').hidden = false; }
+    if (cp) navigator.clipboard.writeText($('#' + cp).value).then(() => { e.target.textContent = '✓ คัดลอกแล้ว'; setTimeout(() => { e.target.textContent = 'คัดลอก'; }, 1500); });
+    if (e.target.id === 'go') open($('#lv').value, '_blank', 'noopener');
+  };
+}
+</script>
+</body>
+</html>
