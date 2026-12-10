@@ -852,6 +852,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 @media (max-width:760px){.bs-wrap{grid-template-columns:1fr;height:auto}.bs-wrap.open .bs-list{display:none}.bs-wrap:not(.open) .bs-thread{display:none}.bs-back{display:inline-block}.bs-msgs{max-height:68vh;padding:14px}.bs-msg{max-width:85%}}
 .chat-ad{display:flex;gap:6px;flex:1 1 260px;min-width:0}.chat-ad input{flex:1;min-width:0}
 .hk-ad{display:flex;gap:10px;align-items:center;min-width:260px}.hk-ad img,.hk-noimg{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none;background:rgba(255,255,255,.06)}.hk-ad div{display:flex;flex-direction:column;min-width:0}.hk-ad small{opacity:.65}.hk-up{color:#4ade80}
+.bs .bs-tbl-btn{margin-left:auto;align-self:center;color:#1d4ed8;border-color:#93c5fd;background:#fff}.bs .bs-tbl thead th{background:#f3f4f6;color:#374151;font-weight:600;position:static}.bs .bs-tbl td{color:#111827;border-top:1px solid var(--bs-line)}.bs-follow{margin:0;padding:12px 20px;border-bottom:1px solid var(--bs-line)}.bs-tbl{width:100%}.bs-tbl td,.bs-tbl th{padding:10px 20px;text-align:left;vertical-align:top}.bs-tbl td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}.bs-tbl tr.wait td:last-child{color:#dc2626}
 </style>
 </head>
 <body>
@@ -3786,6 +3787,27 @@ function chatStats(ch){
 }
 console.assert((x => x.waiting === false && x.replyMs === 6e4)(chatStats({messages: [{at: '2026-11-30T03:00:00Z', page: false}, {at: '2026-11-30T03:00:05Z', page: true, auto: true}, {at: '2026-11-30T03:01:00Z', page: true}]}))
   && chatStats({messages: [{at: '2026-11-30T03:00:00Z', page: false}, {at: '2026-11-30T03:00:05Z', page: true, auto: true}]}).waiting === true, 'chat stats');
+// one-line status per chat, read from the day's words in the browser only (nothing is sent anywhere).
+// ponytail: keyword rules, Thai clinic words; a phrasing they miss falls back to "ทักมา". Upgrade path: an LLM summary server-side.
+const CHAT_TOPICS = [['มัดจำ', /มัดจำ|โอน(แล้ว|เงิน)?|สลิป|ชำระ/], ['นัด/คิว', /จอง|นัด|คิว|ว่างวัน|วันไหน|กี่โมง|เวลาหมอ|หมอเข้า|เข้าไปได้|สะดวกวัน/], ['เส้นทาง', /เส้นทาง|แผนที่|อยู่ที่ไหน|อยู่ตรงไหน|ไปยังไง|โลเคชั่น|location|ที่จอดรถ|สาขา/i],
+  ['โปร', /โปร|promotion|ส่วนลด|ลดราคา|แพ็ก?เกจ|แพคเกจ|คอร์ส/i], ['ราคา', /ราคา|เท่าไ|กี่บาท|ค่าใช้จ่าย|price/i], ['เวลาเปิด', /เปิดกี่โมง|ปิดกี่โมง|เปิดวัน|วันหยุด|เปิดไหม|เปิดมั้ย/],
+  ['รายละเอียด', /เจ็บไหม|เจ็บมั้ย|อยู่ได้นาน|กี่ครั้ง|ผลข้างเคียง|อันตราย|รีวิว|ก่อนหลัง|ดีไหม|ได้ผล/], ['สนใจ', /สนใจ|สอบถาม|ขอข้อมูล|รายละเอียด|ทำได้ไหม|ทำได้มั้ย/]];
+const CHAT_TREAT = /โบท็อก\S*|botox|ฟิลเลอร์|filler|เลเซอร์\S*|ร้อยไหม|ไฮฟู|hifu|ulthera|thermage|ดริป\S*|วิตามิน\S*|prp|สิว|ฝ้า|กระ|รอยดำ|หลุมสิว|ผิวหน้า|ปากกระจับ|เสริมจมูก|จมูก|คาง|ขมับ|กราม|ตา\S{0,3}ชั้น|กำจัดขน|ทรีตเมนต์|แฟต|ไขมัน|สลายไขมัน|ยกกระชับ|ริ้วรอย|ผิวขาว|โกลว์/i;
+function chatStatus(ch, st){
+  const day = ch.messages.filter(m => !m.prior), cust = day.filter(m => !m.page), text = cust.map(m => m.text || '').join(' ');
+  const topics = CHAT_TOPICS.filter(([, re]) => re.test(text)).map(([k]) => k), treat = text.match(CHAT_TREAT)?.[0];
+  const ask = !cust.length ? 'แอดมินทักไปก่อน' : !text.trim() ? (cust.some(m => m.files?.length) ? 'ส่งรูป/ไฟล์มา ไม่มีตัวอักษร' : cust.some(m => m.sticker) ? 'ส่งสติกเกอร์มา' : 'ข้อความไม่มีตัวอักษร')
+    : topics.includes('มัดจำ') ? 'พูดถึงมัดจำ/โอนเงิน' : topics.includes('นัด/คิว') ? `ถามนัด/คิว${treat ? ' ' + treat : ''}` : topics.includes('เส้นทาง') ? 'ขอเส้นทาง/ที่ตั้ง'
+    : topics.includes('โปร') ? `ถามโปร${treat ? ' ' + treat : ''}` : topics.includes('ราคา') ? `ถามราคา${treat ? ' ' + treat : ''}` : topics.includes('เวลาเปิด') ? 'ถามวัน-เวลาเปิด'
+    : topics.includes('รายละเอียด') ? `ถามรายละเอียด${treat ? ' ' + treat : ''}` : topics.includes('สนใจ') ? `แจ้งว่าสนใจ${treat ? ' ' + treat : ''}` : treat ? `พูดถึง ${treat}` : 'ทักมา';
+  const sent = day.some(m => m.page && !m.auto && (m.files?.length)) ? ' ส่งรูป/ไฟล์ให้แล้ว' : '';
+  const admin = st.waiting ? 'ยังไม่ตอบ' : st.replyMs != null ? `แอดมินตอบหลัง ${ago(st.replyMs)}${sent}` : day.some(m => m.page && m.auto) ? 'มีแค่ข้อความตอบอัตโนมัติ' : 'แอดมินตอบแล้ว';
+  const hot = topics.some(t => ['มัดจำ', 'นัด/คิว', 'เส้นทาง'].includes(t));
+  return {text: `${ask} · ${admin}`, hot, first: cust[0]?.at || day[0]?.at};
+}
+console.assert((x => x.text === 'ถามราคา ฟิลเลอร์ · แอดมินตอบหลัง 65 นาที' && !x.hot)(chatStatus({messages: [{at: '2026-12-10T01:00:00Z', page: false, text: 'ฟิลเลอร์ราคาเท่าไหร่คะ'}, {at: '2026-12-10T02:05:00Z', page: true, text: 'ค่ะ'}]}, {waiting: false, replyMs: 65 * 6e4}))
+  && chatStatus({messages: [{at: '2026-12-10T01:00:00Z', page: false, text: 'ขอแผนที่หน่อยค่ะ'}]}, {waiting: true}).text === 'ขอเส้นทาง/ที่ตั้ง · ยังไม่ตอบ', 'chat status');
+let chatTable = false;
 const msgSnippet = m => m.text ? m.text.split('\n')[0] : m.sticker ? '[สติกเกอร์]' : m.files?.length ? `[${/image/.test(m.files[0].type) || m.files[0].preview ? 'รูป' : 'ไฟล์'}]` : '';
 // light inbox in the Business Suite manner: round picture with a Messenger / Instagram badge, label chips, the ad the chat
 // came from (Meta's "ad_id.<id>" label, resolved to ad / ad set / campaign), blue or purple page bubbles, grey customer bubbles
@@ -3830,8 +3852,14 @@ function renderChats(){
     + (d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('')
     + (chatFilter ? `<p class="bs-filter">แชทจาก${{set: 'ชุดโฆษณา', camp: 'แคมเปญ', ads: 'สื่อ'}[chatFilter.kind]} <b>${esc(chatFilter.name)}</b> · ${chats.length} แชท <button class="bs-link" data-chatfilter="">ดูทุกแชท ×</button></p>` : '');
   const sum = `<div class="bs-sum"><div><b>${chats.length}</b><span>${chatRange ? 'แชทในช่วงนี้' : 'แชทวันนี้'}</span></div><div><b>${chats.length - waiting}</b><span>ตอบแล้ว</span></div>
-    <div><b class="${waiting ? 'bs-red' : ''}">${waiting}</b><span>ยังไม่ตอบ</span></div><div><b>${rs.length ? ago(rs.reduce((a, b) => a + b, 0) / rs.length) : '–'}</b><span>ตอบครั้งแรกเฉลี่ย</span></div></div>`;
+    <div><b class="${waiting ? 'bs-red' : ''}">${waiting}</b><span>ยังไม่ตอบ</span></div><div><b>${rs.length ? ago(rs.reduce((a, b) => a + b, 0) / rs.length) : '–'}</b><span>ตอบครั้งแรกเฉลี่ย</span></div>
+    ${chats.length ? `<button class="ghost bs-tbl-btn" data-chattbl aria-pressed="${chatTable}">${chatTable ? 'ดูแบบแชท' : 'ดูแบบตาราง'}</button>` : ''}</div>`;
   if (!chats.length) return head + `<div class="bs">${notes}${sum}<p class="bs-empty">${chatRange ? 'ไม่มีแชทที่ Meta ติดป้ายว่ามาจากสื่อนี้ในช่วงนี้ (นับเฉพาะ Messenger)' : 'ไม่มีแชทในวันนี้'}</p></div>`;
+  if (chatTable) { const ss = chats.map((ch, i) => ({ch, x: st[i], s: chatStatus(ch, st[i])})).sort((a, b) => (a.s.first || '').localeCompare(b.s.first || ''));
+    const follow = ss.filter(r => r.s.hot || r.x.waiting);
+    return head + `<div class="bs">${notes}${sum}${follow.length ? `<p class="bs-follow"><b>ควรตามก่อน:</b> ${follow.map(r => `<button class="bs-link" data-chat="${esc(r.ch.id)}">${esc(r.ch.customer)}</button> (${esc(r.x.waiting ? 'ยังไม่ตอบ' : r.s.text.split(' · ')[0])})`).join(', ')}</p>` : ''}
+      <div class="scroll"><table class="bs-tbl"><thead><tr><th>เวลา</th><th>ชื่อใน ${chats.some(c => c.platform === 'instagram') ? 'แชท' : 'Messenger'}</th><th>สถานะจากข้อความ</th></tr></thead><tbody>
+      ${ss.map(r => `<tr class="${r.x.waiting ? 'wait' : ''}"><td>${r.s.first ? hhmm(r.s.first) : '–'}</td><td><button class="bs-link" data-chat="${esc(r.ch.id)}">${esc(r.ch.customer)}</button></td><td>${esc(r.s.text)}</td></tr>`).join('')}</tbody></table></div></div>`; }
   if (!chats.some(x => x.id === chatSel)) chatSel = chats[0].id;
   const now = Date.now(), sel = chats.find(x => x.id === chatSel);
   const list = chats.map((ch, i) => { const x = st[i];
@@ -3873,7 +3901,8 @@ document.addEventListener('click', e => {
     tiredClinic = +chatClinic; tiredCamp = camp || null; tiredSet = set || null; tiredLevel = set ? 'ads' : camp ? 'adsets' : 'campaigns'; tiredAll = true; view = 'tired'; fxKey = ''; render(); return; }
   const f = e.target.closest('[data-chatfilter]'); if (f) { e.preventDefault(); const [kind, id, ...name] = f.dataset.chatfilter.split('|');
     chatFilter = kind && id ? {kind, id, name: name.join('|')} : null; if (!chatFilter) chatRange = null; chatSel = ''; chatOpen = false; fxKey = ''; render(); return; }
-  const it = e.target.closest('[data-chat]'); if (it) { chatSel = it.dataset.chat; chatOpen = true; render(); const m = $('.bs-msgs'); if (m) m.scrollTop = m.scrollHeight; return; }
+  if (e.target.closest('[data-chattbl]')) { chatTable = !chatTable; render(); return; }
+  const it = e.target.closest('[data-chat]'); if (it) { chatSel = it.dataset.chat; chatOpen = true; chatTable = false; render(); const m = $('.bs-msgs'); if (m) m.scrollTop = m.scrollHeight; return; }
   if (e.target.closest('[data-chatback]')) { chatOpen = false; render(); return; }
   if (e.target.id === 'chatReload') { for (const k in CHATS) if (k.startsWith(chatClinic + '|')) delete CHATS[k]; fxKey = ''; render(); return; }
   // สื่อที่รันอยู่ card → the chats Meta tagged with any of its ad ids, last 7 days
