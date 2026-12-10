@@ -940,7 +940,8 @@ tbody tr:active{background:var(--accent-tint-2)}
   <form id="metaForm">
     <h2 id="metaTitle">Meta token ของผู้ดูแล Ads</h2>
     <p class="acc-hint">ชื่อใหม่ = เพิ่มคนใหม่ในแถบด้านบน พร้อมคลินิกจากบัญชีโฆษณาที่ token เห็น · ชื่อเดิม = เปลี่ยน token ของคนนั้น · token เก็บที่เซิร์ฟเวอร์ เปิดดูกลับไม่ได้</p>
-    <label>ผู้ดูแล Ads<input id="metaWho" list="metaWhoList" autocomplete="off" maxlength="40" placeholder="เช่น Spe Fluke" required><datalist id="metaWhoList"></datalist></label>
+    <label>ผู้ดูแล Ads<input id="metaWho" autocomplete="off" maxlength="40" placeholder="เลือกชื่อด้านล่าง หรือพิมพ์ชื่อใหม่ เช่น Spe Fluke" required></label>
+    <div id="metaWhoList" class="pw-actions" style="justify-content:flex-start;flex-wrap:wrap;margin-top:-6px" aria-label="เลือกผู้ดูแลเดิม"></div>
     <label>Token<input type="password" id="metaTok" autocomplete="off" placeholder="วาง token (EAA… / EAG…)" required></label>
     <div id="metaOut" aria-live="polite"></div>
     <div class="pw-actions"><button type="button" class="ghost" id="metaCancel">ปิด</button><button type="button" class="ghost" id="metaCheck">ตรวจสิทธิ์</button><button class="btn-primary" id="metaSave" disabled>บันทึก</button></div>
@@ -3373,7 +3374,7 @@ async function metaCall(save){
 }
 $('#metaSet').onclick = () => {
   document.querySelector('details.menu')?.removeAttribute('open');
-  $('#metaWhoList').innerHTML = Object.values(OWNER_NAME).map(l => `<option value="${esc(l)}">`).join('');
+  $('#metaWhoList').innerHTML = Object.values(OWNER_NAME).map(l => `<button type="button" class="ghost" data-who="${esc(l)}">${esc(l)}</button>`).join('');
   $('#metaOut').innerHTML = ''; $('#metaSave').disabled = true; $('#metaTok').value = '';
   sb.rpc('meta_token_status').then(({data}) => { if (data?.length && !$('#metaOut').innerHTML) $('#metaOut').innerHTML = `<div class="mt-box"><b>token ที่ตั้งไว้</b><ul>${data.map(t => `<li>${esc(t.label)} · ${esc(t.saved_by_name || '–')} · ${bkkTime(t.saved_at)} ${new Date(t.saved_at).toLocaleDateString('th-TH')}</li>`).join('')}</ul></div>`; });
   $('#metaDlg').showModal(); $('#metaWho').focus();
@@ -3382,6 +3383,7 @@ $('#metaCancel').onclick = () => $('#metaDlg').close();
 $('#metaCheck').onclick = () => metaCall(false);
 $('#metaTok').onchange = () => metaCall(false);
 $('#metaWho').oninput = () => { $('#metaSave').disabled = true; };
+$('#metaWhoList').onclick = e => { const w = e.target.dataset.who; if (!w) return; $('#metaWho').value = w; $('#metaSave').disabled = true; $('#metaTok').focus(); };
 $('#metaForm').onsubmit = e => { e.preventDefault(); const l = $('#metaWho').value.trim(), t = $('#metaTok').value.trim();
   if (metaLast && metaLast.label === l && metaLast.token === t) metaCall(true); else metaCall(false); };
 $('#asanaCancel').onclick = () => $('#asanaDlg').close();
