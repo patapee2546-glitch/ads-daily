@@ -88,7 +88,7 @@ const ROOM_OK = /^([0-9a-f]{32}|\d{9})$/.test(room);
 function signal(onMsg, onReady) {
   const got = m => { if (m && m.from !== me && (!m.to || m.to === me)) onMsg(m); };
   if (LOOP) { const bc = new BroadcastChannel('remote-' + room); bc.onmessage = e => got(e.data); setTimeout(onReady); return m => bc.postMessage(JSON.parse(JSON.stringify({...m, from: me}))); }   // JSON round trip = what Supabase does to the payload
-  const ch = supabase.createClient(SB_URL, SB_ANON).channel('remote-' + room, {config: {broadcast: {self: false}}});
+  const ch = supabase.createClient(SB_URL, SB_ANON, {auth: {persistSession: false, autoRefreshToken: false}}).channel('remote-' + room, {config: {broadcast: {self: false}}});
   ch.on('broadcast', {event: 's'}, ({payload}) => got(payload)).subscribe(s => { if (s === 'SUBSCRIBED') onReady(); });
   return m => ch.send({type: 'broadcast', event: 's', payload: {...m, from: me}});
 }
