@@ -62,6 +62,14 @@ def act(m, gui):
         if name: (gui.keyDown if k == "kd" else gui.keyUp)(name)
 
 
+def trusted():
+    """macOS drops clicks/keys from a program without Accessibility permission, silently. True elsewhere."""
+    if not MAC: return True
+    import ctypes
+    try: return bool(ctypes.cdll.LoadLibrary("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices").AXIsProcessTrusted())
+    except Exception: return True   # cannot tell -> do not block
+
+
 class Fake:
     def __init__(self): self.calls = []
     def size(self): return (1000, 500)
@@ -79,6 +87,7 @@ def selftest():
     for bad in ({"k": "m", "x": 2, "y": 0}, {"k": "m", "x": "1", "y": 0}, {"k": "d", "b": 9, "x": 0, "y": 0}, {"k": "kd", "c": "rm -rf"}, {"k": "x"}, {}):
         act(bad, g)
     assert g.calls == [], g.calls
+    assert trusted() in (True, False)
     print("selftest ok")
 
 
@@ -89,6 +98,7 @@ async def main():
 
     async def handle(ws):
         print("page connected", flush=True)
+        await ws.send(json.dumps({"trusted": trusted()}))
         async for raw in ws:
             try:
                 m = json.loads(raw)
@@ -109,6 +119,9 @@ async def main():
 
     async with websockets.serve(handle, "127.0.0.1", PORT, origins=ALLOWED, process_request=http):
         print(f"remote-helper ready: http://127.0.0.1:{PORT}/ (Ctrl+C to stop)", flush=True)
+        if not trusted():
+            print("!! เครื่องนี้ยังไม่อนุญาตให้กดเมาส์/พิมพ์: เปิดสวิตช์ของ Terminal ในหน้าที่เด้งขึ้น (การช่วยการเข้าถึง) แล้วปิด-เปิดตัวช่วยใหม่", flush=True)
+            import subprocess; subprocess.Popen(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"])
         await asyncio.Future()
 
 

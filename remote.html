@@ -100,7 +100,7 @@ const cleanQ = q => ({fps: Math.min(60, Math.max(5, +q.fps || 30)), mbps: Math.m
   scale: [1, 1.5, 2].includes(+q.scale) ? +q.scale : 1, mode: q.mode === 'smooth' ? 'smooth' : 'sharp'});
 
 // ---------- host ----------
-let stream = null, helper = null; const peers = new Map(), denied = new Set();
+let stream = null, helper = null, trusted = true; const peers = new Map(), denied = new Set();
 async function applyQ(pc, q) {
   q = cleanQ(q); const s = pc.getSenders().find(x => x.track && x.track.kind === 'video'); if (!s) return;
   const p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
@@ -112,11 +112,12 @@ function helperConnect() {
   if (LOOP) return;
   const ws = new WebSocket(HELPER);
   ws.onopen = () => { helper = ws; helperNote(); };
+  ws.onmessage = e => { try { const t = JSON.parse(e.data).trusted; if (typeof t === 'boolean') { trusted = t; helperNote(); } } catch {} };
   ws.onclose = () => { helper = null; helperNote(); setTimeout(helperConnect, 5000); };
 }
 function helperNote() {
-  $('#hhelp').innerHTML = helper ? '<span class="ok">● ตัวช่วยคุมเครื่องต่อแล้ว</span> อีกฝั่งกดเมาส์/พิมพ์ได้' : '<span class="bad">● ยังไม่ได้เปิดตัวช่วยคุมเครื่อง</span> อีกฝั่งดูได้อย่างเดียว' + (VIA_HELPER ? ' (ตัวช่วยถูกปิด เปิด start-helper.command ใหม่)' : ` · อยากให้คุมได้: เปิด start-helper.command ค้างไว้ แล้ว <a style="color:#b7adff" href="${HELPER_HTTP}/${location.search}">เปิดหน้านี้ผ่านตัวช่วย</a>`);
-  for (const p of peers.values()) if (p.dc.readyState === 'open') p.dc.send(JSON.stringify({helper: !!helper}));
+  $('#hhelp').innerHTML = helper && !trusted ? '<span class="bad">● เครื่องนี้ยังไม่อนุญาตให้กดเมาส์/พิมพ์</span> เปิด การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → การช่วยการเข้าถึง → เปิดสวิตช์ Terminal แล้วปิด-เปิด start-helper.command ใหม่' : helper ? '<span class="ok">● ตัวช่วยคุมเครื่องต่อแล้ว</span> อีกฝั่งกดเมาส์/พิมพ์ได้' : '<span class="bad">● ยังไม่ได้เปิดตัวช่วยคุมเครื่อง</span> อีกฝั่งดูได้อย่างเดียว' + (VIA_HELPER ? ' (ตัวช่วยถูกปิด เปิด start-helper.command ใหม่)' : ` · อยากให้คุมได้: เปิด start-helper.command ค้างไว้ แล้ว <a style="color:#b7adff" href="${HELPER_HTTP}/${location.search}">เปิดหน้านี้ผ่านตัวช่วย</a>`);
+  for (const p of peers.values()) if (p.dc.readyState === 'open') p.dc.send(JSON.stringify({helper: !!helper && trusted}));
 }
 function hostStat() { $('#hstat').textContent = stream ? `กำลังแชร์ · มีคนเข้าอยู่ ${[...peers.values()].filter(p => p.connectionState === 'connected').length} คน` : ''; }
 function startHost() {
@@ -129,7 +130,7 @@ function startHost() {
       const pc = new RTCPeerConnection({iceServers: ICE}); peers.set(m.from, pc);
       pc.addTrack(stream.getVideoTracks()[0], stream);
       pc.dc = pc.createDataChannel('ctl');
-      pc.dc.onopen = () => pc.dc.send(JSON.stringify({helper: !!helper}));
+      pc.dc.onopen = () => pc.dc.send(JSON.stringify({helper: !!helper && trusted}));
       pc.dc.onmessage = e => { let d; try { d = JSON.parse(e.data); } catch { return; }
         if (d.q) pc.qp = (pc.qp || Promise.resolve()).then(() => applyQ(pc, d.q)).catch(() => {});   // one at a time: overlapping setParameters calls reject
         else if (LOOP) (window.__got ??= []).push(d);
