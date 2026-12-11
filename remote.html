@@ -100,7 +100,7 @@ const cleanQ = q => ({fps: Math.min(60, Math.max(5, +q.fps || 30)), mbps: Math.m
   scale: [1, 1.5, 2].includes(+q.scale) ? +q.scale : 1, mode: q.mode === 'smooth' ? 'smooth' : 'sharp'});
 
 // ---------- host ----------
-let stream = null, helper = null, trusted = true; const peers = new Map(), denied = new Set();
+let stream = null, helper = null, trusted = true, diag = null; const peers = new Map(), denied = new Set();
 async function applyQ(pc, q) {
   q = cleanQ(q); const s = pc.getSenders().find(x => x.track && x.track.kind === 'video'); if (!s) return;
   const p = s.getParameters(); if (!p.encodings || !p.encodings.length) p.encodings = [{}];
@@ -112,12 +112,12 @@ function helperConnect() {
   if (LOOP) return;
   const ws = new WebSocket(HELPER);
   ws.onopen = () => { helper = ws; helperNote(); };
-  ws.onmessage = e => { try { const t = JSON.parse(e.data).trusted; if (typeof t === 'boolean') { trusted = t; helperNote(); } } catch {} };
+  ws.onmessage = e => { try { const d = JSON.parse(e.data), t = d.moved === false ? false : d.trusted; diag = d; if (typeof t === 'boolean') { trusted = t; helperNote(); } } catch {} };
   ws.onclose = () => { helper = null; helperNote(); setTimeout(helperConnect, 5000); };
 }
 function helperNote() {
   $('#hhelp').innerHTML = helper && !trusted ? '<span class="bad">● เครื่องนี้ยังไม่อนุญาตให้กดเมาส์/พิมพ์</span> เปิด การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย → การช่วยการเข้าถึง → เปิดสวิตช์ Terminal แล้วปิด-เปิด start-helper.command ใหม่' : helper ? '<span class="ok">● ตัวช่วยคุมเครื่องต่อแล้ว</span> อีกฝั่งกดเมาส์/พิมพ์ได้' : '<span class="bad">● ยังไม่ได้เปิดตัวช่วยคุมเครื่อง</span> อีกฝั่งดูได้อย่างเดียว' + (VIA_HELPER ? ' (ตัวช่วยถูกปิด เปิด start-helper.command ใหม่)' : ` · อยากให้คุมได้: เปิด start-helper.command ค้างไว้ แล้ว <a style="color:#b7adff" href="${HELPER_HTTP}/${location.search}">เปิดหน้านี้ผ่านตัวช่วย</a>`);
-  for (const p of peers.values()) if (p.dc.readyState === 'open') p.dc.send(JSON.stringify({helper: !!helper && trusted}));
+  for (const p of peers.values()) if (p.dc.readyState === 'open') p.dc.send(JSON.stringify({helper: !!helper && trusted, diag}));
 }
 function hostStat() { $('#hstat').textContent = stream ? `กำลังแชร์ · มีคนเข้าอยู่ ${[...peers.values()].filter(p => p.connectionState === 'connected').length} คน` : ''; }
 function startHost() {
@@ -164,9 +164,9 @@ if (ROOM_OK && isHost) {
 // ---------- viewer ----------
 else if (ROOM_OK) {
   document.body.classList.add('view'); $('#stage').hidden = false;
-  const v = $('#v'); let pc = null, dc = null, canCtl = false, last = null;
+  const v = $('#v'); let pc = null, dc = null, canCtl = false, last = null, sent = 0, diag = null;
   const q = () => ({fps: +$('#qFps').value, mbps: +$('#qMbps').value, scale: +$('#qScale').value, mode: $('#qMode').value});
-  const ctl = d => { if (dc && dc.readyState === 'open') dc.send(JSON.stringify(d)); };
+  const ctl = d => { if (dc && dc.readyState === 'open') { dc.send(JSON.stringify(d)); if (d.k) sent++; } };
   const showQ = () => { $('#oFps').textContent = $('#qFps').value; $('#oMbps').textContent = $('#qMbps').value + ' Mbps'; };
   for (const id of ['qFps', 'qMbps', 'qScale', 'qMode']) $('#' + id).oninput = () => { showQ(); ctl({q: q()}); };
   if (room.length === 9) $('#rid').innerHTML = `ID <b style="font-size:16px;letter-spacing:.06em">${room.replace(/(\d{3})(?=\d)/g, '$1 ')}</b> · ให้ลูกค้าเปิด ${location.host + location.pathname} แล้วใส่ ID นี้`;
@@ -176,7 +176,7 @@ else if (ROOM_OK) {
       if (pc) pc.close();
       pc = new RTCPeerConnection({iceServers: ICE}); window.__pc = pc;
       pc.ontrack = e => { v.srcObject = e.streams[0] || new MediaStream([e.track]); };
-      pc.ondatachannel = e => { dc = e.channel; dc.onopen = () => ctl({q: q()}); dc.onmessage = x => { try { canCtl = !!JSON.parse(x.data).helper; } catch {} }; };
+      pc.ondatachannel = e => { dc = e.channel; dc.onopen = () => ctl({q: q()}); dc.onmessage = x => { try { const d = JSON.parse(x.data); canCtl = !!d.helper; diag = d.diag || diag; } catch {} }; };
       pc.onicecandidate = e => e.candidate && send({t: 'ice', to: m.from, c: e.candidate});
       pc.onconnectionstatechange = () => { if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) { $('#stat').textContent = 'หลุด กำลังต่อใหม่…'; pc = null; } };
       await pc.setRemoteDescription(m.sdp); await pc.setLocalDescription(await pc.createAnswer());
@@ -187,7 +187,8 @@ else if (ROOM_OK) {
     if (!pc || pc.connectionState !== 'connected') { if (!pc) $('#stat').textContent = 'รอเครื่องปลายทาง…'; return; }
     let r = null, rtt = null; (await pc.getStats()).forEach(s => { if (s.type === 'inbound-rtp' && s.kind === 'video') r = s; if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime != null) rtt = s.currentRoundTripTime; });
     if (!r) return; const kb = last ? (r.bytesReceived - last.b) * 8 / (r.timestamp - last.t) : 0; last = {b: r.bytesReceived, t: r.timestamp};
-    $('#stat').textContent = `${r.frameWidth || '?'}×${r.frameHeight || '?'} · ${Math.round(r.framesPerSecond || 0)} fps · ${(kb / 1000).toFixed(1)} Mbps` + (rtt != null ? ` · ${Math.round(rtt * 1000)} ms` : '') + (canCtl ? ' · คุมได้' : ' · ดูอย่างเดียว');
+    $('#stat').textContent = `${r.frameWidth || '?'}×${r.frameHeight || '?'} · ${Math.round(r.framesPerSecond || 0)} fps · ${(kb / 1000).toFixed(1)} Mbps` + (rtt != null ? ` · ${Math.round(rtt * 1000)} ms` : '') + (canCtl ? ' · คุมได้' : ' · ดูอย่างเดียว')
+      + (sent ? ` · ส่ง ${sent} ถึง ${diag ? diag.rx : '?'}` + (diag && diag.moved === false ? ' · เครื่องปลายทางยังไม่อนุญาตให้ขยับเมาส์' : '') + (diag && diag.err ? ' · ' + diag.err : '') : '');
   }, 1000);
   // pointer position inside the picture (object-fit: contain leaves bars), as 0..1 of the remote screen
   const pos = e => { const b = v.getBoundingClientRect(), ar = v.videoWidth / v.videoHeight || 16 / 9, w = Math.min(b.width, b.height * ar), h = w / ar;

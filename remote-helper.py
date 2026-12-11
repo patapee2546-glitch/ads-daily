@@ -53,6 +53,7 @@ def act(m, gui):
         w, h = gui.size(); px, py = min(w - 1, int(x * w)), min(h - 1, int(y * h))
         if k == "m": gui.moveTo(px, py)
         elif m.get("b") in BUTTON: (gui.mouseDown if k == "d" else gui.mouseUp)(px, py, button=BUTTON[m["b"]])
+        return px, py
     elif k == "w":
         dy, dx = m.get("dy"), m.get("dx")
         if dy in (-1, 1): gui.scroll(-dy * 3)
@@ -66,7 +67,10 @@ def trusted():
     """macOS drops clicks/keys from a program without Accessibility permission, silently. True elsewhere."""
     if not MAC: return True
     import ctypes
-    try: return bool(ctypes.cdll.LoadLibrary("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices").AXIsProcessTrusted())
+    try:
+        f = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/ApplicationServices.framework/ApplicationServices").AXIsProcessTrusted
+        f.restype = ctypes.c_bool   # returns a 1-byte Boolean; read as the default int, leftover register bits made "no" look like "yes"
+        return f()
     except Exception: return True   # cannot tell -> do not block
 
 
@@ -99,12 +103,23 @@ async def main():
     async def handle(ws):
         print("page connected", flush=True)
         await ws.send(json.dumps({"trusted": trusted()}))
-        async for raw in ws:
-            try:
-                m = json.loads(raw)
-                if isinstance(m, dict): act(m, pyautogui)
-            except Exception as e:   # one bad event must not drop the session
-                print("skip:", e)
+        st = {"rx": 0, "moved": None, "err": ""}   # shown on the controlling side, so a dead mouse explains itself
+
+        async def report():
+            while True:
+                await asyncio.sleep(1); await ws.send(json.dumps({"trusted": trusted(), **st}))
+        rep = asyncio.ensure_future(report())
+        try:
+            async for raw in ws:
+                try:
+                    m = json.loads(raw)
+                    if not isinstance(m, dict): continue
+                    to = act(m, pyautogui); st["rx"] += 1
+                    # the real test of permission: did the pointer actually get there (macOS drops events silently)
+                    if to and m.get("k") == "m": st["moved"] = max(abs(a - b) for a, b in zip(pyautogui.position(), to)) <= 2
+                except Exception as e:   # one bad event must not drop the session
+                    st["err"] = repr(e)[:120]; print("skip:", e)
+        finally: rep.cancel()
         print("page disconnected", flush=True)
 
     from websockets.datastructures import Headers
