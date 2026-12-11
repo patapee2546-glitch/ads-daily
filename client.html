@@ -145,7 +145,8 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
     <div class="key"><span class="kf">ผู้หญิง</span><span class="km">ผู้ชาย</span><b>ตัวเลข = จำนวนการทักแชท</b></div><div class="rows" id="ag"></div></section>
 
   <div class="two">
-    <section class="card"><h2>ทักมาจากจังหวัดไหน · 30 วัน</h2><div class="rows" id="region"></div></section>
+    <section class="card"><h2>คนเห็นโฆษณาอยู่จังหวัดไหน · 30 วัน</h2><div class="rows" id="region"></div>
+      <p class="legend" style="margin-top:12px">จำนวนคนที่เห็นโฆษณาในแต่ละจังหวัด · Meta ไม่แยกการทักแชทรายจังหวัด</p></section>
     <section class="card"><h2>Facebook หรือ Instagram · 30 วัน</h2><div class="rows" id="apps"></div>
       <p class="legend" style="margin-top:12px">ส่วนแบ่งการทักแชทและต้นทุนเฉลี่ยต่อการทักแชทของแต่ละแอป</p></section>
   </div>
@@ -272,7 +273,8 @@ function paintWho(I) {
     WHO = ` กลุ่มที่ทักเข้ามามากที่สุดใน 30 วันคือ${who} คิดเป็น ${pc(best[3], total)}% ของการทักแชททั้งหมด`; }
   const bars = (rows, label) => { const t = rows.reduce((x, r) => x + r[2], 0), mx = Math.max(...rows.map(r => r[2]), 1);
     return rows.map(([k, s, c]) => `<div class="row"><span title="${esc(label(k))}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label(k))}</span><div class="c-1" style="height:16px;width:${c / mx * 100}%"></div><span class="v">${c} แชท · ${pc(c, t)}%${c ? ' · ' + baht(s / c) : ''}</span></div>`).join('') || '<p class="legend">ยังไม่มีข้อมูล</p>'; };
-  $('#region').innerHTML = bars(I.region.map(r => [r[0], +r[1], +r[2]]).filter(r => r[2] > 0).sort((a, b) => b[2] - a[2]).slice(0, 6), prov);
+  { const rg = I.region.map(r => [prov(r[0]), +r[2]]).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]), t = rg.reduce((x, r) => x + r[1], 0), mx = rg[0]?.[1] || 1;
+    $('#region').innerHTML = rg.slice(0, 6).map(([k, n]) => `<div class="row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="c-1" style="height:16px;width:${n / mx * 100}%"></div><span class="v">${n.toLocaleString('th-TH')} คน · ${pc(n, t)}%</span></div>`).join('') || '<p class="legend">ยังไม่มีข้อมูล</p>'; }
   $('#region').querySelectorAll('.row').forEach(r => r.style.gridTemplateColumns = '120px 1fr 150px');
   $("#apps").innerHTML = bars(I.app.map(r => [r[0], +r[1], +r[2]]).filter(r => r[2] > 0).sort((a, b) => b[2] - a[2]), k => APP[k] || k);
   $("#apps").querySelectorAll('.row').forEach(r => r.style.gridTemplateColumns = '100px 1fr 150px');
