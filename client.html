@@ -88,14 +88,21 @@ main{max-width:880px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:16px}
 .vids td:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .good{color:var(--ok);font-weight:600}
 .eng{font-size:12px;color:var(--text-3);margin-top:2px}
-.fn{display:grid;gap:14px}
-.fn-band{margin:0 auto;padding:14px 16px;color:#fff;text-align:center;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,22px 100%);border-radius:6px}
-.fn-band b{display:block;font-size:16px}.fn-band span{font-size:13px;opacity:.9}
-.fn-top{display:grid;gap:8px;margin:2px auto 0}
-.fn-ad{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line-2);border-radius:10px;font-size:14px}
-.fn-ad .rk{font-weight:700;color:var(--text-3)}.fn-ad .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fn-ad .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.fn-ad .n small{display:block;color:var(--text-3);font-size:12px}
-.fn-none{font-size:13px;color:var(--text-3);text-align:center}
+.fn{display:grid;gap:6px}
+.fn-step{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,2.2fr);gap:18px;align-items:center;padding:18px 20px;border:1px solid var(--line-2);border-radius:18px;background:var(--tint)}
+.fn-pill{display:inline-block;padding:2px 10px;border-radius:999px;background:var(--accent);color:#fff;font:700 11px var(--sans);letter-spacing:.08em}
+.fn-step h3{margin:8px 0 4px;font-size:22px;line-height:1.2}.fn-step p{margin:0;font-size:13px;color:var(--text-2)}
+.fn-step .st{margin-top:8px;font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums}
+.fn-ads{display:grid;grid-template-columns:repeat(3,minmax(0,150px));gap:12px;justify-content:center}
+.fn-ad{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;min-width:0}
+.fn-ad .im{width:100%;aspect-ratio:3/4;border-radius:12px;border:2px solid var(--accent);overflow:hidden;background:var(--hover);display:grid;place-items:center;color:var(--text-3);font-size:12px}
+.fn-ad img{width:100%;height:100%;object-fit:cover;display:block}
+.fn-ad .t{font-size:12.5px;font-weight:600;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fn-ad .n{padding:2px 10px;border-radius:999px;background:var(--accent-tint-2,var(--hover));font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fn-ad small{font-size:11.5px;color:var(--text-3)}
+.fn-empty{grid-column:1/-1;padding:28px;border:1px dashed var(--line-2);border-radius:12px;text-align:center;color:var(--text-3);font-size:13px}
+.fn-arrow{width:0;height:0;margin:0 auto;border-left:12px solid transparent;border-right:12px solid transparent;border-top:10px solid var(--accent);opacity:.8}
+@media (max-width:640px){.fn-step{grid-template-columns:1fr;margin-inline:0!important}.fn-ads{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .note{font-size:12px;color:var(--text-3);line-height:1.6}
 .gate{min-height:100vh;display:grid;place-items:center;padding:16px}
 .gate[hidden],main[hidden]{display:none}
@@ -122,7 +129,7 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
   </div>
 </div>
 <main id="app" hidden>
-  <div class="top">
+  <div class="top" id="clinicHead">
     <div><h1 id="cName"></h1><p>รายงานโฆษณา Facebook ดูแลโดย ADSIDEA</p></div>
     <span class="who" style="margin-left:auto"><select class="pick" id="pick" aria-label="เลือกคลินิก" hidden></select><span id="who"></span><button class="link" id="out" type="button">ออกจากระบบ</button></span>
   </div>
@@ -148,7 +155,7 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
 
   <section class="card"><h2>ชิ้นงานโฆษณาที่ได้คนทักมากสุด (30 วัน)</h2><div class="ads" id="ads"></div></section>
 
-  <section class="card" id="fnCard" hidden><h2>เส้นทางลูกค้า 3 ขั้น และสื่อที่ได้ผลที่สุดในแต่ละขั้น (90 วัน)</h2>
+  <section class="card" id="fnCard" hidden><h2>เส้นทางลูกค้า และสื่อที่ได้แชทมากที่สุดในแต่ละขั้น (90 วัน)</h2>
     <p class="hl" id="fnHl"></p><div class="fn" id="fn"></div>
     <p class="legend" style="margin-top:12px">ระบบจัดแอดเข้าขั้นจากคำในชื่อแอด ถ้าชื่อไม่บอก จะอ่านจากช่วงต้นของข้อความแอด สื่อที่ได้ผลที่สุดคือสื่อที่ได้แชทมากที่สุดในขั้นนั้น แอดที่คัดลอกจากตัวเดียวกันนับรวมเป็นสื่อเดียว</p></section>
 
@@ -175,6 +182,7 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
   <p class="note">ระบบดึงตัวเลขจาก Meta ทุก 30 นาที ระหว่างวันจึงอาจต่างจาก Ads Manager เล็กน้อย และตัวเลขของวันนี้ยังไม่ใช่ยอดทั้งวัน "การทักแชท" คือจำนวนคนที่เริ่มทักจากโฆษณาตามที่ Meta นับ ซึ่งอาจไม่เท่ากับจำนวนลูกค้าที่คุยจริงในเพจ</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
+<script src="lead-log.js"></script>
 <script>
 const SB_URL = 'https://djkbipyedlypzzxwgxsa.supabase.co';
 const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqa2JpcHllZGx5cHp6eHdneHNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MDI2MTcsImV4cCI6MjExMDk3ODYxN30.8hBLalpyonvLHc4oOOGQOLVRhRB-DgqjGnaJW6hxM8Y';  // public anon key (same as index.html)
@@ -265,7 +273,7 @@ function paint() {
   for (const d of DAYS.slice(-56)) { const w = new Date(d[0] + 'T00:00').getDay(); acc[w][0] += d[2]; acc[w][1]++; }
   const avg = acc.map(([c, n]) => n ? c / n : 0), max = Math.max(...avg, 0.01);
   $('#wk').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(w => `<div class="r${avg[w] >= max * .9 ? ' hi' : ''}"><span>${W[w]}</span><div class="bar" style="width:${avg[w] / max * 100}%"></div><span class="v">${avg[w].toFixed(1)} แชท/วัน</span></div>`).join('');
-  paintWho(R.insights); paintVideos(ADS); paintFunnel(R.ads);
+  paintWho(R.insights); paintVideos(ADS); paintFunnel(R.ads, R.funnel, R.insights?.thumbs);
   if (DAYS.length) show(range); else $('#summary').textContent = 'ยังไม่มีข้อมูลโฆษณาของคลินิกนี้';
 }
 const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
@@ -308,36 +316,42 @@ function paintVideos(ads) {
   $('#vids').innerHTML = v.sort((a, b) => b.res90 - a.res90 || b.h - a.h).slice(0, 8).map(a => `<tr><td title="${esc(clean(a.name))}">${esc(clean(a.name))}</td>${cell(a, 'h')}${cell(a, 'half')}${cell(a, 'end')}<td>${a.res90.toLocaleString('th-TH')}</td></tr>`).join('')
     + `<tr><td style="color:var(--text-3)">ค่าเฉลี่ยวิดีโอทั้งหมด</td><td>${(avg.h * 100).toFixed(0)}%</td><td>${(avg.half * 100).toFixed(1)}%</td><td>${(avg.end * 100).toFixed(1)}%</td><td></td></tr>`;
 }
-// 3-step funnel, top -> bottom. Same idea as the team's 5-step funnel in index.html (FUNNEL_DEFAULT / stepOf), folded
-// into 3: an ad goes to the LOWEST step whose words appear in its name; only if the name says nothing is the first
-// 160 characters of the copy read the same way (an offer line is more specific than "doctor").
+// funnel steps, top -> bottom: the clinic's own steps when the team set them (clinics.funnel, edited under the funnel
+// in index.html), else this 3-step default. Same rule as stepOf in index.html: an ad goes to the LOWEST step whose words
+// appear in its name; only if the name says nothing is the first 160 characters of the copy read the same way.
 // ponytail: keyword rules; ads matching no step are left out and counted in the headline.
 const FUNNEL = [
-  {name: 'ดึงความสนใจ', sub: 'ให้ความรู้ และพูดถึงปัญหาที่เจอ', col: 'oklch(52% 0.13 250)',
-   rx: /รู้หรือไม่|สาเหตุ|เคล็ดลับ|ให้ความรู้|\bep\s?\d|ปัญหา|เทรนด์|ทำไม|วิธี|คืออะไร|ต่างกันยังไง/i},
-  {name: 'สร้างความเชื่อมั่น', sub: 'คุณหมอ รีวิว ภาพก่อนหลัง ตอบข้อกังวล', col: 'oklch(52% 0.12 175)',
+  {name: 'ดึงความสนใจ', sub: 'ให้ความรู้ และพูดถึงปัญหาที่เจอ', rx: /รู้หรือไม่|สาเหตุ|เคล็ดลับ|ให้ความรู้|\bep\s?\d|ปัญหา|เทรนด์|ทำไม|วิธี|คืออะไร|ต่างกันยังไง/i},
+  {name: 'สร้างความเชื่อมั่น', sub: 'คุณหมอ รีวิว ภาพก่อนหลัง ตอบข้อกังวล',
    rx: /หมอ|แพทย์|ผู้เชี่ยวชาญ|มาตรฐาน|เคสยาก|ประสบการณ์|รางวัล|เครื่อง|เทคโนโลยี|รีวิว|review|ผลลัพธ์|อัปเดต|อัพเดท|เคสจริง|คนไข้|ลูกค้าจริง|หลังทำ|ก่อน\s*[-–/]?\s*หลัง|before|after|ปลอดภัย|เจ็บ|พักฟื้น|กังวล|ความจริง/i},
-  {name: 'ปิดการขาย', sub: 'โปรโมชั่น ราคา จองคิว', col: 'oklch(55% 0.15 35)',
-   rx: /ราคา|฿|บาท|โปร(?!แกรม)|เริ่มต้น|จองคิว|ผ่อน|ส่วนลด|ลด\s?\d|\d[\d,]{2,}\s*\.?-|ฟรี|แถม/i},
+  {name: 'ปิดการขาย', sub: 'โปรโมชั่น ราคา จองคิว', rx: /ราคา|฿|บาท|โปร(?!แกรม)|เริ่มต้น|จองคิว|ผ่อน|ส่วนลด|ลด\s?\d|\d[\d,]{2,}\s*\.?-|ฟรี|แถม/i},
 ];
-const stepOf = a => { const find = t => { for (let i = FUNNEL.length - 1; i >= 0; i--) if (FUNNEL[i].rx.test(t)) return i + 1; return 0; };
+// the team's words are a plain list (a|b, commas or new lines); "โปร" never matches "โปรแกรม"
+const kwRx = kw => { const ws = String(kw || '').split(/[|,\n]/).map(w => w.trim()).filter(Boolean).map(w => w.replace(/[.*+?^${}()[\]\\]/g, '\\$&') + (w === 'โปร' ? '(?!แกรม)' : ''));
+  return ws.length ? new RegExp(ws.join('|'), 'i') : null; };
+const stepOf = (a, steps) => { const find = t => { for (let i = steps.length - 1; i >= 0; i--) if (steps[i].rx?.test(t)) return i + 1; return 0; };
   return find(a.name || '') || find(String(a.body || '').slice(0, 160)); };
-console.assert(stepOf({name: 'รีวิวผลลัพธ์เคสโปรแกรมปลูกผม'}) === 2 && stepOf({name: 'VDO I เคสยากแบบนี้... ต้องจบที่หมอเบญ'}) === 2 && stepOf({name: 'โปร 50u ราคา 1,910.-'}) === 3
-  && stepOf({name: 'ทำไมช่วงนี้ โฆษณา Long Hair เยอะจัง'}) === 1 && stepOf({name: 'x', body: 'รีวิวจริง'}) === 2 && stepOf({name: 'x', body: 'สวัสดี'}) === 0, 'funnel steps');
-function paintFunnel(ads) {
-  const S = FUNNEL.map(() => ({spend: 0, res: 0, m: new Map()})); let off = 0;
-  for (const a of ads) { const s = +a.spend90, r = +a.res90; if (!s) continue; const i = stepOf(a) - 1; if (i < 0) { off++; continue; }
-    const st = S[i], k = clean(a.name), o = st.m.get(k); st.spend += s; st.res += r;
-    if (o) { o.spend += s; o.res += r; } else st.m.set(k, {name: k, spend: s, res: r}); }
+console.assert(stepOf({name: 'รีวิวผลลัพธ์เคสโปรแกรมปลูกผม'}, FUNNEL) === 2 && stepOf({name: 'โปร 50u ราคา 1,910.-'}, FUNNEL) === 3
+  && stepOf({name: 'ทำไมช่วงนี้ โฆษณา Long Hair'}, FUNNEL) === 1 && stepOf({name: 'x', body: 'รีวิวจริง'}, FUNNEL) === 2 && stepOf({name: 'x', body: 'สวัสดี'}, FUNNEL) === 0
+  && stepOf({name: 'โปรแกรมดูแล'}, [{rx: kwRx('โปร|ราคา')}]) === 0, 'funnel steps');
+function paintFunnel(ads, own, thumbs = {}) {
+  const steps = own?.length ? own.map(s => ({name: s.name, sub: String(s.sub || '').replace(/\s*·\s*/g, ' '), rx: kwRx(s.kw)})) : FUNNEL;
+  const S = steps.map(() => ({spend: 0, res: 0, m: new Map()})); let off = 0;
+  for (const a of ads) { const s = +a.spend90, r = +a.res90; if (!s) continue; const i = stepOf(a, steps) - 1; if (i < 0) { off++; continue; }
+    const st = S[i], k = clean(a.name), o = st.m.get(k), im = thumbs[a.ad_id]; st.spend += s; st.res += r;
+    if (o) { o.spend += s; o.res += r; o.im ||= im; } else st.m.set(k, {name: k, spend: s, res: r, im}); }
   $('#fnCard').hidden = !S.some(s => s.spend); if ($('#fnCard').hidden) return;
-  $('#fn').innerHTML = FUNNEL.map((f, i) => { const s = S[i], w = 100 - i * 16;
+  const inset = i => `${Math.min(i * 4, 16)}%`;
+  $('#fn').innerHTML = steps.map((f, i) => { const s = S[i];
     const top = [...s.m.values()].filter(a => a.res > 0).sort((x, y) => y.res - x.res || x.spend / x.res - y.spend / y.res).slice(0, 3);
-    return `<div><div class="fn-band" style="width:${w}%;background:${f.col}"><b>ขั้น ${i + 1} ${f.name}</b><span>${f.sub}</span><br>
-      <span>${s.res ? `${s.res.toLocaleString('th-TH')} แชท เฉลี่ย ${baht(s.spend / s.res)} ต่อแชท` : s.spend ? `ใช้ ${baht(s.spend)} ยังไม่มีแชท` : 'ยังไม่มีแอดในขั้นนี้'}</span></div>
-      <div class="fn-top" style="width:${w}%">${top.map((a, j) => `<div class="fn-ad"><span class="rk">${j + 1}</span><span class="t" title="${esc(a.name)}">${esc(a.name)}</span>
-        <span class="n">${a.res.toLocaleString('th-TH')} แชท<small>${baht(a.spend / a.res)} ต่อแชท</small></span></div>`).join('')}</div></div>`; }).join('');
-  const best = S.map((s, i) => [i, s.res ? s.spend / s.res : null]).filter(x => x[1] && S[x[0]].res >= 5).sort((x, y) => x[1] - y[1])[0];
-  $('#fnHl').innerHTML = (best ? `ขั้น<b>${FUNNEL[best[0]].name}</b>ได้แชทถูกที่สุด ${baht(best[1])} ต่อแชท` : '') + (off ? ` มีแอด ${off} ตัวที่ระบบจัดเข้าขั้นไม่ได้ จึงไม่ได้นับรวม` : '');
+    return `${i ? '<div class="fn-arrow" aria-hidden="true"></div>' : ''}<div class="fn-step" style="margin-inline:${inset(i)}">
+      <div><span class="fn-pill">STEP ${i + 1}</span><h3>${esc(f.name)}</h3><p>${esc(f.sub)}</p>
+        <div class="st">${s.res ? `${s.res.toLocaleString('th-TH')} แชท เฉลี่ย ${baht(s.spend / s.res)} ต่อแชท` : s.spend ? `ใช้ ${baht(s.spend)} ยังไม่มีแชท` : ''}</div></div>
+      <div class="fn-ads">${top.map(a => `<div class="fn-ad"><div class="im">${a.im ? `<img src="${esc(a.im)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : 'ไม่มีภาพ'}</div>
+        <div class="t" title="${esc(a.name)}">${esc(a.name)}</div><span class="n">${a.res.toLocaleString('th-TH')} แชท</span><small>${baht(a.spend / a.res)} ต่อแชท</small></div>`).join('')
+        || '<div class="fn-empty">ยังไม่มีสื่อที่ได้แชทในขั้นนี้</div>'}</div></div>`; }).join('');
+  const best = S.map((s, i) => [i, s.res >= 5 ? s.spend / s.res : null]).filter(x => x[1]).sort((x, y) => x[1] - y[1])[0];
+  $('#fnHl').innerHTML = (best ? `ขั้น<b>${esc(steps[best[0]].name)}</b>ได้แชทถูกที่สุด ${baht(best[1])} ต่อแชท` : '') + (off ? ` มีแอด ${off} ตัวที่ระบบจัดเข้าขั้นไม่ได้ จึงไม่ได้นับรวม` : '');
 }
 function gate(msg = '', err = '', signedIn = false) {
   $('#app').hidden = true; $('#gate').hidden = false;
@@ -348,7 +362,7 @@ async function load(clinic) {
   if (error) return gate('', 'โหลดรายงานไม่ได้ ลองใหม่อีกครั้ง (' + error.message + ')', true);
   if (data.error === 'no_access') return gate(`บัญชี ${data.email} ยังไม่ได้รับสิทธิ์ดูรายงาน`, 'แจ้งทีม ADSIDEA ให้เพิ่ม Gmail นี้ หรือเข้าด้วย Gmail ที่แจ้งไว้', true);
   if (data.error) return gate('', 'เข้าสู่ระบบไม่สำเร็จ', false);
-  R = data; $('#gate').hidden = true; $('#app').hidden = false; paint();
+  R = data; $('#gate').hidden = true; $('#app').hidden = false; paint(); window.leadLog?.(sb, data.clinic.id);
 }
 $('#gGoogle').onclick = async () => {
   const {error} = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname, queryParams: {prompt: 'select_account'}}});
