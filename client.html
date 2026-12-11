@@ -103,6 +103,10 @@ main{max-width:880px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:16px}
 .fn-empty{grid-column:1/-1;padding:28px;border:1px dashed var(--line-2);border-radius:12px;text-align:center;color:var(--text-3);font-size:13px}
 .fn-arrow{width:0;height:0;margin:0 auto;border-left:12px solid transparent;border-right:12px solid transparent;border-top:10px solid var(--accent);opacity:.8}
 @media (max-width:640px){.fn-step{grid-template-columns:1fr;margin-inline:0!important}.fn-ads{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.sw h3{margin:0 0 8px;font-size:15px}.sw ul{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px;line-height:1.55}
+.sw .plus h3{color:var(--ok)}.sw .minus h3{color:oklch(72% 0.15 60)}
+@media (max-width:640px){.sw{grid-template-columns:1fr}}
 .note{font-size:12px;color:var(--text-3);line-height:1.6}
 .gate{min-height:100vh;display:grid;place-items:center;padding:16px}
 .gate[hidden],main[hidden]{display:none}
@@ -139,6 +143,9 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
     <p id="rangeTxt"></p></div>
 
   <section class="card"><h2>สรุปช่วงนี้</h2><p class="sum" id="summary"></p></section>
+
+  <section class="card" id="swCard" hidden><h2>จุดแข็ง และจุดที่ควรเสริม (30 วันล่าสุด)</h2>
+    <div class="sw"><div class="plus"><h3>จุดแข็ง</h3><ul id="swPlus"></ul></div><div class="minus"><h3>จุดที่ควรเสริม</h3><ul id="swMinus"></ul></div></div></section>
 
   <section class="kpis" aria-label="สรุปตัวเลข">
     <div class="card kpi"><div class="l">งบโฆษณาที่ใช้ไป</div><div class="v" id="kSpend"></div><div class="s" id="kSpendS"></div></div>
@@ -275,7 +282,7 @@ function paint() {
   for (const d of DAYS.slice(-56)) { const w = new Date(d[0] + 'T00:00').getDay(); acc[w][0] += d[2]; acc[w][1]++; }
   const avg = acc.map(([c, n]) => n ? c / n : 0), max = Math.max(...avg, 0.01);
   $('#wk').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(w => `<div class="r${avg[w] >= max * .9 ? ' hi' : ''}"><span>${W[w]}</span><div class="bar" style="width:${avg[w] / max * 100}%"></div><span class="v">${avg[w].toFixed(1)} แชท/วัน</span></div>`).join('');
-  paintWho(R.insights); paintVideos(ADS); paintFunnel(R.ads, R.funnel, R.insights?.thumbs);
+  paintWho(R.insights); paintVideos(ADS); const FN = paintFunnel(R.ads, R.funnel, R.insights?.thumbs); paintSW(ADS, FN);
   if (DAYS.length) show(range); else $('#summary').textContent = 'ยังไม่มีข้อมูลโฆษณาของคลินิกนี้';
 }
 const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
@@ -342,7 +349,7 @@ function paintFunnel(ads, own, thumbs = {}) {
   for (const a of ads) { const s = +a.spend90, r = +a.res90; if (!s) continue; const i = stepOf(a, steps) - 1; if (i < 0) { off++; continue; }
     const st = S[i], k = clean(a.name), o = st.m.get(k), im = thumbs[a.ad_id]; st.spend += s; st.res += r;
     if (o) { o.spend += s; o.res += r; o.im ||= im; } else st.m.set(k, {name: k, spend: s, res: r, im}); }
-  $('#fnCard').hidden = !S.some(s => s.spend); if ($('#fnCard').hidden) return;
+  $('#fnCard').hidden = !S.some(s => s.spend); if ($('#fnCard').hidden) return {steps, S};
   const inset = i => `${Math.min(i * 4, 16)}%`;
   $('#fn').innerHTML = steps.map((f, i) => { const s = S[i];
     const top = [...s.m.values()].filter(a => a.res > 0).sort((x, y) => y.res - x.res || x.spend / x.res - y.spend / y.res).slice(0, 3);
@@ -354,6 +361,40 @@ function paintFunnel(ads, own, thumbs = {}) {
         || '<div class="fn-empty">ยังไม่มีสื่อที่ได้แชทในขั้นนี้</div>'}</div></div>`; }).join('');
   const best = S.map((s, i) => [i, s.res >= 5 ? s.spend / s.res : null]).filter(x => x[1]).sort((x, y) => x[1] - y[1])[0];
   $('#fnHl').innerHTML = (best ? `ขั้น<b>${esc(steps[best[0]].name)}</b>ได้แชทถูกที่สุด ${baht(best[1])} ต่อแชท` : '') + (off ? ` มีแอด ${off} ตัวที่ระบบจัดเข้าขั้นไม่ได้ จึงไม่ได้นับรวม` : '');
+  return {steps, S};
+}
+// strengths / things to add, last 30 full days vs the 30 before. Facts from this page only; wording never blames the
+// clinic or the team. ponytail: fixed thresholds (±10% change, frequency 3, 1.3× cost gaps); tune once clients react.
+function paintSW(ads, fn) {
+  const plus = [], minus = [], cur = DAYS.slice(-30), prev = DAYS.slice(-60, -30);
+  const s = sum(cur, 1), c = sum(cur, 2), ps = sum(prev, 1), pcn = sum(prev, 2), chg = (a, b) => Math.round((a - b) / b * 100);
+  if (c && pcn) { const d = chg(c, pcn); if (d >= 10) plus.push(`จำนวนการทักแชทเพิ่มขึ้น ${d}% จาก 30 วันก่อนหน้า (${pcn.toLocaleString('th-TH')} เป็น ${c.toLocaleString('th-TH')} แชท)`);
+    else if (d <= -10) minus.push(`จำนวนการทักแชทลดลง ${-d}% จาก 30 วันก่อนหน้า (${pcn.toLocaleString('th-TH')} เป็น ${c.toLocaleString('th-TH')} แชท)`); }
+  if (c && pcn) { const d = chg(s / c, ps / pcn); if (d <= -10) plus.push(`ต้นทุนต่อแชทถูกลง ${-d}% เหลือ ${baht(s / c)} ต่อแชท`);
+    else if (d >= 10) minus.push(`ต้นทุนต่อแชทสูงขึ้น ${d}% เป็น ${baht(s / c)} ต่อแชท ช่วงนี้การแข่งขันในระบบโฆษณาสูงขึ้น ควรเพิ่มสื่อใหม่ให้ระบบได้ทดสอบ`); }
+  const top = TOP[0]; if (top && c && top.res >= 5 && top.spend / top.res <= s / c * .8)
+    plus.push(`สื่อ "${clean(top.name)}" ได้แชทถูกกว่าค่าเฉลี่ยของคลินิก ${Math.round((1 - top.spend / top.res / (s / c)) * 100)}% เป็นแนวที่ควรทำต่อ`);
+  if (fn?.S) { const ok = fn.S.map((x, i) => [i, x]).filter(([, x]) => x.res >= 5), all = fn.S.reduce((t, x) => t + x.res, 0);
+    const lo = ok.slice().sort((a, b) => a[1].spend / a[1].res - b[1].spend / b[1].res);
+    if (lo.length >= 2 && lo[lo.length - 1][1].spend / lo[lo.length - 1][1].res >= lo[0][1].spend / lo[0][1].res * 1.3)
+      plus.push(`สื่อแนว${fn.steps[lo[0][0]].name}ได้แชทถูกที่สุด ${baht(lo[0][1].spend / lo[0][1].res)} ต่อแชท`);
+    fn.S.forEach((x, i) => { const n = [...x.m.values()].filter(a => a.res > 0).length;
+      if (all && n < 2) minus.push(`ขั้น${fn.steps[i].name}มีสื่อที่ได้แชท${n ? 'แค่ชิ้นเดียว' : 'ยังไม่มี'} ควรเพิ่มสื่อแนวนี้อีก 2 ถึง 3 ชิ้น`); }); }
+  const I = R.insights;
+  if (I) { if (+I.frequency >= 3) minus.push(`คนเห็นโฆษณาเฉลี่ยคนละ ${(+I.frequency).toFixed(1)} ครั้ง เริ่มเห็นซ้ำ ควรเปลี่ยนสื่อใหม่ให้คนไม่เบื่อ`);
+    const app = Object.fromEntries((I.app || []).map(r => [r[0], [+r[1], +r[2]]])), f = app.facebook, ig = app.instagram;
+    if (f?.[1] >= 5 && ig?.[1] >= 5) { const fc = f[0] / f[1], ic = ig[0] / ig[1];
+      if (ic <= fc * .8) plus.push(`Instagram ได้แชทถูกกว่า Facebook (${baht(ic)} เทียบกับ ${baht(fc)} ต่อแชท)`);
+      else if (ic >= fc * 1.3) minus.push(`Instagram ได้แชทแพงกว่า Facebook (${baht(ic)} เทียบกับ ${baht(fc)} ต่อแชท) สื่อแนวตั้งแบบ Reels ช่วยให้ Instagram ได้ผลดีขึ้น`); } }
+  const v = ads.filter(a => a.v3s > 0 && a.imp >= 1000);
+  if (v.length >= 2) { const T = v.reduce((x, a) => [x[0] + a.v3s, x[1] + a.imp], [0, 0]), avg = T[0] / T[1], b = v.slice().sort((x, y) => y.v3s / y.imp - x.v3s / x.imp)[0];
+    if (b.v3s / b.imp >= avg * 1.5) plus.push(`วิดีโอ "${clean(b.name)}" ดึงคนให้หยุดดูได้ ${Math.round(b.v3s / b.imp * 100)}% สูงกว่าค่าเฉลี่ยวิดีโอของคลินิก (${Math.round(avg * 100)}%)`);
+    if (avg < .1) minus.push(`วิดีโอส่วนใหญ่มีคนหยุดดูไม่ถึง 10% ช่วง 3 วินาทีแรกควรเปิดด้วยภาพหรือคำถามที่สะดุดตา`); }
+  const T = R.today; if (T?.balance != null && +T.run_budget > 0 && T.balance / T.run_budget < 3)
+    minus.push(`เงินในบัญชีโฆษณาเหลือ ${baht(T.balance)} พอรันอีกประมาณ ${Math.floor(T.balance / T.run_budget)} วัน ควรเติมเงินก่อนโฆษณาหยุด`);
+  $('#swCard').hidden = !plus.length && !minus.length;
+  $('#swPlus').innerHTML = plus.slice(0, 4).map(x => `<li>${esc(x)}</li>`).join('') || '<li>ยังไม่มีจุดที่โดดเด่นชัดในช่วงนี้</li>';
+  $('#swMinus').innerHTML = minus.slice(0, 4).map(x => `<li>${esc(x)}</li>`).join('') || '<li>ยังไม่มีจุดที่ต้องเสริมเร่งด่วน</li>';
 }
 function gate(msg = '', err = '', signedIn = false) {
   $('#app').hidden = true; $('#gate').hidden = false;
