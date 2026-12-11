@@ -88,12 +88,14 @@ main{max-width:880px;margin:0 auto;padding:24px 16px 48px;display:grid;gap:16px}
 .vids td:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .good{color:var(--ok);font-weight:600}
 .eng{font-size:12px;color:var(--text-3);margin-top:2px}
-.ang{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
-.ang th{font-weight:500;color:var(--text-3);font-size:12px;text-align:right;padding:6px 8px;border-bottom:1px solid var(--line-2)}
-.ang td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line-2);white-space:nowrap}
-.ang th:first-child,.ang td:first-child{text-align:left;white-space:normal}
-.ang small{display:block;color:var(--text-3);font-size:12px}
-.ang .best{color:var(--ok);font-weight:600}
+.fn{display:grid;gap:14px}
+.fn-band{margin:0 auto;padding:14px 16px;color:#fff;text-align:center;clip-path:polygon(0 0,100% 0,calc(100% - 22px) 100%,22px 100%);border-radius:6px}
+.fn-band b{display:block;font-size:16px}.fn-band span{font-size:13px;opacity:.9}
+.fn-top{display:grid;gap:8px;margin:2px auto 0}
+.fn-ad{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border:1px solid var(--line-2);border-radius:10px;font-size:14px}
+.fn-ad .rk{font-weight:700;color:var(--text-3)}.fn-ad .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fn-ad .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.fn-ad .n small{display:block;color:var(--text-3);font-size:12px}
+.fn-none{font-size:13px;color:var(--text-3);text-align:center}
 .note{font-size:12px;color:var(--text-3);line-height:1.6}
 .gate{min-height:100vh;display:grid;place-items:center;padding:16px}
 .gate[hidden],main[hidden]{display:none}
@@ -142,17 +144,17 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
     <div class="chart" id="chart" role="img"></div><div class="axis" id="axis"></div>
     <details class="tbl"><summary>ดูเป็นตาราง</summary><table><thead><tr><th>วันที่</th><th>งบที่ใช้</th><th>ทักแชท</th><th>ต้นทุน/แชท</th></tr></thead><tbody id="tbody"></tbody></table></details></section>
 
-  <section class="card"><h2>วันไหนคนทักเยอะ (เฉลี่ย 8 สัปดาห์)</h2><p class="legend">เตรียมแอดมินตอบแชทให้พร้อมในวันที่คนทักเยอะ</p><div class="wk" id="wk"></div></section>
+  <section class="card"><h2>วันไหนคนทักเยอะ (เฉลี่ย 8 สัปดาห์)</h2><p class="legend">วันที่คนทักเยอะควรมีแอดมินพร้อมตอบแชท</p><div class="wk" id="wk"></div></section>
 
   <section class="card"><h2>ชิ้นงานโฆษณาที่ได้คนทักมากสุด (30 วัน)</h2><div class="ads" id="ads"></div></section>
 
-  <section class="card" id="angCard" hidden><h2>มุมขายแบบไหนได้ผล (90 วัน)</h2><p class="hl" id="angHl"></p>
-    <div style="overflow-x:auto"><table class="ang"><thead><tr><th>มุมขาย</th><th>คนที่ยังไม่รู้จักคลินิก<br>(แอดตัวเปิด)</th><th>คนที่เคยเห็นหรือเคยทัก<br>(แอดตามซ้ำ)</th></tr></thead><tbody id="ang"></tbody></table></div>
-    <p class="legend" style="margin-top:12px">ต้นทุนต่อการทักแชท และจำนวนแชทในวงเล็บ ตัวเลขสีเขียว = ถูกกว่าค่าเฉลี่ยของคลินิกในกลุ่มนั้น 10% ขึ้นไป แยกมุมขายจากคำในชื่อและช่วงต้นของข้อความแอด แอดหนึ่งตัวอาจมีหลายมุมขาย ช่องว่าง = ใช้งบมุมนี้น้อยเกินจะสรุป</p></section>
+  <section class="card" id="fnCard" hidden><h2>เส้นทางลูกค้า 3 ขั้น และสื่อที่ได้ผลที่สุดในแต่ละขั้น (90 วัน)</h2>
+    <p class="hl" id="fnHl"></p><div class="fn" id="fn"></div>
+    <p class="legend" style="margin-top:12px">ระบบจัดแอดเข้าขั้นจากคำในชื่อแอด ถ้าชื่อไม่บอก จะอ่านจากช่วงต้นของข้อความแอด สื่อที่ได้ผลที่สุดคือสื่อที่ได้แชทมากที่สุดในขั้นนั้น แอดที่คัดลอกจากตัวเดียวกันนับรวมเป็นสื่อเดียว</p></section>
 
   <div id="aud" hidden>
   <section class="card"><h2>ใครทักเข้ามา เพศและอายุ (30 วัน)</h2><p class="hl" id="agHl"></p>
-    <div class="key"><span class="kf">ผู้หญิง</span><span class="km">ผู้ชาย</span><b>ตัวเลข = จำนวนการทักแชท</b></div><div class="rows" id="ag"></div></section>
+    <div class="key"><span class="kf">ผู้หญิง</span><span class="km">ผู้ชาย</span><b>ตัวเลขคือจำนวนการทักแชท</b></div><div class="rows" id="ag"></div></section>
 
   <div class="two">
     <section class="card"><h2>คนเห็นโฆษณาอยู่จังหวัดไหน (30 วัน)</h2><div class="rows" id="region"></div>
@@ -162,15 +164,15 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
   </div>
 
   <section class="card"><h2>คนเห็นโฆษณา (30 วัน)</h2>
-    <div class="two"><div><div class="big" id="reach"></div><div class="legend">คน (นับคนซ้ำครั้งเดียว)</div></div>
+    <div class="two"><div><div class="big" id="reach"></div><div class="legend">คน (คนเดียวกันเห็นหลายครั้งนับเป็นหนึ่งคน)</div></div>
     <div><div class="big" id="freq"></div><div class="legend" id="freqTxt"></div></div></div></section>
   </div>
 
   <section class="card" id="vidCard" hidden><h2>วิดีโอติดไหม (90 วัน)</h2>
-    <p class="legend">ยิ่งคนหยุดดูและดูต่อนาน วิดีโอยิ่งดึงคนได้ดี ตัวเลขสีเขียว = ดีกว่าค่าเฉลี่ยวิดีโอของคลินิก</p>
+    <p class="legend">แต่ละช่องคือสัดส่วนของคนที่เห็นวิดีโอแล้วหยุดดู 3 วินาที ดูถึงครึ่ง และดูจนจบ ตัวเลขสีเขียวดีกว่าค่าเฉลี่ยวิดีโอของคลินิก</p>
     <div style="overflow-x:auto"><table class="vids"><thead><tr><th>วิดีโอ</th><th>หยุดดู 3 วิ</th><th>ดูถึงครึ่ง</th><th>ดูจนจบ</th><th>ทักแชท</th></tr></thead><tbody id="vids"></tbody></table></div></section>
 
-  <p class="note">ตัวเลขดึงจาก Meta ทุก 30 นาที อาจต่างจาก Ads Manager เล็กน้อยระหว่างวัน "การทักแชท" คือคนที่เริ่มทักจากโฆษณาตามที่ Meta นับ อาจไม่เท่ากับจำนวนลูกค้าที่คุยจริงในเพจ ตัวเลขของวันนี้ยังไม่จบวัน</p>
+  <p class="note">ระบบดึงตัวเลขจาก Meta ทุก 30 นาที ระหว่างวันจึงอาจต่างจาก Ads Manager เล็กน้อย และตัวเลขของวันนี้ยังไม่ใช่ยอดทั้งวัน "การทักแชท" คือจำนวนคนที่เริ่มทักจากโฆษณาตามที่ Meta นับ ซึ่งอาจไม่เท่ากับจำนวนลูกค้าที่คุยจริงในเพจ</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
@@ -180,7 +182,11 @@ const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsIn
 const sb = supabase.createClient(SB_URL, SB_ANON, {auth: {storageKey: 'ads-client-auth'}});
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const clean = s => String(s || '').replace(/\s*-\s*สำเนา.*$/, '').replace(/^(Reel|VDO|Photo|IMG)\s*[I|:-]\s*/i, '').replace(/[✨📢]/g, '').trim();
+// display name of an ad: drop copy marks, format prefixes, short internal tags like "(ช)" and a trailing " | 30/01/69" relaunch date,
+// so relaunches and copies of one creative merge into one line
+const clean = s => String(s || '').replace(/\s*-\s*สำเนา.*$/, '').replace(/\s*\|\s*\d{1,2}\/\d{1,2}\/\d{2,4}\s*$/, '')
+  .replace(/^(Reel|VDO|Photo|IMG)\s*[I|:-]\s*/i, '').replace(/^\([ก-๙a-z]{1,3}\)\s*/i, '').replace(/[✨📢]/g, '').trim();
+console.assert(clean('(ช) ชาวหาดใหญ่เตรียมตัว! | 24/03/69') === 'ชาวหาดใหญ่เตรียมตัว!' && clean('VDO I ทำไม - สำเนา 2') === 'ทำไม', 'clean');
 const baht = n => '฿' + Math.round(n).toLocaleString('th-TH');
 const dm = d => new Date(d + 'T00:00').toLocaleDateString('th-TH', {day: 'numeric', month: 'short'});
 const sum = (a, i) => a.reduce((x, r) => x + r[i], 0);
@@ -215,7 +221,7 @@ function show(r) {
   const [cur, prev] = periods(r);
   if (!cur.length) return;
   const s = sum(cur, 1), c = sum(cur, 2), ps = sum(prev, 1), pc = sum(prev, 2);
-  $('#rangeTxt').textContent = `${dm(cur[0][0])} – ${dm(cur[cur.length - 1][0])}`;
+  $('#rangeTxt').textContent = `${dm(cur[0][0])} ถึง ${dm(cur[cur.length - 1][0])}`;
   $('#summary').textContent = summary(cur, prev);
   $('#kSpend').textContent = baht(s); $('#kSpendS').textContent = `เฉลี่ย ${baht(s / cur.length)}/วัน`;
   $('#kRes').textContent = c.toLocaleString('th-TH') + ' แชท'; $('#kResS').innerHTML = pct(c, pc);
@@ -259,11 +265,11 @@ function paint() {
   for (const d of DAYS.slice(-56)) { const w = new Date(d[0] + 'T00:00').getDay(); acc[w][0] += d[2]; acc[w][1]++; }
   const avg = acc.map(([c, n]) => n ? c / n : 0), max = Math.max(...avg, 0.01);
   $('#wk').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(w => `<div class="r${avg[w] >= max * .9 ? ' hi' : ''}"><span>${W[w]}</span><div class="bar" style="width:${avg[w] / max * 100}%"></div><span class="v">${avg[w].toFixed(1)} แชท/วัน</span></div>`).join('');
-  paintWho(R.insights); paintVideos(ADS); paintAngles(R.ads);
+  paintWho(R.insights); paintVideos(ADS); paintFunnel(R.ads);
   if (DAYS.length) show(range); else $('#summary').textContent = 'ยังไม่มีข้อมูลโฆษณาของคลินิกนี้';
 }
 const pc = (a, b) => b ? Math.round(a / b * 100) : 0;
-const AGE = {'13-17': '13–17', '18-24': '18–24', '25-34': '25–34', '35-44': '35–44', '45-54': '45–54', '55-64': '55–64', '65+': '65+'};
+const AGE = {'13-17': '13-17', '18-24': '18-24', '25-34': '25-34', '35-44': '35-44', '45-54': '45-54', '55-64': '55-64', '65+': '65+'};
 const APP = {facebook: 'Facebook', instagram: 'Instagram', messenger: 'Messenger', audience_network: 'แอปพันธมิตร', threads: 'Threads'};
 // Meta names provinces in English; anything not in the list (or abroad) shows as Meta wrote it
 const TH = Object.fromEntries('Bangkok:กรุงเทพฯ,Krabi:กระบี่,Kanchanaburi:กาญจนบุรี,Kalasin:กาฬสินธุ์,Kamphaeng Phet:กำแพงเพชร,Khon Kaen:ขอนแก่น,Chanthaburi:จันทบุรี,Chachoengsao:ฉะเชิงเทรา,Chon Buri:ชลบุรี,Chonburi:ชลบุรี,Chai Nat:ชัยนาท,Chaiyaphum:ชัยภูมิ,Chumphon:ชุมพร,Chiang Rai:เชียงราย,Chiang Mai:เชียงใหม่,Trang:ตรัง,Trat:ตราด,Tak:ตาก,Nakhon Nayok:นครนายก,Nakhon Pathom:นครปฐม,Nakhon Phanom:นครพนม,Nakhon Ratchasima:นครราชสีมา,Nakhon Si Thammarat:นครศรีธรรมราช,Nakhon Sawan:นครสวรรค์,Nonthaburi:นนทบุรี,Narathiwat:นราธิวาส,Nan:น่าน,Bueng Kan:บึงกาฬ,Buri Ram:บุรีรัมย์,Buriram:บุรีรัมย์,Pathum Thani:ปทุมธานี,Prachuap Khiri Khan:ประจวบคีรีขันธ์,Prachin Buri:ปราจีนบุรี,Pattani:ปัตตานี,Phra Nakhon Si Ayutthaya:พระนครศรีอยุธยา,Phayao:พะเยา,Phang Nga:พังงา,Phatthalung:พัทลุง,Phichit:พิจิตร,Phitsanulok:พิษณุโลก,Phetchaburi:เพชรบุรี,Phetchabun:เพชรบูรณ์,Phrae:แพร่,Phuket:ภูเก็ต,Maha Sarakham:มหาสารคาม,Mukdahan:มุกดาหาร,Mae Hong Son:แม่ฮ่องสอน,Yasothon:ยโสธร,Yala:ยะลา,Roi Et:ร้อยเอ็ด,Ranong:ระนอง,Rayong:ระยอง,Ratchaburi:ราชบุรี,Lop Buri:ลพบุรี,Lopburi:ลพบุรี,Lampang:ลำปาง,Lamphun:ลำพูน,Loei:เลย,Si Sa Ket:ศรีสะเกษ,Sisaket:ศรีสะเกษ,Sakon Nakhon:สกลนคร,Songkhla:สงขลา,Satun:สตูล,Samut Prakan:สมุทรปราการ,Samut Songkhram:สมุทรสงคราม,Samut Sakhon:สมุทรสาคร,Sa Kaeo:สระแก้ว,Saraburi:สระบุรี,Sing Buri:สิงห์บุรี,Sukhothai:สุโขทัย,Suphan Buri:สุพรรณบุรี,Surat Thani:สุราษฎร์ธานี,Surin:สุรินทร์,Nong Khai:หนองคาย,Nong Bua Lamphu:หนองบัวลำภู,Ang Thong:อ่างทอง,Amnat Charoen:อำนาจเจริญ,Udon Thani:อุดรธานี,Uttaradit:อุตรดิตถ์,Uthai Thani:อุทัยธานี,Ubon Ratchathani:อุบลราชธานี'.split(',').map(x => x.split(':')));
@@ -279,7 +285,7 @@ function paintWho(I) {
   $('#ag').innerHTML = Object.keys(AGE).filter(a => by[a]).map(a => { const f = by[a].female[1], m = by[a].male[1];
     return `<div class="row"><span>${AGE[a]} ปี</span><div class="stack" style="width:${(f + m) / max * 100}%" title="${AGE[a]} ปี ผู้หญิง ${f} ผู้ชาย ${m}">${f ? `<i class="c-f" style="flex:${f}"></i>` : ''}${m ? `<i class="c-m" style="flex:${m}"></i>` : ''}</div><span class="v">หญิง ${f} ชาย ${m}</span></div>`; }).join('') || '<p class="legend">ยังไม่มีข้อมูล</p>';
   if (best && total) { const who = `${best[1] === 'female' ? 'ผู้หญิง' : 'ผู้ชาย'}อายุ ${AGE[best[0]]} ปี`;
-    $('#agHl').innerHTML = `กลุ่มที่ทักเยอะที่สุดคือ <b>${who}</b> ${pc(best[3], total)}% ของการทักแชททั้งหมด ต้นทุนเฉลี่ย ${best[3] ? baht(best[2] / best[3]) : '–'} ต่อการทักแชท`;
+    $('#agHl').innerHTML = `<b>${who}</b> ทักเข้ามามากที่สุด คิดเป็น ${pc(best[3], total)}% ของการทักแชททั้งหมด ต้นทุนเฉลี่ย ${baht(best[2] / best[3])} ต่อแชท`;
     WHO = ` กลุ่มที่ทักเข้ามามากที่สุดใน 30 วันคือ${who} คิดเป็น ${pc(best[3], total)}% ของการทักแชททั้งหมด`; }
   const bars = (rows, label) => { const t = rows.reduce((x, r) => x + r[2], 0), mx = Math.max(...rows.map(r => r[2]), 1);
     return rows.map(([k, s, c]) => `<div class="row"><span title="${esc(label(k))}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label(k))}</span><div class="c-1" style="height:16px;width:${c / mx * 100}%"></div><span class="v">${c} แชท (${pc(c, t)}%)${c ? ' ' + baht(s / c) + '/แชท' : ''}</span></div>`).join('') || '<p class="legend">ยังไม่มีข้อมูล</p>'; };
@@ -290,7 +296,7 @@ function paintWho(I) {
   $("#apps").querySelectorAll('.row').forEach(r => r.style.gridTemplateColumns = '100px 1fr 150px');
   $('#reach').textContent = (+I.reach).toLocaleString('th-TH');
   $('#freq').textContent = `${(+I.frequency).toFixed(1)} ครั้ง`;
-  $('#freqTxt').textContent = 'เห็นโฆษณาเฉลี่ยคนละกี่ครั้ง ถ้าเกิน 3–4 ครั้ง คนเริ่มเห็นซ้ำ ควรเปลี่ยนสื่อใหม่';
+  $('#freqTxt').textContent = 'คนหนึ่งเห็นโฆษณาเฉลี่ยกี่ครั้ง ถ้าเกิน 3 ถึง 4 ครั้ง คนจะเริ่มเห็นซ้ำจนเบื่อ ถึงเวลาเปลี่ยนสื่อใหม่';
 }
 // video hold: share of impressions that watched 3 s / half / to the end, per creative (copies merged), 90-day totals
 function paintVideos(ads) {
@@ -302,33 +308,36 @@ function paintVideos(ads) {
   $('#vids').innerHTML = v.sort((a, b) => b.res90 - a.res90 || b.h - a.h).slice(0, 8).map(a => `<tr><td title="${esc(clean(a.name))}">${esc(clean(a.name))}</td>${cell(a, 'h')}${cell(a, 'half')}${cell(a, 'end')}<td>${a.res90.toLocaleString('th-TH')}</td></tr>`).join('')
     + `<tr><td style="color:var(--text-3)">ค่าเฉลี่ยวิดีโอทั้งหมด</td><td>${(avg.h * 100).toFixed(0)}%</td><td>${(avg.half * 100).toFixed(1)}%</td><td>${(avg.end * 100).toFixed(1)}%</td><td></td></tr>`;
 }
-// sales angle = keywords in the ad's name + first 140 characters of its copy (same rules as the team's angle brain in index.html)
-const ANGLES = {
-  'โปรโมชั่น / ราคา': /\d[\d,]{2,}\s*\.?-|บาท|฿|โปร|ลด\s?\d|ส่วนลด|ฟรี|แถม|ผ่อน|ราคาพิเศษ|เริ่มต้น|เพียง/i,
-  'รีวิว / ก่อน-หลัง': /รีวิว|review|𝗥𝗲𝘃𝗶𝗲𝘄|ก่อน\s*[-–/]?\s*หลัง|before|after|เคสจริง|ผลลัพธ์จริง|หลังทำ|หลังเสริม|ลูกค้าจริง|คนไข้จริง/i,
-  'คุณหมอ / ผู้เชี่ยวชาญ': /คุณหมอ|แพทย์|หมอ[ก-๙a-z]|ผู้เชี่ยวชาญ|ประสบการณ์\s?\d|เชี่ยวชาญ/i,
-  'พูดถึงปัญหา / ความกังวล': /ปัญหา|กังวล|เคยเป็นไหม|ไม่มั่นใจ|กลัว|เจ็บ|ทรมาน|ปวด|หย่อนคล้อย|หุ่นพัง|ไม่หาย|ใครเป็น/i,
-  'ความปลอดภัย / น่าเชื่อถือ': /ปลอดภัย|มาตรฐาน|อย\.|ของแท้|รับประกัน|ใบรับรอง|ไม่มีเซลล์|ไม่ขายคอร์ส|ไม่ยัดเยียด|มั่นใจได้/i,
-  'เทคโนโลยี / เครื่อง': /เครื่อง|เทคโนโลยี|นวัตกรรม|\bkj\b|ช็อต|shot|hifu|ulthera|thermage|oligio|onda|laser|เลเซอร์|pico/i,
-  'เร่งด่วน / จำนวนจำกัด': /ด่วน|จำกัด|วันนี้เท่านั้น|ถึงวันที่|ถึง\s?\d{1,2}\s?[ก-๙]|สุดท้าย|รีบ|เหลือ\s?\d|ก่อนหมด|เฉพาะเดือน/i,
-  'ให้ความรู้': /\bep\s?\d|รู้หรือไม่|วิธี|เคล็ดลับ|สาเหตุ|ทำไม|ความจริง|ต่างกันยังไง|คืออะไร/i,
-};
-console.assert(ANGLES['โปรโมชั่น / ราคา'].test('ราคา 9,990.-') && !ANGLES['รีวิว / ก่อน-หลัง'].test('โปรกำจัดขน'), 'angle rules');
-// ponytail: an angle needs ฿3,000 and 5 chats in a funnel step to be shown; smaller cells are noise
-function paintAngles(ads) {
-  const K = {open: 'ตัวเปิด', re: 'ตามซ้ำ'}, cell = {}, base = {open: [0, 0], re: [0, 0]};
-  for (const a of ads) { const k = a.kind; if (!base[k]) continue; const s = +a.spend90, r = +a.res90; base[k][0] += s; base[k][1] += r;
-    for (const g of Object.keys(ANGLES).filter(g => ANGLES[g].test(a.name + '\n' + String(a.body || '').slice(0, 140)))) { const c = (cell[g] ??= {open: [0, 0], re: [0, 0]})[k]; c[0] += s; c[1] += r; } }
-  const ok = c => c && c[0] >= 3000 && c[1] >= 5, avg = k => base[k][1] ? base[k][0] / base[k][1] : null;
-  const rows = Object.keys(cell).filter(g => ok(cell[g].open) || ok(cell[g].re)).sort((x, y) => (cell[y].open[1] + cell[y].re[1]) - (cell[x].open[1] + cell[x].re[1]));
-  $('#angCard').hidden = !rows.length; if (!rows.length) return;
-  const td = (g, k) => { const c = cell[g][k]; if (!ok(c)) return '<td></td>'; const v = c[0] / c[1];
-    return `<td class="${avg(k) && v <= avg(k) * .9 ? 'best' : ''}">${baht(v)}/แชท<small>(${c[1].toLocaleString('th-TH')} แชท)</small></td>`; };
-  $('#ang').innerHTML = rows.map(g => `<tr><td>${esc(g)}</td>${td(g, 'open')}${td(g, 're')}</tr>`).join('')
-    + `<tr><td style="color:var(--text-3)">ค่าเฉลี่ยของคลินิก</td>${['open', 're'].map(k => `<td>${avg(k) ? baht(avg(k)) + '/แชท' : '–'}<small>${base[k][1] ? '(' + base[k][1].toLocaleString('th-TH') + ' แชท)' : ''}</small></td>`).join('')}</tr>`;
-  const best = k => rows.filter(g => ok(cell[g][k])).map(g => [g, cell[g][k][0] / cell[g][k][1]]).sort((x, y) => x[1] - y[1])[0];
-  const parts = ['open', 're'].map(k => { const b = best(k); return b ? `กับ${k === 'open' ? 'คนที่ยังไม่รู้จักคลินิก' : 'คนที่เคยเห็นหรือเคยทักแล้ว'} มุม <b>${esc(b[0])}</b> ได้แชทถูกที่สุด ${baht(b[1])}/แชท` : ''; }).filter(Boolean);
-  $('#angHl').innerHTML = parts.join(' และ');
+// 3-step funnel, top -> bottom. Same idea as the team's 5-step funnel in index.html (FUNNEL_DEFAULT / stepOf), folded
+// into 3: an ad goes to the LOWEST step whose words appear in its name; only if the name says nothing is the first
+// 160 characters of the copy read the same way (an offer line is more specific than "doctor").
+// ponytail: keyword rules; ads matching no step are left out and counted in the headline.
+const FUNNEL = [
+  {name: 'ดึงความสนใจ', sub: 'ให้ความรู้ และพูดถึงปัญหาที่เจอ', col: 'oklch(52% 0.13 250)',
+   rx: /รู้หรือไม่|สาเหตุ|เคล็ดลับ|ให้ความรู้|\bep\s?\d|ปัญหา|เทรนด์|ทำไม|วิธี|คืออะไร|ต่างกันยังไง/i},
+  {name: 'สร้างความเชื่อมั่น', sub: 'คุณหมอ รีวิว ภาพก่อนหลัง ตอบข้อกังวล', col: 'oklch(52% 0.12 175)',
+   rx: /หมอ|แพทย์|ผู้เชี่ยวชาญ|มาตรฐาน|เคสยาก|ประสบการณ์|รางวัล|เครื่อง|เทคโนโลยี|รีวิว|review|ผลลัพธ์|อัปเดต|อัพเดท|เคสจริง|คนไข้|ลูกค้าจริง|หลังทำ|ก่อน\s*[-–/]?\s*หลัง|before|after|ปลอดภัย|เจ็บ|พักฟื้น|กังวล|ความจริง/i},
+  {name: 'ปิดการขาย', sub: 'โปรโมชั่น ราคา จองคิว', col: 'oklch(55% 0.15 35)',
+   rx: /ราคา|฿|บาท|โปร(?!แกรม)|เริ่มต้น|จองคิว|ผ่อน|ส่วนลด|ลด\s?\d|\d[\d,]{2,}\s*\.?-|ฟรี|แถม/i},
+];
+const stepOf = a => { const find = t => { for (let i = FUNNEL.length - 1; i >= 0; i--) if (FUNNEL[i].rx.test(t)) return i + 1; return 0; };
+  return find(a.name || '') || find(String(a.body || '').slice(0, 160)); };
+console.assert(stepOf({name: 'รีวิวผลลัพธ์เคสโปรแกรมปลูกผม'}) === 2 && stepOf({name: 'VDO I เคสยากแบบนี้... ต้องจบที่หมอเบญ'}) === 2 && stepOf({name: 'โปร 50u ราคา 1,910.-'}) === 3
+  && stepOf({name: 'ทำไมช่วงนี้ โฆษณา Long Hair เยอะจัง'}) === 1 && stepOf({name: 'x', body: 'รีวิวจริง'}) === 2 && stepOf({name: 'x', body: 'สวัสดี'}) === 0, 'funnel steps');
+function paintFunnel(ads) {
+  const S = FUNNEL.map(() => ({spend: 0, res: 0, m: new Map()})); let off = 0;
+  for (const a of ads) { const s = +a.spend90, r = +a.res90; if (!s) continue; const i = stepOf(a) - 1; if (i < 0) { off++; continue; }
+    const st = S[i], k = clean(a.name), o = st.m.get(k); st.spend += s; st.res += r;
+    if (o) { o.spend += s; o.res += r; } else st.m.set(k, {name: k, spend: s, res: r}); }
+  $('#fnCard').hidden = !S.some(s => s.spend); if ($('#fnCard').hidden) return;
+  $('#fn').innerHTML = FUNNEL.map((f, i) => { const s = S[i], w = 100 - i * 16;
+    const top = [...s.m.values()].filter(a => a.res > 0).sort((x, y) => y.res - x.res || x.spend / x.res - y.spend / y.res).slice(0, 3);
+    return `<div><div class="fn-band" style="width:${w}%;background:${f.col}"><b>ขั้น ${i + 1} ${f.name}</b><span>${f.sub}</span><br>
+      <span>${s.res ? `${s.res.toLocaleString('th-TH')} แชท เฉลี่ย ${baht(s.spend / s.res)} ต่อแชท` : s.spend ? `ใช้ ${baht(s.spend)} ยังไม่มีแชท` : 'ยังไม่มีแอดในขั้นนี้'}</span></div>
+      <div class="fn-top" style="width:${w}%">${top.map((a, j) => `<div class="fn-ad"><span class="rk">${j + 1}</span><span class="t" title="${esc(a.name)}">${esc(a.name)}</span>
+        <span class="n">${a.res.toLocaleString('th-TH')} แชท<small>${baht(a.spend / a.res)} ต่อแชท</small></span></div>`).join('')}</div></div>`; }).join('');
+  const best = S.map((s, i) => [i, s.res ? s.spend / s.res : null]).filter(x => x[1] && S[x[0]].res >= 5).sort((x, y) => x[1] - y[1])[0];
+  $('#fnHl').innerHTML = (best ? `ขั้น<b>${FUNNEL[best[0]].name}</b>ได้แชทถูกที่สุด ${baht(best[1])} ต่อแชท` : '') + (off ? ` มีแอด ${off} ตัวที่ระบบจัดเข้าขั้นไม่ได้ จึงไม่ได้นับรวม` : '');
 }
 function gate(msg = '', err = '', signedIn = false) {
   $('#app').hidden = true; $('#gate').hidden = false;
