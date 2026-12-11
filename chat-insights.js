@@ -13,7 +13,7 @@ const bar = (name, value, w, hot) => `<div class="ci-row"><div><span>${name}</sp
 // Strength / weakness chart: one dot per service. Right = cheaper chats than the shop's average, up = more of them
 // leave a phone number than average. The cross in the middle is the shop's own average, not the market's.
 function matrix(S) {
-  const list = (S?.list || []).filter(s => s.chats > 0 && s.spend > 0).map(s => ({...s, cost: s.spend / s.chats, rate: s.phone / s.chats * 100}));
+  const list = (S?.list || []).filter(s => s.chats > 0 && s.spend > 0).map(s => ({...s, cost: s.spend / s.chats, rate: s.phone / s.chats * 100})).sort((a, b) => b.spend - a.spend).slice(0, 6);   // more dots than this overlap
   if (list.length < 2) return '';
   const total = k => list.reduce((a, s) => a + s[k], 0), cost = total('spend') / total('chats'), rate = total('phone') / total('chats') * 100;
   const dx = Math.max(...list.map(s => Math.abs(s.cost - cost)), 1) * 1.3, dy = Math.max(...list.map(s => Math.abs(s.rate - rate)), .5) * 1.3;
