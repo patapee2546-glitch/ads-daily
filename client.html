@@ -183,6 +183,7 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script src="lead-log.js"></script>
+<script src="chat-insights.js"></script>
 <script>
 const SB_URL = 'https://djkbipyedlypzzxwgxsa.supabase.co';
 const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqa2JpcHllZGx5cHp6eHdneHNhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0MDI2MTcsImV4cCI6MjExMDk3ODYxN30.8hBLalpyonvLHc4oOOGQOLVRhRB-DgqjGnaJW6hxM8Y';  // public anon key (same as index.html)
@@ -362,7 +363,7 @@ async function load(clinic) {
   if (error) return gate('', 'โหลดรายงานไม่ได้ ลองใหม่อีกครั้ง (' + error.message + ')', true);
   if (data.error === 'no_access') return gate(`บัญชี ${data.email} ยังไม่ได้รับสิทธิ์ดูรายงาน`, 'แจ้งทีม ADSIDEA ให้เพิ่ม Gmail นี้ หรือเข้าด้วย Gmail ที่แจ้งไว้', true);
   if (data.error) return gate('', 'เข้าสู่ระบบไม่สำเร็จ', false);
-  R = data; $('#gate').hidden = true; $('#app').hidden = false; paint(); window.leadLog?.(sb, data.clinic.id);
+  R = data; $('#gate').hidden = true; $('#app').hidden = false; paint(); window.leadLog?.(sb, data.clinic.id); window.chatInsights?.(sb, data.clinic.id);
 }
 $('#gGoogle').onclick = async () => {
   const {error} = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname, queryParams: {prompt: 'select_account'}}});
