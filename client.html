@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>รายงานโฆษณา · ADSIDEA</title>
+<title>รายงานโฆษณา ADSIDEA</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -115,7 +115,7 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
 </div>
 <main id="app" hidden>
   <div class="top">
-    <div><h1 id="cName"></h1><p>รายงานโฆษณา Facebook · ดูแลโดย ADSIDEA</p></div>
+    <div><h1 id="cName"></h1><p>รายงานโฆษณา Facebook ดูแลโดย ADSIDEA</p></div>
     <span class="who" style="margin-left:auto"><select class="pick" id="pick" aria-label="เลือกคลินิก" hidden></select><span id="who"></span><button class="link" id="out" type="button">ออกจากระบบ</button></span>
   </div>
 
@@ -136,31 +136,31 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
     <div class="chart" id="chart" role="img"></div><div class="axis" id="axis"></div>
     <details class="tbl"><summary>ดูเป็นตาราง</summary><table><thead><tr><th>วันที่</th><th>งบที่ใช้</th><th>ทักแชท</th><th>ต้นทุน/แชท</th></tr></thead><tbody id="tbody"></tbody></table></details></section>
 
-  <section class="card"><h2>วันไหนคนทักเยอะ · เฉลี่ย 8 สัปดาห์</h2><p class="legend">เตรียมแอดมินตอบแชทให้พร้อมในวันที่คนทักเยอะ</p><div class="wk" id="wk"></div></section>
+  <section class="card"><h2>วันไหนคนทักเยอะ (เฉลี่ย 8 สัปดาห์)</h2><p class="legend">เตรียมแอดมินตอบแชทให้พร้อมในวันที่คนทักเยอะ</p><div class="wk" id="wk"></div></section>
 
-  <section class="card"><h2>ชิ้นงานโฆษณาที่ได้คนทักมากสุด · 30 วัน</h2><div class="ads" id="ads"></div></section>
+  <section class="card"><h2>ชิ้นงานโฆษณาที่ได้คนทักมากสุด (30 วัน)</h2><div class="ads" id="ads"></div></section>
 
   <div id="aud" hidden>
-  <section class="card"><h2>ใครทักเข้ามา · เพศและอายุ · 30 วัน</h2><p class="hl" id="agHl"></p>
+  <section class="card"><h2>ใครทักเข้ามา เพศและอายุ (30 วัน)</h2><p class="hl" id="agHl"></p>
     <div class="key"><span class="kf">ผู้หญิง</span><span class="km">ผู้ชาย</span><b>ตัวเลข = จำนวนการทักแชท</b></div><div class="rows" id="ag"></div></section>
 
   <div class="two">
-    <section class="card"><h2>คนเห็นโฆษณาอยู่จังหวัดไหน · 30 วัน</h2><div class="rows" id="region"></div>
-      <p class="legend" style="margin-top:12px">จำนวนคนที่เห็นโฆษณาในแต่ละจังหวัด · Meta ไม่แยกการทักแชทรายจังหวัด</p></section>
-    <section class="card"><h2>Facebook หรือ Instagram · 30 วัน</h2><div class="rows" id="apps"></div>
+    <section class="card"><h2>คนเห็นโฆษณาอยู่จังหวัดไหน (30 วัน)</h2><div class="rows" id="region"></div>
+      <p class="legend" style="margin-top:12px">จำนวนคนที่เห็นโฆษณาในแต่ละจังหวัด Meta ไม่แยกการทักแชทรายจังหวัด</p></section>
+    <section class="card"><h2>Facebook หรือ Instagram (30 วัน)</h2><div class="rows" id="apps"></div>
       <p class="legend" style="margin-top:12px">ส่วนแบ่งการทักแชทและต้นทุนเฉลี่ยต่อการทักแชทของแต่ละแอป</p></section>
   </div>
 
-  <section class="card"><h2>คนเห็นโฆษณา · 30 วัน</h2>
+  <section class="card"><h2>คนเห็นโฆษณา (30 วัน)</h2>
     <div class="two"><div><div class="big" id="reach"></div><div class="legend">คน (นับคนซ้ำครั้งเดียว)</div></div>
     <div><div class="big" id="freq"></div><div class="legend" id="freqTxt"></div></div></div></section>
   </div>
 
-  <section class="card" id="vidCard" hidden><h2>วิดีโอติดไหม · 90 วัน</h2>
-    <p class="legend">ยิ่งคนหยุดดูและดูต่อนาน วิดีโอยิ่งดึงคนได้ดี · ตัวเลขสีเขียว = ดีกว่าค่าเฉลี่ยวิดีโอของคลินิก</p>
+  <section class="card" id="vidCard" hidden><h2>วิดีโอติดไหม (90 วัน)</h2>
+    <p class="legend">ยิ่งคนหยุดดูและดูต่อนาน วิดีโอยิ่งดึงคนได้ดี ตัวเลขสีเขียว = ดีกว่าค่าเฉลี่ยวิดีโอของคลินิก</p>
     <div style="overflow-x:auto"><table class="vids"><thead><tr><th>วิดีโอ</th><th>หยุดดู 3 วิ</th><th>ดูถึงครึ่ง</th><th>ดูจนจบ</th><th>ทักแชท</th></tr></thead><tbody id="vids"></tbody></table></div></section>
 
-  <p class="note">ตัวเลขดึงจาก Meta ทุก 30 นาที อาจต่างจาก Ads Manager เล็กน้อยระหว่างวัน · "การทักแชท" คือคนที่เริ่มทักจากโฆษณาตามที่ Meta นับ อาจไม่เท่ากับจำนวนลูกค้าที่คุยจริงในเพจ · ตัวเลขของวันนี้ยังไม่จบวัน</p>
+  <p class="note">ตัวเลขดึงจาก Meta ทุก 30 นาที อาจต่างจาก Ads Manager เล็กน้อยระหว่างวัน "การทักแชท" คือคนที่เริ่มทักจากโฆษณาตามที่ Meta นับ อาจไม่เท่ากับจำนวนลูกค้าที่คุยจริงในเพจ ตัวเลขของวันนี้ยังไม่จบวัน</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
 <script>
@@ -211,7 +211,7 @@ function show(r) {
   $('#kRes').textContent = c.toLocaleString('th-TH') + ' แชท'; $('#kResS').innerHTML = pct(c, pc);
   $('#kCpr').textContent = c ? baht(s / c) : '–'; $('#kCprS').innerHTML = c && pc ? pct(s / c, ps / pc, true) : '';
   const max = Math.max(...cur.map(d => d[2]), 1);
-  $('#chart').innerHTML = cur.map(d => `<div style="height:${d[2] / max * 100}%" title="${dm(d[0])} · ${d[2]} แชท · ใช้ ${baht(d[1])}" tabindex="0"></div>`).join('') + '<span class="tip" id="tip" hidden></span>';
+  $('#chart').innerHTML = cur.map(d => `<div style="height:${d[2] / max * 100}%" title="${dm(d[0])} ${d[2]} แชท ใช้ ${baht(d[1])}" tabindex="0"></div>`).join('') + '<span class="tip" id="tip" hidden></span>';
   $('#chart').setAttribute('aria-label', `คนทักแชทรายวัน ${cur.length} วัน สูงสุด ${max} แชทต่อวัน`);
   $('#axis').innerHTML = `<span>${dm(cur[0][0])}</span><span>${dm(cur[cur.length - 1][0])}</span>`;
   $('#tbody').innerHTML = cur.slice().reverse().map(d => `<tr><td>${dm(d[0])}</td><td>${baht(d[1])}</td><td>${d[2]}</td><td>${d[2] ? baht(d[1] / d[2]) : '–'}</td></tr>`).join('');
@@ -225,7 +225,7 @@ $('#chart').addEventListener('focusin', e => tipAt(e.target.closest('div[title]'
 $('#range').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.r); });
 
 function paint() {
-  $('#cName').textContent = R.clinic.name; document.title = 'รายงานโฆษณา · ' + R.clinic.name;
+  $('#cName').textContent = R.clinic.name; document.title = 'รายงานโฆษณา ' + R.clinic.name;
   $('#who').textContent = R.email;
   $('#pick').hidden = R.clinics.length < 2;
   $('#pick').innerHTML = R.clinics.map(c => `<option value="${c.id}"${c.id === R.clinic.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
@@ -235,14 +235,14 @@ function paint() {
     if (o) for (const f in n) o[f] += n[f]; else m.set(k, {...a, ...n}); }
   const ADS = [...m.values()];
   TOP = ADS.filter(a => a.res > 0).sort((x, y) => y.res - x.res).slice(0, 3);
-  $('#ads').innerHTML = TOP.map((a, i) => `<div class="ad"><span class="rk">${i + 1}</span><div><div class="t">${esc(clean(a.name))}</div><div class="b">${esc(a.body)}</div>${a.reactions + a.comments + a.shares ? `<div class="eng">ถูกใจ ${a.reactions.toLocaleString('th-TH')} · คอมเมนต์ ${a.comments.toLocaleString('th-TH')} · แชร์ ${a.shares.toLocaleString('th-TH')} (90 วัน)</div>` : ''}</div>
+  $('#ads').innerHTML = TOP.map((a, i) => `<div class="ad"><span class="rk">${i + 1}</span><div><div class="t">${esc(clean(a.name))}</div><div class="b">${esc(a.body)}</div>${a.reactions + a.comments + a.shares ? `<div class="eng">ถูกใจ ${a.reactions.toLocaleString('th-TH')} คอมเมนต์ ${a.comments.toLocaleString('th-TH')} แชร์ ${a.shares.toLocaleString('th-TH')} (90 วัน)</div>` : ''}</div>
     <div class="n"><b>${a.res}</b> แชท<span>${baht(a.spend / a.res)}/แชท</span></div></div>`).join('') || '<p class="legend">ยังไม่มีข้อมูลชิ้นงานใน 30 วันนี้</p>';
   const T = R.today;
   if (T) {
     $('#kTodayL').textContent = `วันนี้ (ถึง ${new Date(T.fetched_at).toLocaleTimeString('th-TH', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok'})} น.)`;
-    $('#kToday').textContent = `${baht(T.spend)} · ${T.chats} แชท`;
+    $('#kToday').textContent = `${T.chats} แชท ใช้ ${baht(T.spend)}`;
     // prepaid accounts: money left and roughly how many days it lasts at today's running budget
-    $('#kTodayS').textContent = T.balance != null && +T.run_budget > 0 ? `เงินในบัญชีเหลือ ${baht(T.balance)} · พอรันอีกประมาณ ${Math.floor(T.balance / T.run_budget)} วัน`
+    $('#kTodayS').textContent = T.balance != null && +T.run_budget > 0 ? `เงินในบัญชีเหลือ ${baht(T.balance)} พอรันอีกประมาณ ${Math.floor(T.balance / T.run_budget)} วัน`
       : +T.run_budget > 0 ? `งบที่เปิดรันอยู่ ${baht(T.run_budget)}/วัน` : '';
   } else $('#kToday').textContent = '–';
   const W = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัส', 'ศุกร์', 'เสาร์'], acc = W.map(() => [0, 0]);
@@ -267,14 +267,14 @@ function paintWho(I) {
     if (!best || c > best[3]) best = [age, g, s, c]; }
   const max = Math.max(...Object.values(by).map(x => x.female[1] + x.male[1]), 1);
   $('#ag').innerHTML = Object.keys(AGE).filter(a => by[a]).map(a => { const f = by[a].female[1], m = by[a].male[1];
-    return `<div class="row"><span>${AGE[a]} ปี</span><div class="stack" style="width:${(f + m) / max * 100}%" title="${AGE[a]} ปี · ผู้หญิง ${f} · ผู้ชาย ${m}">${f ? `<i class="c-f" style="flex:${f}"></i>` : ''}${m ? `<i class="c-m" style="flex:${m}"></i>` : ''}</div><span class="v">หญิง ${f} · ชาย ${m}</span></div>`; }).join('') || '<p class="legend">ยังไม่มีข้อมูล</p>';
+    return `<div class="row"><span>${AGE[a]} ปี</span><div class="stack" style="width:${(f + m) / max * 100}%" title="${AGE[a]} ปี ผู้หญิง ${f} ผู้ชาย ${m}">${f ? `<i class="c-f" style="flex:${f}"></i>` : ''}${m ? `<i class="c-m" style="flex:${m}"></i>` : ''}</div><span class="v">หญิง ${f} ชาย ${m}</span></div>`; }).join('') || '<p class="legend">ยังไม่มีข้อมูล</p>';
   if (best && total) { const who = `${best[1] === 'female' ? 'ผู้หญิง' : 'ผู้ชาย'}อายุ ${AGE[best[0]]} ปี`;
-    $('#agHl').innerHTML = `กลุ่มที่ทักเยอะที่สุดคือ <b>${who}</b> · ${pc(best[3], total)}% ของการทักแชททั้งหมด · ต้นทุนเฉลี่ย ${best[3] ? baht(best[2] / best[3]) : '–'} ต่อการทักแชท`;
+    $('#agHl').innerHTML = `กลุ่มที่ทักเยอะที่สุดคือ <b>${who}</b> ${pc(best[3], total)}% ของการทักแชททั้งหมด ต้นทุนเฉลี่ย ${best[3] ? baht(best[2] / best[3]) : '–'} ต่อการทักแชท`;
     WHO = ` กลุ่มที่ทักเข้ามามากที่สุดใน 30 วันคือ${who} คิดเป็น ${pc(best[3], total)}% ของการทักแชททั้งหมด`; }
   const bars = (rows, label) => { const t = rows.reduce((x, r) => x + r[2], 0), mx = Math.max(...rows.map(r => r[2]), 1);
-    return rows.map(([k, s, c]) => `<div class="row"><span title="${esc(label(k))}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label(k))}</span><div class="c-1" style="height:16px;width:${c / mx * 100}%"></div><span class="v">${c} แชท · ${pc(c, t)}%${c ? ' · ' + baht(s / c) : ''}</span></div>`).join('') || '<p class="legend">ยังไม่มีข้อมูล</p>'; };
+    return rows.map(([k, s, c]) => `<div class="row"><span title="${esc(label(k))}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(label(k))}</span><div class="c-1" style="height:16px;width:${c / mx * 100}%"></div><span class="v">${c} แชท (${pc(c, t)}%)${c ? ' ' + baht(s / c) + '/แชท' : ''}</span></div>`).join('') || '<p class="legend">ยังไม่มีข้อมูล</p>'; };
   { const rg = I.region.map(r => [prov(r[0]), +r[2]]).filter(r => r[1] > 0).sort((a, b) => b[1] - a[1]), t = rg.reduce((x, r) => x + r[1], 0), mx = rg[0]?.[1] || 1;
-    $('#region').innerHTML = rg.slice(0, 6).map(([k, n]) => `<div class="row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="c-1" style="height:16px;width:${n / mx * 100}%"></div><span class="v">${n.toLocaleString('th-TH')} คน · ${pc(n, t)}%</span></div>`).join('') || '<p class="legend">ยังไม่มีข้อมูล</p>'; }
+    $('#region').innerHTML = rg.slice(0, 6).map(([k, n]) => `<div class="row"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</span><div class="c-1" style="height:16px;width:${n / mx * 100}%"></div><span class="v">${n.toLocaleString('th-TH')} คน (${pc(n, t)}%)</span></div>`).join('') || '<p class="legend">ยังไม่มีข้อมูล</p>'; }
   $('#region').querySelectorAll('.row').forEach(r => r.style.gridTemplateColumns = '120px 1fr 150px');
   $("#apps").innerHTML = bars(I.app.map(r => [r[0], +r[1], +r[2]]).filter(r => r[2] > 0).sort((a, b) => b[2] - a[2]), k => APP[k] || k);
   $("#apps").querySelectorAll('.row').forEach(r => r.style.gridTemplateColumns = '100px 1fr 150px');
