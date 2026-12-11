@@ -7,15 +7,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '
 
 // small line icons, one per dot in turn (decoration only)
 const ICONS = [
-  '<path d="M4 21V8l8-5 8 5v13z" fill="#9db8ad"/><path d="M12 9v6M9 12h6" />',
-  '<path d="M12 3l2.4 5.6L20 11l-5.600 2.400L12 19l-2.400-5.600L4 11l5.600-2.400z" fill="#e5c56b"/>',
-  '<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z" fill="#9fbfd0"/>',
-  '<path d="M12 20S4 15 4 9.500A4 4 0 0112 7a4 4 0 018 2.500C20 15 12 20 12 20z" fill="#d89a8e"/>',
-  '<path d="M5 19C5 9 11 4 20 4c0 10-5 15-15 15z" fill="#a9c08a"/><path d="M5 19l8-8"/>',
-  '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" fill="#b6a9c9"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
-  '<circle cx="12" cy="12" r="8" fill="#d9b48f"/><path d="M8.500 14c2 2.500 5 2.500 7 0M9 9.500h.01M15 9.500h.01"/>',
+  '<path d="M4 21V8l8-5 8 5v13z" fill="var(--accent-tint-2)"/><path d="M12 9v6M9 12h6" />',
+  '<path d="M12 3l2.4 5.6L20 11l-5.600 2.400L12 19l-2.400-5.600L4 11l5.600-2.400z" fill="var(--accent-tint-2)"/>',
+  '<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z" fill="var(--accent-tint-2)"/>',
+  '<path d="M12 20S4 15 4 9.500A4 4 0 0112 7a4 4 0 018 2.500C20 15 12 20 12 20z" fill="var(--accent-tint-2)"/>',
+  '<path d="M5 19C5 9 11 4 20 4c0 10-5 15-15 15z" fill="var(--accent-tint-2)"/><path d="M5 19l8-8"/>',
+  '<path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z" fill="var(--accent-tint-2)"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
+  '<circle cx="12" cy="12" r="8" fill="var(--accent-tint-2)"/><path d="M8.500 14c2 2.500 5 2.500 7 0M9 9.500h.01M15 9.500h.01"/>',
 ];
-const US = '<circle cx="12" cy="12" r="11" fill="#b3362f" stroke="none"/><path d="M12 5.500l1.900 4.200 4.600.500-3.400 3.100 1 4.500L12 15.500l-4.100 2.300 1-4.500-3.400-3.100 4.600-.500z" fill="#fff" stroke="none"/>';
+const US = '<circle cx="12" cy="12" r="11" fill="var(--accent)" stroke="none"/><path d="M12 5.500l1.900 4.200 4.600.500-3.400 3.100 1 4.500L12 15.500l-4.100 2.300 1-4.500-3.400-3.100 4.600-.500z" fill="#fff" stroke="none"/>';
 
 function chart(M, wide) {
   const W = wide ? 960 : 360, H = wide ? 640 : 470, cx = W / 2, cy = H / 2, fs = wide ? 15 : 11, size = wide ? 30 : 22;
@@ -38,7 +38,7 @@ function chart(M, wide) {
     const at = ([ox, oy]) => { const x = p.x + ox, y = p.y + oy; return [x, y, [x - w / 2, y - f * .9, x + w / 2, y + f * .25]]; };
     const [tx, ty, box] = spots.map(at).find(a => !hit(a[2])) || at(spots[0]);
     boxes.push(box);
-    return `<g><title>${esc(p.name)} ${p.rating.toFixed(1)} ดาว ${n(p.reviews)} รีวิว</title><svg x="${p.x - d}" y="${p.y - d}" width="${p.s}" height="${p.s}" viewBox="0 0 24 24" fill="none" stroke="#2f2e2a" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${p.icon}</svg><text x="${tx}" y="${ty}" class="${p.me ? 'name me' : 'name'}" font-size="${f}">${esc(p.name)}</text></g>`;
+    return `<g><title>${esc(p.name)} ${p.rating.toFixed(1)} ดาว ${n(p.reviews)} รีวิว</title><svg x="${p.x - d}" y="${p.y - d}" width="${p.s}" height="${p.s}" viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round">${p.icon}</svg><text x="${tx}" y="${ty}" class="${p.me ? 'name me' : 'name'}" font-size="${f}">${esc(p.name)}</text></g>`;
   }).join('');
   const tick = [10, 30, 100, 300, 1000, 3000].map(v => [v, cx + Math.log(v / midN) / dx * (cx - size * 1.6)])
     .filter(([, x]) => x > 10 && x < W - 10 && Math.abs(x - cx) > 18)
@@ -62,7 +62,7 @@ function draw(M, wide) {
   const todo = many ? (good ? 'เอาคะแนนและจำนวนรีวิวไปใส่ในแอด' : 'ตามแก้เรื่องที่ลูกค้าให้ดาวน้อย')
     : `ขอรีวิวจากลูกค้าจริงเพิ่มอีก ${n(midN - reviews)} รายการ ถึงจะเท่าร้านกลางตลาด`;
   const rows = [['เรา', rating, reviews], ...R].sort((a, b) => b[2] - a[2]).map(r => `<tr class="${r.length < 4 ? 'me' : ''}"><td>${r.length < 4 ? 'ร้านเรา' : esc(r[0])}</td><td>${r[1].toFixed(1)}</td><td>${n(r[2])}</td><td>${r.length < 4 ? '–' : r[3].toFixed(1) + ' กม.'}</td></tr>`).join('');
-  const brand = M.brand ? `<h3>จุดยืนของแบรนด์เรา</h3><div class="mm-brand">${[['จุดยืนตอนนี้', ''], ['จุดแข็ง', 'good'], ['ที่ควรแก้', 'bad'], ['ที่ว่างที่ควรยึด', 'gap']].map(([k, c], i) => `<div class="${c}"><b>${k}</b><p>${esc(M.brand[i])}</p></div>`).join('')}</div>` : '';
+  const brand = M.brand ? `<h3>จุดยืนของแบรนด์เรา</h3><div class="mm-brand">${[['จุดยืนตอนนี้', ''], ['จุดแข็ง', 'mm-good'], ['ที่ควรแก้', 'mm-bad'], ['ที่ว่างที่ควรยึด', 'mm-gap']].map(([k, c], i) => `<div class="${c}"><b>${k}</b><p>${esc(M.brand[i])}</p></div>`).join('')}</div>` : '';
   const date = new Date(M.as_of).toLocaleDateString('th-TH', {day: 'numeric', month: 'short', year: 'numeric'});
   return `<section class="mm-poster">
     <h2>ร้านเราอยู่ตรงไหนของตลาด</h2><p class="mm-sub">${R.length + 1} ร้านแถว${esc(M.where)} · คะแนนรีวิว × จำนวนรีวิว</p>
@@ -74,49 +74,67 @@ function draw(M, wide) {
 }
 
 const css = `<link href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap" rel="stylesheet"><style>
-#mktMap .mm-poster{background:#f5f2e9;color:#1d1d1b;border-radius:16px;padding:24px 18px 16px;margin:14px 0;font-family:Anuphan,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#mktMap .mm-poster{border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow);padding:24px 18px 16px;font-family:Anuphan,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 #mktMap h2{font-size:clamp(24px,5vw,38px);line-height:1.2;margin:0;font-weight:700;letter-spacing:-.01em;color:inherit}
-#mktMap h2::after{content:"";display:block;width:96px;height:3px;background:#b3362f;margin-top:10px}
-#mktMap .mm-sub{margin:10px 0 0;color:#77736a;font-size:15px}
+#mktMap h2::after{content:"";display:block;width:96px;height:3px;background:var(--accent);margin-top:10px}
+#mktMap .mm-sub{margin:10px 0 0;color:var(--text-3);font-size:15px}
 #mktMap .mm-say{margin:14px 0 18px;font-size:16px;line-height:1.6}
 #mktMap .mm-map{display:block;width:100%;height:auto;overflow:visible}
-#mktMap .mm-map>line{stroke:#55524a;stroke-width:1}
-#mktMap .mm-map text{fill:#1d1d1b;font-family:Anuphan,system-ui,sans-serif}
+#mktMap .mm-map>line{stroke:var(--line-2);stroke-width:1}
+#mktMap .mm-map text{fill:var(--text);font-family:Anuphan,system-ui,sans-serif}
 #mktMap .mm-map .name{font-weight:600;text-anchor:middle}
-#mktMap .mm-map .name.me{font-weight:700;fill:#b3362f}
+#mktMap .mm-map .name.me{font-weight:700;fill:var(--accent)}
 #mktMap .mm-map .end{font-weight:700}
-#mktMap .mm-map .end.bad{fill:#a23b34}
-#mktMap .mm-map .end.good{fill:#25604a}
-#mktMap .mm-map .q{fill:#98938a;font-weight:700;letter-spacing:.04em}
-#mktMap .mm-map .tick{fill:#98938a;text-anchor:middle}
+#mktMap .mm-map .end.bad{fill:var(--bad)}
+#mktMap .mm-map .end.good{fill:var(--ok)}
+#mktMap .mm-map .q{fill:var(--text-3);font-weight:700;letter-spacing:.04em}
+#mktMap .mm-map .tick{fill:var(--text-3);text-anchor:middle}
 #mktMap h3{font-size:18px;margin:26px 0 10px;font-weight:700;color:inherit}
-#mktMap .mm-brand{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:1px;background:#d8d2c3;border:1px solid #d8d2c3;border-radius:10px;overflow:hidden}
-#mktMap .mm-brand div{background:#fbf9f3;padding:12px 14px}
+#mktMap .mm-brand{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line-2);border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
+@media (max-width:560px){#mktMap .mm-brand{grid-template-columns:1fr}}
+#mktMap .mm-brand div{background:var(--surface-2);padding:12px 14px}
 #mktMap .mm-brand b{font-size:13.5px}
 #mktMap .mm-brand p{margin:4px 0 0;font-size:15px;line-height:1.55}
-#mktMap .mm-brand .good b{color:#25604a}
-#mktMap .mm-brand .bad b{color:#a23b34}
-#mktMap .mm-brand .gap{background:#fff3d6}
-#mktMap .mm-brand .gap b{color:#85590a}
+#mktMap .mm-brand .mm-good b{color:var(--ok)}
+#mktMap .mm-brand .mm-bad b{color:var(--bad)}
+#mktMap .mm-brand .mm-gap{background:var(--accent-tint-2)}
+#mktMap .mm-brand .mm-gap b{color:var(--text)}
 #mktMap .mm-tbl{width:100%;border-collapse:collapse;font-size:14.5px}
-#mktMap .mm-tbl th,#mktMap .mm-tbl td{padding:7px 4px;border-bottom:1px solid #ded8ca;text-align:right}
-#mktMap .mm-tbl th{color:#77736a;font-weight:600;font-size:13px}
+#mktMap .mm-tbl th,#mktMap .mm-tbl td{padding:7px 4px;border-bottom:1px solid var(--line-2);text-align:right}
+#mktMap .mm-tbl th{color:var(--text-3);font-weight:600;font-size:13px}
 #mktMap .mm-tbl th:first-child,#mktMap .mm-tbl td:first-child{text-align:left}
 #mktMap .mm-tbl td+td{white-space:nowrap}
-#mktMap .mm-tbl tr.me td{font-weight:700;color:#b3362f}
-#mktMap .mm-foot{margin:14px 0 0;color:#77736a;font-size:12.5px;border-top:1px solid #ded8ca;padding-top:10px}
+#mktMap .mm-tbl tr.me td{font-weight:700;color:var(--accent)}
+#mktMap .mm-foot{margin:14px 0 0;color:var(--text-3);font-size:12.5px;border-top:1px solid var(--line-2);padding-top:10px}
+#mmTabs{justify-self:center}
+#mmTabs button{min-height:36px}
+main:not(.mm-on)>#mktMap{display:none}
+main.mm-on>:not(#clinicHead):not(#mmTabs):not(#leadTabs):not(#mktMap){display:none!important}
 </style>`;
+
+let view = 'report';
+function show(v) {
+  view = v;
+  if (v === 'market') document.querySelector('#leadTabs [data-v=report]')?.click();   // leave the lead-log pages first
+  document.getElementById('app').classList.toggle('mm-on', v === 'market');
+  document.querySelectorAll('#mmTabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+}
+document.addEventListener('click', e => { if (e.isTrusted && e.target.closest('#leadTabs button')) show('report'); });
 
 window.marketMap = async (sb, clinic) => {
   want = clinic;
-  document.getElementById('mktMap')?.remove();
+  const app = document.getElementById('app'), drop = () => ['mmTabs', 'mktMap'].forEach(id => document.getElementById(id)?.remove());
   const {data} = await sb.rpc('client_market_map', {p_clinic: clinic});
-  if (want !== clinic || !data?.rivals?.length) return;
-  document.getElementById('mktMap')?.remove();
+  if (want !== clinic) return;                       // switched clinic while loading
+  drop();
+  if (!data?.rivals?.length) { app.classList.remove('mm-on'); return; }
+  document.getElementById('clinicHead').insertAdjacentHTML('afterend',
+    '<div class="seg" id="mmTabs" role="group" aria-label="หน้า"><button type="button" data-v="report">รายงานแอด</button><button type="button" data-v="market">ตลาดและคู่แข่ง</button></div>');
   const box = document.createElement('div');
   box.id = 'mktMap';
-  const kpis = document.querySelector('#app .kpis');
-  box.innerHTML = css + draw(data, (kpis?.offsetWidth || innerWidth) > 600);
-  kpis?.after(box);
+  box.innerHTML = css + draw(data, app.clientWidth > 600);
+  document.getElementById('mmTabs').after(box);
+  document.getElementById('mmTabs').onclick = e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); };
+  show(view);
 };
 })();
