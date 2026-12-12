@@ -66,7 +66,7 @@ body.view{overflow:hidden}
     <label>ความคมชัด <input type="range" id="qMbps" min="1" max="30" step="1" value="8"><output id="oMbps"></output></label>
     <label>ขนาดภาพ <select id="qScale"><option value="1">100%</option><option value="1.5">67%</option><option value="2">50%</option></select></label>
     <label>เน้น <select id="qMode"><option value="sharp">ตัวหนังสือคม</option><option value="smooth">ภาพลื่น</option></select></label>
-    <button id="full">เต็มจอ</button>
+    <button id="full">เต็มจอ</button> <button id="lang" title="สลับภาษาคีย์บอร์ดของเครื่องปลายทาง">สลับภาษา</button>
     <span id="rid"></span><span id="stat" aria-live="polite">กำลังเชื่อมต่อ…</span>
   </div>
   <video id="v" autoplay playsinline muted tabindex="0" aria-label="หน้าจอเครื่องปลายทาง"></video>
@@ -171,6 +171,7 @@ else if (ROOM_OK) {
   for (const id of ['qFps', 'qMbps', 'qScale', 'qMode']) $('#' + id).oninput = () => { showQ(); ctl({q: q()}); };
   if (room.length === 9) $('#rid').innerHTML = `ID <b style="font-size:16px;letter-spacing:.06em">${room.replace(/(\d{3})(?=\d)/g, '$1 ')}</b> · ให้ลูกค้าเปิด ${location.host + location.pathname} แล้วใส่ ID นี้`;
   showQ(); $('#full').onclick = () => $('#stage').requestFullscreen();
+  $('#lang').onclick = () => { ctl({k: 'lang'}); v.focus(); };   // the OS shortcut never reaches this page, so the helper switches it
   const send = signal(async m => {
     if (m.t === 'offer') {
       if (pc) pc.close();
@@ -188,7 +189,7 @@ else if (ROOM_OK) {
     let r = null, rtt = null; (await pc.getStats()).forEach(s => { if (s.type === 'inbound-rtp' && s.kind === 'video') r = s; if (s.type === 'candidate-pair' && s.nominated && s.currentRoundTripTime != null) rtt = s.currentRoundTripTime; });
     if (!r) return; const kb = last ? (r.bytesReceived - last.b) * 8 / (r.timestamp - last.t) : 0; last = {b: r.bytesReceived, t: r.timestamp};
     $('#stat').textContent = `${r.frameWidth || '?'}×${r.frameHeight || '?'} · ${Math.round(r.framesPerSecond || 0)} fps · ${(kb / 1000).toFixed(1)} Mbps` + (rtt != null ? ` · ${Math.round(rtt * 1000)} ms` : '') + (canCtl ? ' · คุมได้' : ' · ดูอย่างเดียว')
-      + (sent ? ` · ส่ง ${sent} ถึง ${diag ? diag.rx : '?'}` + (diag && diag.moved === false ? ' · เครื่องปลายทางยังไม่อนุญาตให้ขยับเมาส์' : '') + (diag && diag.err ? ' · ' + diag.err : '') : '');
+      + (sent ? ` · ส่ง ${sent} ถึง ${diag ? diag.rx : '?'}` + (diag && diag.moved === false ? ' · เครื่องปลายทางยังไม่อนุญาตให้ขยับเมาส์' : '') + (diag && diag.err ? ' · ' + diag.err : '') : '') + (diag && diag.lang ? ' · ภาษา ' + diag.lang.split('.').pop() : '');
   }, 1000);
   // pointer position inside the picture (object-fit: contain leaves bars), as 0..1 of the remote screen
   const pos = e => { const b = v.getBoundingClientRect(), ar = v.videoWidth / v.videoHeight || 16 / 9, w = Math.min(b.width, b.height * ar), h = w / ar;

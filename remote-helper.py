@@ -43,6 +43,37 @@ def key(code):
     return None
 
 
+def next_lang():
+    """Switch the controlled Mac to its next keyboard language. The usual shortcut (Ctrl+Space / Globe) is swallowed by the
+    controlling machine before the browser sees it, so the remote page sends {"k": "lang"} instead. Returns the new source id."""
+    import ctypes
+    vp = ctypes.c_void_p
+    C = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/Carbon.framework/Carbon")
+    F = ctypes.cdll.LoadLibrary("/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation")
+    C.TISCreateInputSourceList.restype = vp; C.TISCreateInputSourceList.argtypes = [vp, ctypes.c_bool]
+    C.TISCopyCurrentKeyboardInputSource.restype = vp
+    C.TISGetInputSourceProperty.restype = vp; C.TISGetInputSourceProperty.argtypes = [vp, vp]
+    C.TISSelectInputSource.argtypes = [vp]
+    F.CFArrayGetCount.restype = ctypes.c_long; F.CFArrayGetCount.argtypes = [vp]
+    F.CFArrayGetValueAtIndex.restype = vp; F.CFArrayGetValueAtIndex.argtypes = [vp, ctypes.c_long]
+    F.CFEqual.restype = ctypes.c_bool; F.CFEqual.argtypes = [vp, vp]
+    F.CFBooleanGetValue.restype = ctypes.c_bool; F.CFBooleanGetValue.argtypes = [vp]
+    F.CFStringGetCString.restype = ctypes.c_bool; F.CFStringGetCString.argtypes = [vp, ctypes.c_char_p, ctypes.c_long, ctypes.c_uint32]
+    k = lambda n: vp.in_dll(C, n)
+    prop = C.TISGetInputSourceProperty
+    def name(src):
+        b = ctypes.create_string_buffer(200); F.CFStringGetCString(prop(src, k("kTISPropertyInputSourceID")), b, 200, 0x08000100); return b.value.decode()
+    lst = C.TISCreateInputSourceList(None, False)   # enabled sources only
+    srcs = [x for x in (F.CFArrayGetValueAtIndex(lst, i) for i in range(F.CFArrayGetCount(lst)))
+            if F.CFEqual(prop(x, k("kTISPropertyInputSourceCategory")), k("kTISCategoryKeyboardInputSource"))
+            and F.CFBooleanGetValue(prop(x, k("kTISPropertyInputSourceIsSelectCapable")))]
+    if not srcs: return None
+    cur = C.TISCopyCurrentKeyboardInputSource()
+    i = next((i for i, x in enumerate(srcs) if F.CFEqual(x, cur)), -1)
+    nxt = srcs[(i + 1) % len(srcs)]; C.TISSelectInputSource(nxt)
+    return name(nxt)
+
+
 def act(m, gui):
     """Perform one event. Input comes from the network: every field is checked, unknown ones are ignored."""
     k = m.get("k")
@@ -58,6 +89,8 @@ def act(m, gui):
         dy, dx = m.get("dy"), m.get("dx")
         if dy in (-1, 1): gui.scroll(-dy * 3)
         if dx in (-1, 1): gui.hscroll(dx * 3)
+    elif k == "lang":
+        if MAC: return next_lang()
     elif k in ("kd", "ku"):
         name = key(m.get("c"))
         if name: (gui.keyDown if k == "kd" else gui.keyUp)(name)
@@ -115,8 +148,9 @@ async def main():
                     m = json.loads(raw)
                     if not isinstance(m, dict): continue
                     to = act(m, pyautogui); st["rx"] += 1
+                    if m.get("k") == "lang": st["lang"] = to
                     # the real test of permission: did the pointer actually get there (macOS drops events silently)
-                    if to and m.get("k") == "m": st["moved"] = max(abs(a - b) for a, b in zip(pyautogui.position(), to)) <= 2
+                    if isinstance(to, tuple) and m.get("k") == "m": st["moved"] = max(abs(a - b) for a, b in zip(pyautogui.position(), to)) <= 2
                 except Exception as e:   # one bad event must not drop the session
                     st["err"] = repr(e)[:120]; print("skip:", e)
         finally: rep.cancel()
