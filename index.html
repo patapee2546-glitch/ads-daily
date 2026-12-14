@@ -1568,6 +1568,7 @@ function areaChart(id, rows, key, fmt, fill = true, o = {}){
     ${area ? `<path d="${area}" fill="url(#g-${id})"/>` : ''}
     ${o.ref ? `<line class="refl" x1="${L}" x2="${W-R}" y1="${y(o.ref)}" y2="${y(o.ref)}"/><text class="refl-t" x="${W-R}" y="${y(o.ref)-6}" text-anchor="end">${o.refLabel || ''}</text>` : ''}
     <path class="ln" pathLength="1" d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${segs.filter(sg => sg.length === 1).map(([p]) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="4" fill="var(--accent)"/>`).join('')}
     <line class="xh" x1="0" x2="0" y1="${T}" y2="${H-B}"/><circle class="pt" r="4.5"/>
     <rect class="hit" x="${L}" y="0" width="${W-L-R}" height="${H}"/></svg><div class="tip"></div></div>`;
 }
@@ -1726,6 +1727,8 @@ function renderDash(){
   const by = k => today.filter(t => t.w === k);
   // "checked" always means yesterday's monitoring (today −1), whatever range the dashboard shows; db.clinics = this owner's clinics only
   const chkDay = stDay, checked = db.clinics.filter(c => rec(chkDay, c.name).ads?.monitored).length;
+  // a range under a week is too short to read as a line: show the 14 days up to its last day instead
+  const cprRows = n < 7 ? daily(shiftDay(rng.to, -13), rng.to) : rows;
   const rank = clinicRank(), ads = adRank(), reTop = reRank();
   if (reTop && rePage * 10 >= reTop.length) rePage = 0;
   const runs = db.clinics.map(c => ({c, w: runway(c.name)})).filter(x => x.w && !x.w.card).sort((a,b) => (a.w.days ?? 1e9) - (b.w.days ?? 1e9));
@@ -1751,8 +1754,8 @@ function renderDash(){
     <div class="card gauge span-4" ${cardI()}><div class="card-h"><b>เช็คแอดแล้ว</b><span>เมื่อวาน ${thDate(chkDay)}</span></div>
       ${ring(checked / Math.max(1, db.clinics.length), `${checked}/${db.clinics.length}`, 'คลินิก', `เมื่อวานเช็คแอดแล้ว ${checked} จาก ${db.clinics.length} คลินิก`)}</div>
 
-    <div class="card chart-card span-12" ${cardI()}><div class="card-h"><b>ต้นทุนต่อแชทรายวัน</b><span>ทุกคลินิกรวม · ต่ำ = ดี · เส้นประ = ค่าเฉลี่ย 28 วันก่อนหน้า${cprB ? ` ${baht(cprB)}` : ''}</span></div>
-      ${areaChart('cpr', rows, 'cpr', baht, true, {W: 1200, H: 230, ref: cprB, refLabel: cprB ? 'ปกติ ' + baht(cprB) : ''})}</div>
+    <div class="card chart-card span-12" ${cardI()}><div class="card-h"><b>ต้นทุนต่อแชทรายวัน</b><span>${n < 7 ? `14 วันถึง ${thLong(rng.to)} · ` : ''}ทุกคลินิกรวม · ต่ำ = ดี · เส้นประ = ค่าเฉลี่ย 28 วันก่อนหน้า${cprB ? ` ${baht(cprB)}` : ''}</span></div>
+      ${areaChart('cpr', cprRows, 'cpr', baht, true, {W: 1200, H: 230, ref: cprB, refLabel: cprB ? 'ปกติ ' + baht(cprB) : ''})}</div>
 
     <div class="card span-12" ${cardI()}><div class="card-h"><b>แคมเปญที่ควรทำ RE</b><span>แคมเปญตัวเปิดที่มีคนอุ่นเยอะ ราคาดี · คลินิกที่ยังไม่มี RE ขึ้นก่อน · 90 วันล่าสุด</span><span class="spacer"></span>${reTop && reTop.length > 10 ? `<button class="ghost" data-repage="-1" ${rePage ? '' : 'disabled'} aria-label="หน้าก่อน">‹</button><span class="muted" style="font-variant-numeric:tabular-nums">${rePage + 1}/${Math.ceil(reTop.length / 10)}</span><button class="ghost" data-repage="1" ${(rePage + 1) * 10 < reTop.length ? '' : 'disabled'} aria-label="หน้าถัดไป">›</button>` : ''}</div>
       <div class="rank">${!reTop ? '<div class="muted pad">กำลังโหลดแอด…</div>' : reTop.slice(rePage * 10, rePage * 10 + 10).map((c, k) => `<div class="rk re"><span class="no">${rePage * 10 + k + 1}</span><span class="nm"><b title="${esc(c.camp)}">${esc(c.camp)}</b><small><button class="link" data-open="${esc(c.clinic)}">${esc(c.clinic)}</button></small></span>
