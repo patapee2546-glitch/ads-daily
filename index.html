@@ -853,6 +853,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .chat-ad{display:flex;gap:6px;flex:1 1 260px;min-width:0}.chat-ad input{flex:1;min-width:0}
 .hk-ad{display:flex;gap:10px;align-items:center;min-width:260px}.hk-ad img,.hk-noimg{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none;background:rgba(255,255,255,.06)}.hk-ad div{display:flex;flex-direction:column;min-width:0}.hk-ad small{opacity:.65}.hk-up{color:#4ade80}
 .bs .bs-tbl-btn{margin-left:auto;align-self:center;color:#1d4ed8;border-color:#93c5fd;background:#fff}.bs .bs-tbl thead th{background:#f3f4f6;color:#374151;font-weight:600;position:static}.bs .bs-tbl td{color:#111827;border-top:1px solid var(--bs-line)}.bs-follow{margin:0;padding:12px 20px;border-bottom:1px solid var(--bs-line)}.bs-tbl{width:100%}.bs-tbl td,.bs-tbl th{padding:10px 20px;text-align:left;vertical-align:top}.bs-tbl td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}.bs-tbl tr.wait td:last-child{color:#dc2626}
+.look-card{display:flex;gap:16px;align-items:flex-start;margin-top:12px}.look-card img{width:96px;height:96px;object-fit:cover;border-radius:10px;flex:none}.look-card p{margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -3835,6 +3836,7 @@ function renderChats(){
   if (!cs.some(c => String(c.id) === chatClinic)) chatClinic = String(cs[0]?.id ?? '');
   const until = chatRange?.until || day, c = cs.find(x => String(x.id) === chatClinic), adIds = chatFilter?.kind === 'ads' && chatRange ? chatFilter.ids : null,
     key = chatClinic + '|' + until + (chatRange ? '|' + chatRange.since : '') + (adIds ? '|' + adIds.join(',') : '');
+  if (!chatFilter) return renderAdLookup();
   if (c && !CHATS[key]) { CHATS[key] = 'loading';
     sb.functions.invoke('page-chats', {body: {clinic_id: c.id, day: until, since: chatRange?.since, ad_ids: adIds || undefined}}).then(async ({data, error}) => {
       CHATS[key] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
@@ -3890,13 +3892,33 @@ function renderChats(){
     <div class="bs-thread"><div class="bs-top"><button class="bs-back" data-chatback aria-label="กลับไปรายการแชท">‹</button>${bsAvatar(sel, 44)}<div><b>${esc(sel.customer)}</b>
       <span>${sel.platform === 'instagram' ? 'Instagram' : 'Messenger'} · ${esc(sel.page)}</span></div></div>${banner}<div class="bs-msgs">${bubbles}</div></div></div></div>`;
 }
-// ID โฆษณา box: one or more ad ids (or an Ads Manager link) -> the chats Meta tagged with those ads, last 7 days (same as a สื่อที่รันอยู่ card)
+// ID box: paste Business Suite's "ad_id.<id>" label, an ad / ad set / campaign id or an Ads Manager link -> which clinic,
+// campaign, ad set and ad it is. Only the ad is looked up (page-chats {lookup}); no chat is read.
+let adLook = null;   // {q, ids, res: 'loading' | {error} | [{id, type, name, campaign, adset, clinic, status, thumb, act}]}
+const lookIds = v => { const sel = [...v.matchAll(/selected_(?:ad|adset|campaign)_ids=([\d%2C,]+)/g)].map(m => decodeURIComponent(m[1])).join(',');
+  return [...new Set((sel || v).match(/\d{10,}/g) || [])].slice(0, 20); };
+console.assert(lookIds('ad_id.120250054232470158').join() === '120250054232470158' && lookIds('x?act=1&selected_ad_ids=120000000001%2C120000000002').length === 2 && !lookIds('ad_id.12').length, 'lookIds');
+const AD_STATUS = {ACTIVE: 'กำลังรัน', PAUSED: 'ปิดอยู่', CAMPAIGN_PAUSED: 'แคมเปญปิดอยู่', ADSET_PAUSED: 'ชุดโฆษณาปิดอยู่', ARCHIVED: 'เก็บถาวร', DELETED: 'ลบแล้ว', DISAPPROVED: 'ถูกปฏิเสธ', WITH_ISSUES: 'ติดปัญหา', PENDING_REVIEW: 'รอตรวจ', IN_PROCESS: 'กำลังดำเนินการ'};
+function renderAdLookup(){
+  const r = adLook?.res;
+  const card = a => !a.type ? `<div class="card pad">ID <b>${esc(a.id)}</b> <span class="t-bad">หาไม่เจอ</span> <span class="muted">token ที่มีอยู่ไม่มีสิทธิ์บัญชีแอดนี้ หรือ ID ไม่ถูกต้อง</span></div>`
+    : `<div class="card pad look-card">${a.thumb ? `<img src="${esc(a.thumb)}" alt="" referrerpolicy="no-referrer" loading="lazy">` : ''}<div>
+      <p class="muted">${esc(a.clinic || 'บัญชี ' + (a.act || '?') + ' (ไม่อยู่ในรายชื่อคลินิก)')}${a.status ? ` · ${esc(AD_STATUS[a.status] || a.status)}` : ''}${a.created ? ` · สร้าง ${liveDate(a.created)}` : ''}</p>
+      ${a.campaign ? `<p>แคมเปญ <b>${esc(a.campaign)}</b></p>` : ''}${a.adset ? `<p>ชุดโฆษณา <b>${esc(a.adset)}</b></p>` : ''}${a.type === 'ad' ? `<p>สื่อ <b>${esc(a.name || a.id)}</b></p>` : ''}
+      ${a.act ? `<a href="https://adsmanager.facebook.com/adsmanager/manage/${a.type === 'ad' ? 'ads' : a.type === 'adset' ? 'adsets' : 'campaigns'}?act=${encodeURIComponent(a.act)}&selected_${a.type}_ids=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">เปิดใน Ads Manager</a>` : ''}</div></div>`;
+  return `<div class="dash-h"><h2>แชทนี้มาจากแอดไหน</h2><p>วาง ID จากป้ายแชทใน Business Suite (เช่น ad_id.120250054232470158) หรือ ID แอด / ชุดโฆษณา / แคมเปญ / ลิงก์ Ads Manager · ไม่ดึงแชท</p></div>
+    <div class="ang-ctl"><form id="chatAdForm" class="chat-ad" role="search"><input id="chatAdIn" autocomplete="off" aria-label="ID แอดจากป้ายแชท"
+      placeholder="ad_id.120… หรือ ID แอด / ชุดโฆษณา / แคมเปญ" value="${esc(adLook?.q || '')}"><button class="ghost">ดูว่ามาจากไหน</button></form></div>
+    ${!adLook ? '' : r === 'loading' ? '<div class="card pad muted">กำลังหาแอด…</div>' : r?.error ? `<div class="card pad t-bad">${esc(r.error)}</div>`
+      : !adLook.ids.length ? '<div class="card pad muted">ไม่เจอตัวเลข ID ในข้อความที่วาง</div>' : r.map(card).join('')}`;
+}
 document.addEventListener('submit', e => { if (e.target.id !== 'chatAdForm') return; e.preventDefault();
-  const v = $('#chatAdIn').value, sel = [...v.matchAll(/selected_(?:ad|adset|campaign)_ids=([\d%2C,]+)/g)].map(m => decodeURIComponent(m[1])).join(',');
-  const ids = [...new Set((sel || v).match(/\d{10,}/g) || [])];
-  if (!ids.length) { chatFilter = chatRange = null; chatSel = ''; chatOpen = false; fxKey = ''; render(); return; }
-  chatRange = {since: shiftDay(TODAY, -6), until: TODAY, start: '', pick: '7'}; chatFilter = {kind: 'ads', ids, id: ids[0], name: 'ID ' + ids.join(', ')};
-  chatSel = ''; chatOpen = false; fxKey = ''; render(); });
+  const q = $('#chatAdIn').value.trim(), ids = lookIds(q);
+  chatFilter = chatRange = null; chatSel = ''; chatOpen = false; adLook = {q, ids, res: ids.length ? 'loading' : []}; fxKey = ''; render();
+  if (ids.length) sb.functions.invoke('page-chats', {body: {lookup: ids}}).then(async ({data, error}) => {
+    if (adLook?.q !== q) return;
+    adLook.res = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data.lookup;
+    if (view === 'chats') { fxKey = ''; render(); } }); });
 document.addEventListener('change', e => {
   if ((e.target.id === 'chatFrom' || e.target.id === 'chatTo') && chatRange && e.target.value) {
     const from = e.target.id === 'chatFrom' ? e.target.value : chatRange.since, to = e.target.id === 'chatTo' ? e.target.value : chatRange.until;
