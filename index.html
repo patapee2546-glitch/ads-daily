@@ -694,7 +694,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .tr-t td{vertical-align:middle}.tr-t tr[data-rejdrill]{cursor:pointer}.tr-t tr[data-rejdrill]:hover td{background:var(--hover)}.rej-n{display:inline-flex;align-items:center;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:4px}.rej-n.bad{background:#c62828;color:#fff}.rej-n.warn{background:var(--warn-tint,#fff3cd);color:#8a5a00}.tr-t tr[data-trdrill]{cursor:pointer}.tr-t tr[data-trdrill]:hover td{background:var(--hover)}
 .tr-on{font-size:12px;color:var(--text-3);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.tr-on::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--none)}.tr-on.on{color:var(--text)}.tr-on.on::before{background:var(--ok)}
 .tr-name{display:flex;align-items:center;gap:10px;min-width:220px;max-width:420px}.tr-name img{width:36px;height:36px;border-radius:6px;object-fit:cover;flex:none}
-.tr-name span{display:grid;gap:2px}.tr-post{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;min-width:0}.tr-post:hover span{text-decoration:underline}.tr-post:hover img{outline:2px solid var(--accent)}.tr-open{font-size:11px;color:var(--accent)}.tr-name small{font-size:11.5px}.tr-why{display:block;font-size:11.5px;color:var(--text-3);margin-top:3px;white-space:nowrap}
+.tr-name span{display:grid;gap:2px;min-width:0}.tr-name a{color:inherit;text-decoration:none}.tr-name a:hover{text-decoration:underline}.tr-name a:hover img{outline:2px solid var(--accent)}.tr-name .tr-open{display:flex;gap:12px;flex-wrap:wrap;color:var(--accent)}.tr-name .tr-title{display:block;overflow:hidden;text-overflow:ellipsis}.tr-name img{display:block}.tr-name small{font-size:11.5px}.tr-why{display:block;font-size:11.5px;color:var(--text-3);margin-top:3px;white-space:nowrap}
 .tr{font-variant-numeric:tabular-nums;white-space:nowrap}.tr-say{display:block;font-size:11.5px;color:var(--text-3);margin-top:3px;white-space:nowrap}.tr i{font-style:normal;color:var(--text-3);margin:0 4px}
 .tr-note{font-size:11.5px;padding:8px 14px 12px;margin:0}
 .rtab{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
@@ -2037,7 +2037,7 @@ function runHTML(){
   if (r.err) return `<div class="prun t-bad">${esc(r.err)}</div>`;
   const on = r.ads.filter(a => a.status === 'ACTIVE');
   const wait = r.ads.filter(a => ['IN_PROCESS', 'PENDING_REVIEW', 'PREAPPROVED'].includes(a.status));
-  const head = on.length ? `<b class="t-ok">✓ กำลังรันแอดอยู่ ${on.length} ตัว</b>` : wait.length ? `<b class="t-warn">มีแอดแล้ว ${wait.length} ตัว กำลังประมวลผล/รอตรวจ</b>` : r.ads.length ? '<b class="t-warn">เคยรันแอด แต่ตอนนี้หยุดอยู่</b>' : '<b>ยังไม่ได้รันแอด</b><small class="muted">ไม่พบแอดที่ใช้ข้อความนี้ใน 90 วันล่าสุด (ข้อมูลแอดอัปเดตทุกคืนตี 2)</small>';
+  const head = on.length ? `<b class="t-ok">✓ กำลังรันแอดอยู่ ${on.length} ตัว</b>` : wait.length ? `<b class="t-warn">มีแอดแล้ว ${wait.length} ตัว กำลังประมวลผล/รอตรวจ</b>` : r.ads.length ? '<b class="t-warn">เคยรันแอด แต่ตอนนี้หยุดอยู่</b>' : (r.searched?.length ? `<b>ยังไม่ได้รันแอด</b><small class="muted">เช็คสดในบัญชีโฆษณาของ ${esc(r.searched.join(', '))} แล้ว ไม่มีแอดที่ใช้โพสต์นี้</small>` : '<b>ยังไม่ได้รันแอด</b><small class="muted">ไม่พบแอดที่ใช้ข้อความนี้ใน 90 วันล่าสุด (ข้อมูลแอดอัปเดตทุกคืนตี 2)</small>');
   return `<div class="prun"><div class="prun-h">โพสต์นี้รันแอดอยู่ไหม</div>${head}
     ${r.ads.map(a => { const st = RUN_ST[a.status] || [a.status || 'ไม่ทราบสถานะ', 'muted'];
       return `<div class="prun-ad"><span class="ptag ${st[1]}">${st[0]}</span><span class="nm"><b>${esc(a.name)}</b><small class="muted">${esc(a.clinic)} · ${esc(a.campaign || '')}${a.adset ? ' › ' + esc(a.adset) : ''}${a.created ? ' · สร้าง ' + new Date(a.created).toLocaleString('th-TH', {timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : ''}</small></span>
@@ -3034,11 +3034,20 @@ function renderTired(){
   const sum = `<div class="tr-sum"><span><b class="t-bad">${cnt('tired')}</b> สื่อล้า</span><span><b class="t-warn">${cnt('warn')}</b> เริ่มล้า</span><span><b>${cnt('ok')}</b> ปกติ</span><span class="muted">จากโฆษณาที่ใช้งานอยู่ ${act.length} ตัว</span></div>`;
   // always 3 slots by date: Meta skips a week with no spend, which would otherwise shift the values into the wrong week
   const slots = x => T.since ? [0, 7, 14].map(k => x.weeks.find(q => q.from === shiftDay(T.since, k)) || {spend: 0, results: 0}) : x.weeks;
+  const account = String(cs.find(c => c.id === tiredClinic)?.act || '').trim().replace(/^act_/, '');
   const body = rows.map(x => { const [vl, vc] = TV[x.level] || ['–', ''], w = slots(x), last = w.at(-1) || {};
     const under = tiredLevel === 'campaigns' ? tiredUnder('campaign_id', x.id) : tiredLevel === 'adsets' ? tiredUnder('adset_id', x.id) : 0;
     const drill = tiredLevel !== 'ads' ? ` data-trdrill="${x.id}"` : '';
+    const manager = tiredLevel === 'ads' && /^\d+$/.test(account) && /^\d+$/.test(String(x.id))
+      ? `https://adsmanager.facebook.com/adsmanager/manage/ads/edit?act=${account}&selected_ad_ids=${x.id}` : '';
+    const link = (url, label, title) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}">${label}</a>` : label;
+    const name = esc(x.name || x.id);
+    const thumb = x.thumb ? `<img src="${esc(x.thumb)}" alt="${name}" loading="lazy">` : '';
+    const open = 'เปิดใน Ads Manager';
     return `<tr${drill}><td><span class="tr-on ${x.status === 'ACTIVE' ? 'on' : ''}">${x.status === 'ACTIVE' ? 'ใช้งานอยู่' : 'ปิด'}</span></td>
-      <td class="tr-name">${x.post ? `<a class="tr-post" href="${esc(x.post)}" target="_blank" rel="noopener" title="เปิดโพสต์นี้">` : ''}${x.thumb ? `<img src="${esc(x.thumb)}" alt="" loading="lazy">` : ''}<span>${esc(x.name || x.id)}${under ? `<small class="t-bad">มีสื่อล้า ${under} ตัว</small>` : ''}${x.post ? '<small class="tr-open">เปิดโพสต์ ↗</small>' : ''}</span>${x.post ? '</a>' : ''}</td>
+      <td class="tr-name">${thumb ? link(manager || x.post, thumb, manager ? open : 'เปิดโพสต์') : ''}
+        <span><span class="tr-title">${link(manager, name, open)}</span>${under ? `<small class="t-bad">มีสื่อล้า ${under} ตัว</small>` : ''}
+        ${manager || x.post ? `<small class="tr-open">${manager ? link(manager, open + ' ↗', open) : ''}${x.post ? link(x.post, 'เปิดโพสต์ ↗', 'เปิดโพสต์') : ''}</small>` : ''}</span></td>
       <td><span class="pill ${vc}">${vl}</span>${x.tags.length ? `<small class="tr-why">${x.tags.map(t => TTAG[t]).join(' · ')}</small>` : ''}</td>
       <td class="num">${baht(last.spend)}</td><td class="num">${int(last.results)}</td>
       <td class="num">${trend(w, q => q.cpr, v => baht(v), true, ['แพงขึ้น', 'ถูกลง', 'ราคาพอๆ เดิม'])}</td>

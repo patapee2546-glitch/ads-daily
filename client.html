@@ -125,16 +125,19 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
 <body>
 <div class="gate" id="gate" hidden>
   <div class="gate-card">
-    <h1>รายงานโฆษณา</h1>
+    <img width="48" src="icon.svg" alt=""><h1>Ads Daily สำหรับเจ้าของคลินิก</h1>
     <p id="gMsg">เข้าสู่ระบบด้วย Gmail ที่แจ้งไว้กับทีม ADSIDEA เพื่อดูรายงานของคลินิกคุณ</p>
     <button class="gbtn" id="gGoogle" type="button"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>เข้าสู่ระบบด้วย Google</button>
-    <p class="err" id="gErr" role="alert"></p>
+    <button class="link" onclick="location.reload()" id="retry" hidden>ลองอีกครั้ง</button><p class="err" id="gErr" role="alert"></p>
     <button class="link" id="gOut" type="button" hidden>ใช้บัญชี Google อื่น</button>
   </div>
 </div>
+<div id="boot" style="text-align:center;padding:20vh 16px" role="status">กำลังโหลดรายงาน…</div>
+<script>setTimeout(()=>{const el=document.getElementById("boot");if(el&&!el.hidden)el.innerHTML='โหลดนานกว่าปกติ <button onclick="location.reload()">ลองอีกครั้ง</button>'},12000)</script>
 <main id="app" hidden>
   <div class="top" id="clinicHead">
     <div><h1 id="cName"></h1><p>รายงานโฆษณา Facebook ดูแลโดย ADSIDEA</p></div>
+    <button id="ownerBtn" style="background:#554cc7;color:white;padding:9px 16px;font:inherit;cursor:pointer;border:none;border-radius:12px">ภาพรวมธุรกิจ ↗</button>
     <span class="who" style="margin-left:auto"><select class="pick" id="pick" aria-label="เลือกคลินิก" hidden></select><span id="who"></span><button class="link" id="out" type="button">ออกจากระบบ</button></span>
   </div>
 
@@ -189,7 +192,178 @@ select.pick{font:inherit;font-size:13px;border:1px solid var(--line);border-radi
   <p class="note">ระบบดึงตัวเลขจาก Meta ทุก 30 นาที ระหว่างวันจึงอาจต่างจาก Ads Manager เล็กน้อย และตัวเลขของวันนี้ยังไม่ใช่ยอดทั้งวัน "การทักแชท" คือจำนวนคนที่เริ่มทักจากโฆษณาตามที่ Meta นับ ซึ่งอาจไม่เท่ากับจำนวนลูกค้าที่คุยจริงในเพจ</p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js"></script>
-<script src="lead-log.js"></script>
+<script>// Client portal: "จดลูกค้า" + sales summary. Shows only for clinics with clinics.lead_log on (037_client_leads.sql).
+// Everything goes through the client_leads_get / client_lead_save / client_lead_delete functions.
+(() => {
+const ST = [['booked', 'จองแล้ว'], ['came', 'มาแล้ว'], ['bought', 'ซื้อแล้ว'], ['lost', 'ไม่ซื้อ']];
+const WHY = ['แพง', 'ไกล', 'ขอคิดก่อน', 'กลัวเจ็บ', 'เงียบหาย'];
+const ERR = {phone: 'ใส่เบอร์โทรให้ครบ 9–10 หลัก', service: 'เลือกบริการที่สนใจ', status: 'เลือกว่าตอนนี้ถึงไหนแล้ว',
+  amount: 'ใส่ยอดเงินที่ลูกค้าจ่าย', reason: 'เลือกเหตุผลที่ไม่ซื้อ', no_access: 'บัญชีนี้ไม่มีสิทธิ์จดของคลินิกนี้', not_found: 'ไม่พบรายการนี้ อาจถูกลบไปแล้ว'};
+const q = id => document.getElementById(id);
+const baht = n => '฿' + Math.round(n).toLocaleString('th-TH');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+
+function stats(list, chats, spend) {
+  const n = k => list.filter(r => r.stage >= k).length;
+  const revenue = list.reduce((a, r) => a + +r.amount, 0), bought = n(3);
+  return {chats, booked: n(1), came: n(2), bought, revenue, cac: bought && spend ? spend / bought : null, roas: spend ? revenue / spend : null};
+}
+const t = stats([{stage: 3, amount: 100}, {stage: 1, amount: 0}, {stage: 0, amount: 0}], 10, 50);
+console.assert(t.booked === 2 && t.came === 1 && t.bought === 1 && t.cac === 50 && t.roas === 2, 'lead stats');
+
+let sb, clinic, D, editing = null, view = 'report';
+
+document.head.insertAdjacentHTML('beforeend', `<style>
+main.lead-on>:not(#clinicHead):not(#leadTabs):not(#leadLog):not(#leadSum){display:none!important}
+#leadLog,#leadSum{display:grid;gap:16px;width:100%;max-width:520px;justify-self:center}
+#leadTabs[hidden],#leadLog[hidden],#leadSum[hidden],#leadLog [hidden]{display:none}
+#leadTabs{justify-self:center}#leadTabs button{min-height:36px}
+#leadLog fieldset{border:0;margin:0 0 14px;padding:0}
+#leadLog legend,#leadLog .lb{display:block;font-weight:600;font-size:14px;margin-bottom:6px;padding:0}
+#leadLog input[type=text]{width:100%;min-height:48px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface-2);color:var(--text);padding:0 12px;font:inherit;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips input{position:absolute;opacity:0}
+.chips span{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border:1px solid var(--line-2);border-radius:999px;cursor:pointer}
+.chips input:checked+span{background:var(--accent-tint-2);border-color:var(--accent);font-weight:600}
+.chips input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+#lSave{width:100%;min-height:50px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:600 16px var(--sans);cursor:pointer}
+#lSave:disabled{opacity:.5;cursor:wait}
+#lMsg{margin:8px 0 0;font-size:13px;min-height:20px}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;padding:10px 0;border:0;border-top:1px solid var(--line-2);background:none;color:var(--text);font:inherit;text-align:left;cursor:pointer}
+.lrow small{display:block;color:var(--text-3)}
+.lstep{margin-bottom:10px}.lstep>div{display:flex;justify-content:space-between;gap:8px}
+.lbar{height:10px;border-radius:5px;background:var(--tint);overflow:hidden}.lbar i{display:block;height:100%;background:var(--accent)}
+.ltwo{display:grid;grid-template-columns:1fr 1fr;gap:12px;font-variant-numeric:tabular-nums}.ltwo b{display:block;font-size:26px}
+.ltodo{background:var(--accent-tint-2)}
+</style>`);
+
+const chips = (name, items) => `<div class="chips">${items.map(([v, l]) => `<label><input type="radio" name="${name}" value="${esc(v)}"><span>${esc(l)}</span></label>`).join('')}</div>`;
+const pick = name => document.querySelector(`#leadLog [name=${name}]:checked`)?.value;
+const setPick = (name, v) => document.querySelectorAll(`#leadLog [name=${name}]`).forEach(x => x.checked = x.value === v);
+
+function build() {
+  ['leadTabs', 'leadLog', 'leadSum'].forEach(id => q(id)?.remove());
+  q('clinicHead').insertAdjacentHTML('afterend', `
+  <div class="seg" id="leadTabs" role="group" aria-label="หน้า"><button type="button" data-v="report">รายงานแอด</button><button type="button" data-v="log">จดลูกค้า</button><button type="button" data-v="sum">ยอดขาย</button></div>
+  <div id="leadLog" hidden>
+    <form class="card" id="lForm" novalidate>
+      <fieldset id="lPhoneBox"><label class="lb" for="lPhone">เบอร์โทรลูกค้า</label><input type="text" id="lPhone" inputmode="numeric" autocomplete="off" placeholder="0812345678"></fieldset>
+      <fieldset><legend>สนใจบริการอะไร</legend>${chips('lsvc', D.services.map(s => [s, s]))}</fieldset>
+      <fieldset><label for="sourceCampaign" class="lb">แคมเปญที่ลูกค้าทักมา</label>
+ <select class="pick" style="max-width:100%;width:100%" id="sourceCampaign"><option value="">ไม่ทราบ / ช่องทางอื่น</option></select></fieldset>
+ <fieldset id="lStatus"><legend>ตอนนี้ถึงไหนแล้ว</legend>${chips('lst', ST)}</fieldset>
+      <fieldset id="lAmtBox" hidden><label class="lb" for="lAmt">จ่ายเท่าไร (บาท)</label><input type="text" id="lAmt" inputmode="decimal" autocomplete="off"></fieldset>
+      <fieldset id="lWhyBox" hidden><legend>ไม่ซื้อเพราะอะไร</legend>${chips('lwhy', WHY.map(w => [w, w]))}</fieldset>
+      <button id="lSave">บันทึก</button>
+      <p id="lMsg" role="status"></p>
+      <button type="button" class="link" id="lCancel" hidden>ยกเลิกการแก้ไข</button>
+      <button type="button" class="link err" id="lDel" hidden>ลบรายการนี้</button>
+    </form>
+    <div class="card"><h2>ล่าสุด</h2><p class="legend">แตะรายการเพื่ออัปเดต เช่น จองแล้วมาจริง</p><div id="lList"></div></div>
+    <p class="note">เบอร์โทรเป็นข้อมูลส่วนบุคคล ใช้ติดตามนัดหมายและสรุปยอดของคลินิกเท่านั้น และควรแจ้งลูกค้าว่ามีการจดไว้</p>
+  </div>
+  <div id="leadSum" hidden></div>`);
+  q('leadTabs').onclick = e => { const b = e.target.closest('[data-v]'); if (b) show(b.dataset.v); };
+  q('lStatus').onchange = extra;
+  for (const name of new Set(R.ads.map(a=>a.campaign).filter(Boolean))) q('sourceCampaign').add(new Option(name,name));
+  q('lForm').onsubmit = save;
+  q('lCancel').onclick = () => { reset(); say(''); };
+  q('lDel').onclick = del;
+  q('lList').onclick = e => { const b = e.target.closest('[data-id]'); if (b) edit(D.recent.find(r => r.id === +b.dataset.id)); };
+  editing = null;
+}
+
+function show(v) {
+  view = v;
+  document.querySelectorAll('#leadTabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+  q('app').classList.toggle('lead-on', v !== 'report');
+  q('leadLog').hidden = v !== 'log'; q('leadSum').hidden = v !== 'sum';
+}
+const extra = () => { q('lAmtBox').hidden = pick('lst') !== 'bought'; q('lWhyBox').hidden = pick('lst') !== 'lost'; };
+const say = (text, err) => { q('lMsg').textContent = text; q('lMsg').className = err ? 'err' : ''; };
+function reset() { editing = null; q('lForm').reset(); extra(); q('lPhoneBox').hidden = false; q('lCancel').hidden = q('lDel').hidden = true; }
+function edit(r) {
+  reset(); editing = r;
+  const select=q('sourceCampaign');
+  if(r.campaign && !Array.from(select.options).some(o=>o.value===r.campaign)) select.add(new Option(r.campaign,r.campaign));
+  select.value=r.campaign||'';
+  q('lPhoneBox').hidden = true; q('lCancel').hidden = q('lDel').hidden = false;
+  setPick('lsvc', r.service);
+  say(`กำลังแก้ลูกค้าเบอร์ลงท้าย ${r.last4} เลือกสถานะใหม่`);
+  q('lForm').scrollIntoView();
+}
+
+async function save(e) {
+  e.preventDefault();
+  const phone = q('lPhone').value.replace(/\D/g, ''), service = pick('lsvc'), status = pick('lst'), reason = pick('lwhy');
+  const amount = Number(q('lAmt').value.replace(/[,\s฿]/g, ''));
+  const bad = !editing && !/^0\d{8,9}$/.test(phone) ? 'phone' : !service ? 'service' : !status ? 'status'
+    : status === 'bought' && !(amount > 0 && amount <= 1e7) ? 'amount' : status === 'lost' && !reason ? 'reason' : null;
+  if (bad) return say(ERR[bad], true);
+  q('lSave').disabled = true;
+  const {data, error} = await sb.rpc('client_lead_save_source', {p_campaign:q('sourceCampaign').value||(editing?'':null),p_clinic: clinic, p_service: service, p_status: status,
+    p_phone: editing ? null : phone, p_id: editing?.id ?? null, p_amount: status === 'bought' ? amount : null, p_reason: status === 'lost' ? reason : null});
+  q('lSave').disabled = false;
+  if (error || data.error) return say(error ? 'บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง' : ERR[data.error] || 'บันทึกไม่สำเร็จ', true);
+  reset(); say('บันทึกแล้ว'); refresh();
+}
+async function del() {
+  if (!editing || !confirm(`ลบลูกค้าเบอร์ลงท้าย ${editing.last4} ออกถาวร?`)) return;
+  const {data, error} = await sb.rpc('client_lead_delete', {p_clinic: clinic, p_id: editing.id});
+  if (error || !data.ok) return say('ลบไม่สำเร็จ ลองใหม่อีกครั้ง', true);
+  reset(); say('ลบแล้ว'); refresh();
+}
+
+function draw() {
+  const label = r => r.reason ? 'ไม่ซื้อ: ' + r.reason : ['ยังไม่จอง', 'จองแล้ว', 'มาแล้ว', 'ซื้อแล้ว ' + baht(r.amount)][r.stage];
+  const day = d => new Date(d).toLocaleDateString('th-TH', {day: 'numeric', month: 'short', timeZone: 'Asia/Bangkok'});
+  q('lList').innerHTML = D.recent.map(r => `<button type="button" class="lrow" data-id="${r.id}"><span>ลงท้าย ${esc(r.last4)}<small>${esc(r.service)} ${day(r.updated_at)}</small></span><span>${esc(label(r))}</span></button>`).join('')
+    || '<p class="legend">ยังไม่มีรายการ เริ่มจดคนแรกได้เลย</p>';
+
+  const s = stats(D.month, +D.ads.chats, +D.ads.spend);
+  if (!D.month.length) { q('leadSum').innerHTML = '<div class="card"><h2>เดือนนี้ยังไม่มีข้อมูล</h2><p class="legend">จดลูกค้าที่จองหรือปฏิเสธในแท็บ "จดลูกค้า" แล้วตัวเลขจะขึ้นที่นี่</p></div>'; return; }
+  const steps = [['ทักแชท', s.chats], ['จองคิว', s.booked], ['มาที่ร้าน', s.came], ['ซื้อ', s.bought]];
+  const top = Math.max(s.chats, s.booked, 1);
+  // ponytail: targets are starting guesses; replace with each shop's own average after 2–3 months
+  const checks = s.chats && s.booked >= 5 ? [
+    [s.booked / s.chats, .20, `ทัก ${s.chats} คน จองแค่ ${s.booked} คน ลองปรับวิธีตอบแชท: บอกราคาให้ชัด แล้วเสนอวันว่างให้เลือก`],
+    [s.came / s.booked, .80, `จอง ${s.booked} คน มาจริง ${s.came} คน ลองส่งข้อความเตือนก่อนวันนัด 1 วัน หรือเก็บมัดจำ`],
+    ...(s.came ? [[s.bought / s.came, .75, `มาที่ร้าน ${s.came} คน ซื้อ ${s.bought} คน ดูขั้นตอนให้คำปรึกษาและโปรหน้าร้าน`]] : []),
+  ].sort((a, b) => a[0] / a[1] - b[0] / b[1]) : null;
+  const todo = !checks ? 'ข้อมูลยังน้อย จดให้ได้อย่างน้อย 5 คนที่จองก่อน แล้วระบบจะบอกว่าควรแก้ตรงไหน'
+    : checks[0][0] < checks[0][1] ? checks[0][2] : 'ทุกขั้นผ่านเป้าเบื้องต้น';
+  const count = (key, vals) => vals.map(v => [v, D.month.filter(r => r[key] === v)]).filter(x => x[1].length);
+  const bar = (name, right, w) => `<div class="lstep"><div><span>${name}</span><span>${right}</span></div><div class="lbar"><i style="width:${w}%"></i></div></div>`;
+  const svc = count('service', [...new Set(D.month.map(r => r.service))]).map(([v, l]) => [v, l.reduce((a, r) => a + +r.amount, 0), l.filter(r => r.stage === 3).length]).sort((a, b) => b[1] - a[1]);
+  const why = count('reason', WHY).sort((a, b) => b[1].length - a[1].length);
+  q('leadSum').innerHTML = `
+    <div class="card ltodo"><h2>เดือนนี้ควรแก้ตรงนี้ก่อน</h2><p class="sum">${esc(todo)}</p></div>
+    <div class="card"><h2>จากคนทัก หายไปตรงไหน (เดือนนี้)</h2>${steps.map(([n, v]) => bar(n, `<b>${v.toLocaleString('th-TH')}</b> คน${s.chats && n !== 'ทักแชท' ? ` <small class="legend">${Math.round(v / s.chats * 100)} จาก 100</small>` : ''}`, v / top * 100)).join('')}</div>
+    <div class="card ltwo"><div><span class="legend">ได้ลูกค้า 1 คน ใช้ค่าแอด</span><b>${s.cac ? baht(s.cac) : '–'}</b></div><div><span class="legend">ค่าแอด ฿1 ได้ยอดขาย</span><b>${s.roas != null ? '฿' + s.roas.toFixed(1) : '–'}</b></div>
+      <span class="legend" style="grid-column:1/-1">ค่าแอด ${baht(+D.ads.spend)} ยอดขายที่จดไว้ ${baht(s.revenue)} ยังไม่หักต้นทุน และอาจมีลูกค้าบางคนที่ไม่ได้มาจากแอด</span></div>
+    <div class="card"><h2>บริการไหนทำเงิน</h2>${svc.map(([v, m, n]) => bar(`${esc(v)} <small class="legend">ซื้อ ${n} คน</small>`, `<b>${baht(m)}</b>`, svc[0][1] ? m / svc[0][1] * 100 : 0)).join('')}</div>
+    ${why.length ? `<div class="card"><h2>ทำไมเขาไม่ซื้อ</h2>${why.map(([v, l]) => bar(esc(v), `<b>${l.length}</b> คน`, l.length / why[0][1].length * 100)).join('')}</div>` : ''}`;
+}
+
+async function refresh() {
+  const id = clinic, {data, error} = await sb.rpc('client_leads_get', {p_clinic: id});
+  if (id !== clinic) return;                       // switched clinic while loading
+  if (error) { if (q('lMsg')) say('โหลดรายการล่าสุดไม่ได้ ลองรีเฟรชหน้า', true); return; }
+  if (!data.enabled) { ['leadTabs', 'leadLog', 'leadSum'].forEach(x => q(x)?.remove()); q('app').classList.remove('lead-on'); D = null; return; }
+  const fresh = !q('leadTabs') || q('leadTabs').dataset.clinic !== String(id);
+  D = data;
+  if (fresh) { build(); q('leadTabs').dataset.clinic = id; show(view); }
+  draw();
+}
+
+window.leadLog = (client, clinicId) => {
+  sb = client;
+  if (clinic !== clinicId) { ['leadTabs', 'leadLog', 'leadSum'].forEach(x => q(x)?.remove()); q('app').classList.remove('lead-on'); }
+  clinic = clinicId;
+  return refresh();
+};
+})();
+</script>
 <script src="chat-insights.js"></script>
 <script src="market-map.js"></script>
 <script>
@@ -270,7 +444,7 @@ function paint() {
   TOP = ADS.filter(a => a.res > 0).sort((x, y) => y.res - x.res).slice(0, 3);
   $('#ads').innerHTML = TOP.map((a, i) => `<div class="ad"><span class="rk">${i + 1}</span><div><div class="t">${esc(clean(a.name))}</div><div class="b">${esc(a.body)}</div>${a.reactions + a.comments + a.shares ? `<div class="eng">ถูกใจ ${a.reactions.toLocaleString('th-TH')} คอมเมนต์ ${a.comments.toLocaleString('th-TH')} แชร์ ${a.shares.toLocaleString('th-TH')} (90 วัน)</div>` : ''}</div>
     <div class="n"><b>${a.res}</b> แชท<span>${baht(a.spend / a.res)}/แชท</span></div></div>`).join('') || '<p class="legend">ยังไม่มีข้อมูลชิ้นงานใน 30 วันนี้</p>';
-  const T = R.today;
+  const T = R.today?.day===new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date()) ? R.today:null;
   if (T) {
     $('#kTodayL').textContent = `วันนี้ (ถึง ${new Date(T.fetched_at).toLocaleTimeString('th-TH', {hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Bangkok'})} น.)`;
     $('#kToday').textContent = `${T.chats} แชท ใช้ ${baht(T.spend)}`;
@@ -390,30 +564,49 @@ function paintSW(ads, fn) {
   if (v.length >= 2) { const T = v.reduce((x, a) => [x[0] + a.v3s, x[1] + a.imp], [0, 0]), avg = T[0] / T[1], b = v.slice().sort((x, y) => y.v3s / y.imp - x.v3s / x.imp)[0];
     if (b.v3s / b.imp >= avg * 1.5) plus.push(`วิดีโอ "${clean(b.name)}" ดึงคนให้หยุดดูได้ ${Math.round(b.v3s / b.imp * 100)}% สูงกว่าค่าเฉลี่ยวิดีโอของคลินิก (${Math.round(avg * 100)}%)`);
     if (avg < .1) minus.push(`วิดีโอส่วนใหญ่มีคนหยุดดูไม่ถึง 10% ช่วง 3 วินาทีแรกควรเปิดด้วยภาพหรือคำถามที่สะดุดตา`); }
-  const T = R.today; if (T?.balance != null && +T.run_budget > 0 && T.balance / T.run_budget < 3)
+  const T = R.today?.day===new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date()) ? R.today:null; if (T?.balance != null && +T.run_budget > 0 && T.balance / T.run_budget < 3)
     minus.push(`เงินในบัญชีโฆษณาเหลือ ${baht(T.balance)} พอรันอีกประมาณ ${Math.floor(T.balance / T.run_budget)} วัน ควรเติมเงินก่อนโฆษณาหยุด`);
   $('#swCard').hidden = !plus.length && !minus.length;
   $('#swPlus').innerHTML = plus.slice(0, 4).map(x => `<li>${esc(x)}</li>`).join('') || '<li>ยังไม่มีจุดที่โดดเด่นชัดในช่วงนี้</li>';
   $('#swMinus').innerHTML = minus.slice(0, 4).map(x => `<li>${esc(x)}</li>`).join('') || '<li>ยังไม่มีจุดที่ต้องเสริมเร่งด่วน</li>';
 }
 function gate(msg = '', err = '', signedIn = false) {
-  $('#app').hidden = true; $('#gate').hidden = false;
-  if (msg) $('#gMsg').textContent = msg; $('#gErr').textContent = err; $('#gOut').hidden = !signedIn; $('#gGoogle').hidden = signedIn;
+  document.querySelector('#ownerFrame')?.remove(); document.body.style.overflow='';
+  $('#boot').hidden=true; $('#app').hidden = true; $('#gate').hidden = false;
+  $('#retry').hidden=!err; if (msg) $('#gMsg').textContent = msg; $('#gErr').textContent = err; $('#gOut').hidden = !signedIn; $('#gGoogle').hidden = signedIn;
 }
-async function load(clinic) {
+let serial=0;
+function changeClinic(id){
+ if(!R?.clinics.some(c=>String(c.id)===String(id)))return;
+ sessionStorage.setItem('ownerClinic',id);
+ location.reload();
+}
+async function load(clinic,first=false) {
+  const request=++serial;
+  const wasOpen=document.getElementById('ownerFrame');
+  try {
   const {data, error} = await sb.rpc('client_report', clinic ? {p_clinic: clinic} : {});
+  if(request!==serial)return;
   if (error) return gate('', 'โหลดรายงานไม่ได้ ลองใหม่อีกครั้ง (' + error.message + ')', true);
   if (data.error === 'no_access') return gate(`บัญชี ${data.email} ยังไม่ได้รับสิทธิ์ดูรายงาน`, 'แจ้งทีม ADSIDEA ให้เพิ่ม Gmail นี้ หรือเข้าด้วย Gmail ที่แจ้งไว้', true);
   if (data.error) return gate('', 'เข้าสู่ระบบไม่สำเร็จ', false);
-  R = data; $('#gate').hidden = true; $('#app').hidden = false; paint(); window.leadLog?.(sb, data.clinic.id); window.chatInsights?.(sb, data.clinic.id); window.marketMap?.(sb, data.clinic.id);
+  R = data; $('#boot').hidden=true; $('#gate').hidden = true; $('#app').hidden = false; paint();
+  const ready=window.leadLog?.(sb, data.clinic.id);
+  if(first || (wasOpen && wasOpen===document.getElementById('ownerFrame'))) document.getElementById('ownerBtn').click();
+   window.chatInsights?.(sb, data.clinic.id); window.marketMap?.(sb, data.clinic.id);
+  await ready;
+  }catch(e){if(request===serial)gate('', 'โหลดรายงานไม่สำเร็จ กรุณาลองใหม่',true)}
+ 
 }
 $('#gGoogle').onclick = async () => {
   const {error} = await sb.auth.signInWithOAuth({provider: 'google', options: {redirectTo: location.origin + location.pathname, queryParams: {prompt: 'select_account'}}});
   if (error) $('#gErr').textContent = 'เข้าสู่ระบบด้วย Google ไม่ได้: ' + error.message;
 };
-const out = async () => { await sb.auth.signOut(); location.replace(location.pathname); };
+const out = async () => { serial++;R=null;gate('กำลังออกจากระบบ');sessionStorage.removeItem('ownerClinic');await sb.auth.signOut({scope:'local'}); location.replace(location.pathname); };
 $('#out').onclick = out; $('#gOut').onclick = out;
-$('#pick').onchange = e => load(+e.target.value);
+$('#pick').onchange = e => changeClinic(e.target.value);
+ sb.auth.onAuthStateChange?.(event=>{if(event==='SIGNED_OUT'){serial++;R=null;gate();location.replace(location.pathname)}});
+ 
 
 (async () => {
   // Google sends a refused sign-up back as #error=...: the before-user-created hook blocks Gmails not on the list
@@ -422,9 +615,69 @@ $('#pick').onchange = e => load(+e.target.value);
     return gate('', /สิทธิ์|signup|403|access_denied/i.test(back.get('error_description') + back.get('error')) ? 'Gmail นี้ยังไม่ได้รับสิทธิ์ดูรายงาน แจ้งทีม ADSIDEA ให้เพิ่มก่อน' : 'เข้าสู่ระบบไม่สำเร็จ: ' + (back.get('error_description') || back.get('error'))); }
   const {data: {session}} = await sb.auth.getSession();
   if (!session) return gate();
-  load();
-  setInterval(() => { if (!document.hidden) load(R?.clinic?.id); }, 30 * 60e3);   // matches the 30-minute Meta pull
+  if(document.readyState==='loading')await new Promise(resolve=>document.addEventListener('DOMContentLoaded',resolve,{once:true}));
+  load(Number(sessionStorage.getItem('ownerClinic'))||undefined,true);
+  setInterval(() => { if (!document.hidden && R && !document.querySelector('#ownerFrame')?.contentDocument?.querySelector('dialog[open]')) load(R.clinic.id); }, 30 * 60e3);   // matches the 30-minute Meta pull
 })();
+</script>
+<!-- owner-view -->
+<script>
+(()=>{
+const button=document.querySelector('#ownerBtn');
+const close=()=>{document.querySelector('#ownerFrame')?.remove();document.body.style.overflow='';button.focus()};
+window.addEventListener('message',async e=>{
+ const frame=document.getElementById('ownerFrame');
+ if(!frame||e.source!==frame.contentWindow)return;
+ if(e.data==='owner-close'){close();document.querySelector('[data-v="report"]')?.click()}
+ if(e.data==='logout')out();
+ if(e.data==='reload')location.reload();
+ if(e.data?.clinic)changeClinic(e.data.clinic);
+ if(e.data==='log'){
+   if(!document.querySelector('[data-v="log"]'))await window.leadLog(sb,R.clinic.id);
+   if(document.querySelector('[data-v="log"]')){close();document.querySelector('[data-v="log"]').click();window.scrollTo(0,0)}
+   else frame.contentWindow.alert('เปิดสมุดลูกค้าไม่ได้ กรุณารีเฟรช');
+ }
+});
+button.onclick=async()=>{
+const report=R;if(!report?.clinic)return;
+button.disabled=true;button.textContent='กำลังโหลด…';
+try{
+const id=report.clinic.id;
+const {data,error}=await Promise.resolve(sb.rpc('client_leads_get',{p_clinic:id})).catch(()=>({error:true}));
+if(R!==report||R?.clinic?.id!==id||document.querySelector('#app').hidden)return;
+const now=new Date(),month=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(now).slice(0,7);
+const days=new Map(report.days.filter(row=>row[0].startsWith(month)).map(row=>[row[0],row.slice(1)]));
+if(report.today?.day?.startsWith(month)&&!days.has(report.today.day))days.set(report.today.day,[report.today.spend,report.today.chats]);
+const list=!error&&data?.enabled&&Array.isArray(data.month)?data.month:null;
+const count=k=>list?.length?list.filter(x=>+x.stage>=k).length:null;
+const sum=k=>days.size?[...days.values()].reduce((s,v)=>s+Number(v[k]),0):null;
+const groups=new Map();
+for(const x of list||[]){const name=x.service||'ไม่ระบุบริการ',g=groups.get(name)||{name,sales:0,bought:0};if(+x.stage===3){g.sales+=Number(x.amount||0);g.bought++}groups.set(name,g)}
+const services=[...groups.values()];
+const ads=(report.ads||[]).filter(a=>+a.spend>0).map(a=>({name:a.name||'ไม่ระบุชื่อ',cost:+a.spend,chats:+a.res||0})).sort((a,b)=>b.cost-a.cost);
+const totalChats=ads.reduce((n,a)=>n+a.chats,0);
+const average=totalChats?ads.reduce((n,a)=>n+a.cost,0)/totalChats:null;
+const lost=list?.filter(x=>x.reason).length||0;
+const groupsByCampaign=new Map();
+for(const a of report.ads||[]){
+ if(!a.campaign||!(+a.spend>0))continue;
+ const g=groupsByCampaign.get(a.campaign)||{name:a.campaign,cost:0,chats:0,sales:0};
+ g.cost+=+a.spend;g.chats+=+a.res||0;groupsByCampaign.set(g.name,g);
+}
+for(const x of list||[])if(x.campaign&&+x.stage===3){
+ const g=groupsByCampaign.get(x.campaign)||{name:x.campaign,cost:0,chats:0,sales:0};
+ g.sales+=Number(x.amount||0);groupsByCampaign.set(g.name,g);
+}
+const campaigns=[...groupsByCampaign.values()].sort((a,b)=>b.cost-a.cost);
+const metrics={id,campaigns,canLog:!!list,clinics:report.clinics||[],last:[...days.keys()].sort().at(-1),ads:ads.slice(0,5),average,lost,clinic:report.clinic.name,period:now.toLocaleDateString('th-TH',{month:'long',year:'numeric',timeZone:'Asia/Bangkok'}),cost:data?.ads?.spend!=null?Number(data.ads.spend):sum(0),chats:data?.ads?.chats!=null?Number(data.ads.chats):sum(1),booked:count(1),came:count(2),bought:count(3),sales:list?.length?services.reduce((n,s)=>n+s.sales,0):null,services,issue:error?'โหลดสมุดจดลูกค้าไม่ได้ ลองเปิดรายงานอีกครั้ง':!list?'คลินิกยังไม่ได้เปิดสมุดจดลูกค้า':!list.length?'เดือนนี้ยังไม่มีรายการลูกค้า':''};
+const frame=document.createElement('iframe');frame.id='ownerFrame';frame.title='รายงานเจ้าของคลินิก';
+frame.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;background:white;z-index:99999';
+frame.srcdoc="<!doctype html><html lang=\"th\"><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Ads Daily  รายงานเจ้าของคลินิก</title>\n<style>\n*{box-sizing:border-box}body{margin:0;background:#f2f5fa;color:#172342;font:15px/1.52 Inter,\"Thonburi\",\"Tahoma\",sans-serif;font-variant-numeric:tabular-nums}main,header>div{max-width:1260px;margin:auto;padding:0 32px}header{background:white;border-bottom:1px solid #dde4ef}header>div,.row,.bar,nav,.tabs,.brand{display:flex;align-items:center;gap:12px}header>div{height:70px}.brand{font:bold 21px Arial;letter-spacing:-.7px}.brand svg{width:35px}.space{flex:1}nav{margin-left:32px;gap:24px}a{text-decoration:none;color:#566680;font-size:14px}a:hover{color:#5149cb}small,.note,.sub{font-size:13px;color:#586985}button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;background:none;border-radius:8px;padding:7px 12px}button:hover{background:#eaf0fa}h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-.5px}h2{font-size:18px;letter-spacing:-.3px}.title{margin:25px 0 19px;justify-content:space-between}.tabs{padding:4px;background:#e4eaf4;border-radius:12px;gap:3px}.tabs button{font-size:14px}.tabs [aria-pressed=true]{background:white;box-shadow:0 2px 4px #16285818;font-weight:bold;color:#4d46c3}\n.grid,.stats{display:grid;gap:16px;margin-bottom:16px}.stats{grid-template-columns:repeat(4,1fr)}.grid{grid-template-columns:1.6fr 1fr}section,dialog{border:1px solid #dfe6f0;background:white;border-radius:19px;padding:21px 23px;box-shadow:0 3px 8px #18315904;min-width:0}.stat{padding:18px 21px}.stat .row{gap:9px;color:#4d5d77;font-size:14px}.ico{display:grid;place-items:center;height:31px;width:31px;color:var(--c);background:color-mix(in srgb,var(--c) 10%,white);border-radius:10px}.ico svg{width:19px;height:19px}.big{font:bold 32px/1.35 Arial;letter-spacing:-1px;display:block;margin:7px 0 3px}.hero{color:white;background:radial-gradient(ellipse at top right,#454294 0,transparent 58%),linear-gradient(115deg,#151e41,#242e62);border:none;position:relative}.hero small,.hero .note{color:#d3d9f7}.hero .big{font-size:30px}.hero button{color:white;background:#ffffff17;font-size:13px}.hero button:hover{background:#ffffff33}.mint{color:#6af0d2}.chart{margin-top:12px;position:relative}.chart svg{width:100%;display:block;overflow:visible}.legend{font-size:12px;display:flex;gap:17px;align-items:center;color:#e2e6ff}.legend i{display:inline-block;width:17px;border-top:3px solid #67ead3;vertical-align:middle;margin-right:6px}.legend i.dash{border-top:2px dashed #c6c6ff}.service{margin-top:19px}.service b{font-family:Arial}.track{height:9px;background:#eaf0f7;border-radius:8px;margin:7px 0;overflow:hidden}.track i{display:block;border-radius:8px;height:100%;background:var(--c,#6558d7)}.tag{border-radius:7px;font-size:12px;padding:4px 9px;background:#efeefe;color:#5149bb;display:inline-block;font-weight:600}.good{color:#06785d;background:#ddf8ef}.bad{color:#b13b39;background:#ffeded}.warn{background:#fff2d9;color:#945415}.link{color:#504bc4;font-weight:bold;font-size:13px}.line{border-top:1px solid #e5ebf3;padding-top:13px;margin-top:16px}.list{margin-top:14px}.entry{display:grid;grid-template-columns:1.55fr 1fr 1fr .7fr .9fr 20px;align-items:center;gap:6px;padding:13px 0;width:100%;text-align:right;border-radius:0;font-size:14px;border-bottom:1px solid #ebeff6}.entry>*:first-child{text-align:left}.entry .tag{justify-self:end}.entry:first-child{color:#667591;font-size:12px;padding:7px 0}.entry:last-child{border:0}.entry strong{font-size:15px}.arrow{font-size:21px;color:#7886a6}.step{display:grid;grid-template-columns:81px 1fr 52px 54px;gap:8px;align-items:center;margin:13px 0;font-size:14px}.step b,.step small{text-align:right}.step .track{height:13px;margin:0}.insight{background:#fff5e6;border-radius:11px;padding:11px 14px;font-size:13px;color:#814916}.diagnose{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}.diagnose div{border-left:3px solid var(--c);padding-left:14px}.diagnose p{font-size:14px;margin:6px 0;color:#51627a}footer{padding:20px 0 35px}dialog{max-width:min(430px,94vw);width:100%;color:inherit}dialog::backdrop{background:#14203e66;backdrop-filter:blur(3px)}dialog input{width:100%;padding:10px;border:1px solid #b7c3d9;border-radius:9px;margin:14px 0}dialog p{margin:12px 0}dialog .row{justify-content:space-between}.primary{background:#514ac8;color:white}.primary:hover{background:#453cb2}.tip{position:absolute;background:white;color:#15204b;font-size:13px;border-radius:8px;padding:6px 10px;pointer-events:none;top:0;box-shadow:0 3px 12px #0002}summary{cursor:pointer}button:focus-visible,a:focus-visible{outline:3px solid #5396f7}html{scroll-behavior:smooth}section{scroll-margin-top:12px}\n@media(max-width:1000px){.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}nav{display:none}.diagnose{grid-template-columns:1fr}.hero .chart{max-width:700px;margin:auto}.big{font-size:28px}}\n@media(max-width:620px){main,header>div{padding:0 14px}header>div{height:57px;gap:7px}.brand{font-size:18px;gap:6px}.brand svg{width:28px}.title{align-items:flex-start;flex-direction:column;margin:16px 0}h1{font-size:24px}.grid,.stats{gap:10px;margin-bottom:10px}section{padding:16px;border-radius:15px}.stat{padding:12px}.stat .row{gap:5px;font-size:12px}.ico{height:22px;width:22px;border-radius:6px}.ico svg{width:15px}.big{font-size:clamp(19px,5.6vw,26px)}.hero .big{font-size:23px}.hero .row{gap:4px;flex-wrap:wrap}.hero .legend{width:100%;margin-top:8px}.hero button{padding:5px}.hero h2{font-size:16px}.entry{grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:13px}.entry strong{grid-column:1/3}.entry .tag{grid-row:1;grid-column:3}.entry .arrow,.entry:first-child{display:none}.entry span[data-key]:before{content:attr(data-key);display:block;color:#61728d;font-size:11px}.entry span:nth-child(2){text-align:left}.step{grid-template-columns:72px 1fr 47px 47px;gap:4px}.note,small{font-size:12px}.tabs{width:100%}.tabs button{flex:1}.noMobile{display:none}.row{gap:7px}h2{font-size:16px}}\nh1,.service,.line{overflow-wrap:anywhere}.grid>section{min-width:0}.title>div{min-width:0}.tabs{flex-shrink:0}\n@media(max-width:370px){#mode{display:none}}\n#tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:18px 0 0}\n#tools select{padding:9px;max-width:100%;border:1px solid #ccd6e4;border-radius:10px;font:inherit;background:white;color:inherit}\n#tools button{background:white;border:1px solid #dce3ef}#tools [data-action=log]{color:white;background:#554cc7}\n#tools small{margin-right:auto}#budget{overflow-wrap:anywhere}\n@media print{#tools{display:none}}\n</style>\n<header><div><div class=\"brand\"><svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 64 64\">\n  <!-- อัปเดตแอดรายวัน: daily ads chart on the site's purple → teal glass gradient -->\n  <defs>\n    <linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\">\n      <stop offset=\"0\" stop-color=\"#7b5cf0\"/>\n      <stop offset=\"1\" stop-color=\"#1f9fb0\"/>\n    </linearGradient>\n  </defs>\n  <rect width=\"64\" height=\"64\" rx=\"14\" fill=\"url(#g)\"/>\n  <g fill=\"#fff\" opacity=\".35\">\n    <rect x=\"13\" y=\"36\" width=\"8\" height=\"15\" rx=\"2\"/>\n    <rect x=\"28\" y=\"28\" width=\"8\" height=\"23\" rx=\"2\"/>\n    <rect x=\"43\" y=\"20\" width=\"8\" height=\"31\" rx=\"2\"/>\n  </g>\n  <path d=\"M12 38 L26 27 L36 33 L52 15\" fill=\"none\" stroke=\"#fff\" stroke-width=\"5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/>\n  <circle cx=\"52\" cy=\"15\" r=\"4.5\" fill=\"#fff\"/>\n</svg>\n Ads Daily</div><nav><a href=\"#top\">ภาพรวม</a><a href=\"#budget\">ชิ้นงาน</a><a href=\"#services\">บริการ</a><a href=\"#path\">เส้นทางลูกค้า</a></nav><div class=\"space\"></div><span id=\"mode\" class=\"tag\"></span><button onclick=\"window.print()\" aria-label=\"พิมพ์รายงาน\" title=\"พิมพ์ / บันทึก PDF\"> <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><path d=\"M6 9V3h12v6M6 18H3V9h18v9h-3M6 14h12v7H6z\"/></svg></button></div></header>\n<main id=\"top\"><div id=\"tools\"></div><div class=\"row title\"><div><h1 id=\"clinic\"></h1><div class=\"sub\" id=\"period\"></div></div><div class=\"tabs\" id=\"tabs\"></div></div><div id=\"report\"></div><footer class=\"note\" id=\"source\"></footer></main><dialog id=\"popup\"></dialog>\n<script>\nconst $=s=>document.querySelector(s), cash=x=>x==null?'—':'฿'+Math.round(x).toLocaleString('en-US'), num=x=>x==null?'—':x.toLocaleString('en-US'),pct=(x,y)=>y&&x!=null?+(x/y*100).toFixed(1)+'%':'—',mult=(a,b)=>b&&a!=null?+(a/b).toFixed(2)+'×':'—', esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');\nconst icons=['M3 6h17v14H3z M3 6l14-4v4 M20 11h-6v4h6','M3 19V5 M3 19h18 M6 14l5-6 4 3 6-8 M16 3h5v5','M3 17L17 3M8 3a3 3 0 1 0 0 6a3 3 0 0 0 0-6M16 15a3 3 0 1 0 0 6a3 3 0 0 0 0-6','M12 2a10 10 0 1 0 .01 0M12 6a6 6 0 1 0 .01 0M12 10a2 2 0 1 0 .01 0'];\nconst colors=['#5d54cf','#008572','#246ac6','#b87012'];\nconst stat=(i,t,v,s)=>`<section class=\"stat\"><div class=\"row\"><span class=\"ico\" style=\"--c:${colors[i]}\"><svg viewBox=\"0 0 24 24\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"${icons[i]}\"/></svg></span>${t}</div><strong class=\"big\" id=\"k${i}\">${v}</strong><small>${s}</small></section>`;\nlet active=30,model,goal,base=5;\nfunction plot(m){\nconst w=innerWidth<620?325:640,h=innerWidth<620?147:156,top=Math.max(goal||0,m.sales,1),x=i=>48+(w-60)*i/(m.trend.length-1),y=v=>h-((h-12)*v/top),points=m.trend.map((v,i)=>x(i)+','+y(v)).join(' '),end=w-12;\nreturn `<div class=\"chart\"><svg role=\"img\" aria-label=\"ยอดขายสะสมและเป้าตามเวลา\" viewBox=\"0 0 ${w} ${h+26}\"><defs><linearGradient id=\"fade\" x2=\"0\" y2=\"1\"><stop stop-color=\"#59efce\" stop-opacity=\".37\"/><stop offset=\"1\" stop-color=\"#59efce\" stop-opacity=\".01\"/></linearGradient></defs>\n${[0,.25,.5,.75,1].map(f=>`<path stroke=\"#ffffff25\" d=\"M48 ${y(top*f)}H${end}\"/><text x=\"40\" text-anchor=\"end\" y=\"${y(top*f)+4}\" fill=\"#d4daf4\" font-size=\"11\">${Intl.NumberFormat('en',{notation:'compact',maximumFractionDigits:1}).format(f*top)}</text>`).join('')}\n<polygon fill=\"url(#fade)\" points=\"${points} ${end},${h}\"/><path d=\"M48 ${h}L${end} ${y(goal)}\" stroke=\"#c6c6ff\" stroke-width=\"2\" stroke-dasharray=\"6 6\"/>\n<polyline points=\"${points}\" fill=\"none\" stroke=\"#67ead3\" stroke-width=\"3.2\" stroke-linejoin=\"round\"/><circle cx=\"${end}\" cy=\"${y(m.sales)}\" r=\"5\" stroke=\"#fff\" stroke-width=\"2\" fill=\"#25bba4\"/>\n${m.ticks.map((t,i)=>`<text x=\"${48+(end-48)*i/3}\" y=\"${h+21}\" fill=\"#d4daf4\" font-size=\"11\" text-anchor=\"${i===3?'end':i?'middle':'start'}\">${t}</text>`).join('')}\n</svg><div class=\"tip\" hidden></div></div>`\n}\nfunction budget(c){let r=c.cost?c.sales/c.cost:null;return r==null||!c.chats?['ข้อมูลน้อย','']:r>=base*1.5&&c.bought>=10?['ลองเพิ่มงบ','good']:r<base?['ทบทวนงบ','bad']:['คงงบ','']}\nfunction draw(m){\nmodel=m;\nif(!m.demo){\n const tools=$('#tools');\n tools.innerHTML=(m.clinics.length>1?'<select aria-label=\"เลือกคลินิก\"></select>':'')+\n '<small>'+(m.last?'ข้อมูลแอดถึง '+m.last.split('-').reverse().join('/'):'ไม่มีข้อมูลแอดเดือนนี้')+'</small>'+\n (m.canLog?'<button data-action=\"log\">+ จดลูกค้า</button>':'')+\n '<button data-action=\"reload\">รีเฟรช</button><button data-action=\"logout\">ออกจากระบบ</button>';\n const select=tools.querySelector('select');\n if(select){m.clinics.forEach(c=>select.add(new Option(c.name,c.id,false,c.id===m.id)));select.onchange=()=>parent.postMessage({clinic:select.value},'*')}\n tools.onclick=e=>{if(e.target.dataset.action)parent.postMessage(e.target.dataset.action,'*')};\n}\nconst {cost,sales,chats,booked,came,bought,clicks,demo}=m;\n$('#clinic').textContent=m.clinic;\n$('#period').textContent=m.period;\n$('#mode').textContent=demo?'ข้อมูลตัวอย่าง':'ภาพรวมธุรกิจ';\n$('#tabs').innerHTML=demo?[7,14,30].map(n=>`<button data-range=\"${n}\" aria-pressed=\"${active===n}\">${n} วัน</button>`).join(''):'<button data-back>รายงานโฆษณา →</button>';\nconst steps=[['คลิก',clicks],['ทักแชท',chats],['จอง',booked],['มาตามนัด',came],['ชำระเงิน',bought]].filter(a=>a[1]!=null);\nconst gap=goal&&sales!=null?goal-sales:null;\nconst svc=[...m.services].sort((a,b)=>b.sales-a.sales);\nconst checks=[['โฆษณา',chats,clicks,.12,'คลิกแล้วทัก','เทียบข้อความในแอดกับข้อเสนอบนหน้าเว็บ'],['การตอบแชท',booked,chats,.35,'ทักแล้วจอง','ตรวจเวลาตอบและวิธีเสนอวันนัด'],['การปิดการขาย',bought,came,.75,'มาถึงแล้วซื้อ','ตรวจเหตุผลที่ลูกค้าไม่ซื้อหลังปรึกษา']];\nconst loss=steps.slice(1).map(([label,n],i)=>({text:steps[i][0]+' → '+label,drop:steps[i][1]-n,prev:steps[i][1]})).sort((a,b)=>b.drop-a.drop)[0];\n$('#report').innerHTML=`<div class=\"stats\">\n${stat(0,'ค่าโฆษณา',cash(cost),chats&&cost!=null?cash(cost/chats)+' ต่อแชท':'ยังไม่มีต้นทุนต่อแชท')}\n${stat(1,demo?'รายได้จากโฆษณา':'ยอดขายที่บันทึก',cash(sales),bought?num(bought)+' รายการที่ชำระเงิน':'รอข้อมูลการชำระเงิน')}\n${stat(2,demo?'ผลตอบแทน (ROAS)':'ยอดขายรวม ÷ ค่าแอด',mult(sales,cost),demo?'รายได้ต่อค่าแอด 1 บาท':'รวมลูกค้าจากทุกช่องทาง')}\n${stat(3,'ยอดขายเทียบเป้า',pct(sales,goal),goal?'เป้า '+cash(goal):'ยังไม่ตั้งเป้า')}</div>\n<div class=\"grid\"><section id=\"sales\" class=\"hero\"><div class=\"row\"><h2>${demo?'ยอดขายสะสม':'ยอดขายเดือนนี้'}</h2><div class=\"space\"></div><button data-goal>✎ &nbsp; ตั้งเป้ายอดขาย</button></div>\n<div class=\"row\"><div><strong class=\"big mint\">${gap==null?cash(sales):gap>0?'อีก '+cash(gap):gap===0?'ถึงเป้าแล้ว':'เกินเป้า '+cash(-gap)}</strong><small>${gap==null?(sales==null?'ยังไม่มียอดขายให้เทียบเป้า':'ตั้งเป้าเพื่อดูยอดที่ยังขาด'):gap>0?'ถึงเป้า '+cash(goal)+' ในช่วงนี้':'เป้าที่ตั้งไว้ '+cash(goal)}</small></div><div class=\"space\"></div>\n${m.trend?'<div class=\"legend\"><span><i></i>ยอดขาย</span><span><i class=\"dash\"></i>เป้าสะสม</span></div>':''}</div>\n${m.trend?plot(m):`<div class=\"track\" style=\"margin:25px 0 15px;background:#ffffff24\"><i style=\"background:#67ead3;width:${goal&&sales!=null?Math.min(100,sales/goal*100):0}%\"></i></div><small>${sales==null?esc(m.issue||'ยังไม่มีข้อมูลจากสมุดจดลูกค้า'): 'ยอดนี้รวมลูกค้าที่สร้างรายการเดือนนี้ ยังระบุไม่ได้ว่ามาจากแคมเปญใด'}</small>`}</section>\n<section id=\"services\"><div class=\"row\"><h2>รายได้ตามบริการ</h2><div class=\"space\"></div><span class=\"tag\">สัดส่วนยอดขาย</span></div>\n${svc.map((s,i)=>`<div class=\"service\"><div class=\"row\"><strong>${esc(s.name)}</strong><div class=\"space\"></div><b>${cash(s.sales)}</b></div><div class=\"track\"><i style=\"--c:${['#6055d3','#219f9a','#6998ec'][i%3]};width:${sales?s.sales/sales*100:0}%\"></i></div><div class=\"row\"><small>${num(s.bought)} รายการ</small><div class=\"space\"></div><small>${pct(s.sales,sales)}</small></div></div>`).join('')||'<p class=\"line note\">รอบันทึกบริการและยอดที่ชำระ</p>'}</section></div>\n<div class=\"grid\"><section id=\"budget\"><div class=\"row\"><h2>${demo?'ควรปรับงบแคมเปญไหน':m.campaigns.length?'ผลตามแคมเปญ':'ต้นทุนแชทตามชิ้นงาน'}</h2><div class=\"space\"></div>${demo?'<button class=\"link\" data-base>เป้า ROAS '+base+'× ✎</button>':''}</div>\n${demo?`<div class=\"list\"><div class=\"entry\"><span>ชิ้นงาน</span><span>ค่าแอด</span><span>รายได้</span><span>ROAS</span><span>คำแนะนำ</span></div>${m.campaigns.map((c,i)=>`<button class=\"entry\" data-detail=\"${i}\"><strong>${esc(c.campaign)}</strong><span data-key=\"ค่าแอด\">${cash(c.cost)}</span><span data-key=\"รายได้\">${cash(c.sales)}</span><b>${mult(c.sales,c.cost)}</b><span class=\"tag ${budget(c)[1]}\">${budget(c)[0]}</span><span class=\"arrow\">›</span></button>`).join('')}</div><div class=\"line note\">กดชื่อแคมเปญเพื่อดูเหตุผลและตัวเลขแต่ละขั้น  ตรวจต้นทุนบริการก่อนเพิ่มงบ</div>`:m.campaigns.length?`<small>ค่าแอดจากสัปดาห์ที่เริ่มใน 30 วันล่าสุด ยอดขายจากลูกค้าที่บันทึกเดือนนี้ รวมตามชื่อแคมเปญ</small>\n<div style=\"max-height:350px;overflow:auto\">${m.campaigns.map(c=>`<div class=\"service\"><strong>${esc(c.name)}</strong>\n<div class=\"row\"><small>ค่าแอด ${cash(c.cost)} / ${num(c.chats)} แชท</small><div class=\"space\"></div><b>${c.chats?cash(c.cost/c.chats)+'/แชท':'—'}</b></div>\n<div class=\"row\"><small>ยอดขายที่ระบุแคมเปญ ${c.sales?cash(c.sales):'—'}</small><div class=\"space\"></div><span class=\"tag\">${!c.cost?'ไม่มีค่าแอด':!c.chats?'ตรวจการนำส่ง':m.average&&c.cost/c.chats>m.average?'ต้นทุนสูงกว่าเฉลี่ย':'ตรวจยอดขายก่อนเพิ่มงบ'}</span></div></div>`).join('')}</div>\n<div class=\"line note\">ช่วงข้อมูลต่างกัน จึงยังไม่แสดง ROAS รายแคมเปญ</div>`:`<small>5 ชิ้นงานที่ใช้เงินสูงสุดใน 30 วันล่าสุด</small>\n${m.ads.map(a=>`<div class=\"service\"><strong>${esc(a.name)}</strong><div class=\"row\"><small>${cash(a.cost)} / ${num(a.chats)} แชท</small><div class=\"space\"></div><b>${a.chats?cash(a.cost/a.chats)+'/แชท':'ยังไม่มีแชท'}</b></div></div>`).join('')||'<p>ยังไม่มีข้อมูลชิ้นงาน</p>'}\n<div class=\"line note\">${m.average?'เฉลี่ยทุกชิ้นงาน '+cash(m.average)+'/แชท ตรวจคุณภาพแชทก่อนปรับงบ':''} ยังไม่มีข้อมูลเชื่อมยอดขายกับแคมเปญเพื่อคำนวณ ROAS</div>`}</section>\n<section id=\"path\"><div class=\"row\"><h2>ลูกค้าหลุดตรงไหน</h2><div class=\"space\"></div><small>จำนวน  % จากขั้นก่อน</small></div>\n${steps.map(([k,v],i)=>`<div class=\"step\"><span>${k}</span><div class=\"track\"><i style=\"--c:${i===steps.length-1?'#159e91':'#756be4'};width:${(i?steps[i-1][1]:v)&&!(k==='จอง'&&!demo)?Math.min(100,v/(i?steps[i-1][1]:v)*100):0}%\"></i></div><b>${num(v)}</b><small>${i&&!(k==='จอง'&&!demo)?pct(v,steps[i-1][1]):'—'}</small></div>`).join('')}\n<div class=\"insight\">${demo&&loss?'หลุดมากที่สุดช่วง '+loss.text+'<br><b>'+num(loss.drop)+' ครั้ง ('+pct(loss.drop,loss.prev)+')</b>': (booked!=null?'จองแล้วยังไม่มา '+num(booked-came)+' รายการ มาถึงแล้วยังไม่ซื้อ '+num(came-bought)+' รายการ<br>บันทึกว่าไม่ซื้อ '+num(m.lost)+' รายการ<br>':'')+'แชทกับยอดจองอาจเป็นคนละกลุ่ม จึงไม่คิดอัตราจองจากแชท'}</div></section></div>\n<section><div class=\"row\"><h2>ควรเริ่มตรวจที่ทีมไหน</h2><div class=\"space\"></div><small class=\"noMobile\">${demo?'อัตราที่ต่ำกว่าเป้าช่วยบอกจุดที่ควรตรวจเพิ่ม':'ตรวจข้อมูลแต่ละขั้นก่อนสรุปสาเหตุ'}</small></div><div class=\"diagnose\">${checks.map(([name,a,b,t,label,tip])=>`<div style=\"--c:${!demo?'#9faec4':a/b<t?'#eaa643':'#159e91'}\"><b>${name}</b> &nbsp; <span class=\"tag ${!demo?'':a/b<t?'warn':'good'}\">${!demo?(name==='โฆษณา'?'ต้นทุนต่อแชท':name==='การตอบแชท'?'ยังไม่เชื่อมแชท':'ผลเดือนนี้'):a/b<t?'ควรตรวจ':'ถึงเป้า'}</span><p>${!demo&&name==='โฆษณา'?'ค่าเฉลี่ยเดือนนี้':label} <b>${!demo&&name==='โฆษณา'?cash(chats&&cost!=null?cost/chats:null):!demo&&name==='การตอบแชท'?'—':pct(a,b)}</b> ${demo?'  เป้า '+pct(t,1):''}</p><small>${tip}</small></div>`).join('')}</div></section>`;\n$('#source').textContent=demo?'ข้อมูลสมมติเพื่อสาธิต  ยอดขายก่อนหักต้นทุน  อัตราเป้าหมายเป็นตัวอย่างของคลินิก  จำนวนคลิกและแชทอาจนับซ้ำคนเดิม':'ยอดตามรายการที่สร้างในเดือนนี้ ยังไม่หักต้นทุน  เป้าหมายตั้งเฉพาะบนเครื่องนี้';\nconst el=$('.chart');if(el){el.onpointermove=e=>{const rect=el.getBoundingClientRect(),w=el.querySelector('svg').viewBox.baseVal.width,x=e.clientX-rect.left,i=Math.max(0,Math.min(active,Math.round((x/rect.width*w-48)/(w-60)*active))),t=$('.tip');t.textContent='ผ่านไป '+i+' วัน  '+cash(m.trend[i]);t.hidden=false;t.style.left=Math.max(0,Math.min(rect.width-t.offsetWidth,x-60))+'px'};el.onpointerleave=()=>$('.tip').hidden=true}\n}\nconst dialog=$('#popup'),key=()=> 'adsOwnerTarget:'+ (model.demo?'sample'+active:model.id+'-'+model.period);\nfunction start(m){model=m;goal=m.goal||null;try{goal=Number(localStorage.getItem(key()))||goal}catch{}draw(m)}\ndocument.addEventListener('click',e=>{\nconst b=e.target.closest('button');if(!b)return;\nconst d=b.dataset;\nif(d.range){active=+d.range;start(sample(active));return}\nif(d.close!=null){dialog.close();return}\nif(d.back!=null){parent.postMessage('owner-close','*');return}\nlet title,body;\nif(d.detail!=null){\nconst c=model.campaigns[+d.detail],r=c.sales/c.cost;\ntitle=c.campaign;\nbody=`<p><span class=\"tag ${budget(c)[1]}\">${budget(c)[0]}</span></p><p>ROAS ${mult(c.sales,c.cost)} เทียบกับเป้า ${base}×</p><p>${r<base?'ทบทวนต้นทุนต่อผู้ซื้อและข้อเสนอก่อนลดงบ':r>=base*1.5&&c.bought>=10?'สูงกว่าเป้าอย่างน้อย 50% และมีรายการซื้ออย่างน้อย 10 รายการ ลองเพิ่มงบทีละน้อยหากยังมีกำลังให้บริการ':'ยังไม่เข้าเกณฑ์ทดลองเพิ่มงบ ควรติดตามผลต่อ'}</p>${['ทักแชท','จอง','มาตามนัด','ชำระเงิน','ค่าแอดต่อรายการซื้อ'].map((k,i)=>`<div class=\"row line\">${k}<b>${[c.chats,c.booked,c.came,c.bought,cash(c.cost/c.bought)][i]}</b></div>`).join('')}`\n}else if(d.base!=null||d.goal!=null){\nconst roas=d.base!=null;title=roas?'เป้า ROAS (เท่า)':'เป้ายอดขายช่วงนี้ (บาท)';\nbody=`<form><input type=\"number\" aria-label=\"${title}\" min=\"${roas?0.1:1}\" step=\"${roas?0.1:1}\" max=\"${roas?1000:9999999999}\" value=\"${roas?base:goal||''}\" required><p class=\"note\">${roas?'ต่ำกว่าเป้าให้ทบทวนงบ สูงกว่าเป้าอย่างน้อย 50% และมีผู้ซื้ออย่างน้อย 10 รายการจึงแนะนำให้ลองเพิ่มงบ เกณฑ์นี้ใช้เฉพาะตัวอย่าง':'ใช้กับช่วงเวลาที่เลือกบนอุปกรณ์นี้'}</p><button class=\"primary\">ใช้เป้านี้</button></form>`\n}else return;\ndialog.innerHTML=`<div class=\"row\"><h2>${esc(title)}</h2><button data-close aria-label=\"ปิด\">✕</button></div>${body}`;\ndialog.showModal();if(dialog.querySelector('form'))dialog.querySelector('form').onsubmit=ev=>{ev.preventDefault();let v=+dialog.querySelector('input').value;if(d.base!=null)base=v;else {goal=v;try{localStorage.setItem(key(),v)}catch{}}dialog.close();draw(model)};\n});\nwindow.addEventListener('resize',()=>{if(model&&!dialog.open)draw(model)});\ndocument.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dialog.open&&!model.demo)document.querySelector('[data-back]').click()});\n/*START*/\n<\/script>\n<style>@media print{body{print-color-adjust:exact;zoom:.78}button:not(.entry),nav,.tabs{display:none}.grid{grid-template-columns:1.6fr 1fr}.stats{grid-template-columns:repeat(4,1fr)}.diagnose{grid-template-columns:repeat(3,1fr)}section{break-inside:avoid}main{padding:0}}h1,.service,.line{overflow-wrap:anywhere}.grid>section{min-width:0}.title>div{min-width:0}.tabs{flex-shrink:0}\n@media(max-width:370px){#mode{display:none}}\n</style></html>\n".replace('/*START*/',()=> 'start('+JSON.stringify(metrics).replaceAll('<','\\u003c')+')');
+document.querySelector('#ownerFrame')?.remove();document.body.append(frame);document.body.style.overflow='hidden';
+}finally{button.disabled=false;button.textContent='ภาพรวมธุรกิจ ↗'}
+};
+})();
+
 </script>
 </body>
 </html>
