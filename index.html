@@ -360,6 +360,9 @@ aside{border-left:1px solid var(--line);background:var(--surface);backdrop-filte
 .sw input:focus-visible{outline:2px solid #1877f2;outline-offset:2px}.sw:has(:checked){color:var(--text)}
 :root{--meta-blue:#1877f2}@media (prefers-color-scheme:dark){:root{--meta-blue:#5aa9ff}}
 .mon{color:var(--meta-blue);font-weight:500}
+.vname{display:inline-flex;align-items:center;gap:6px}.vbadge{all:unset;cursor:pointer;display:inline-flex;width:20px;height:20px;flex:none;border-radius:50%}
+.vbadge svg{width:20px;height:20px}.vbadge path:first-child{fill:none;stroke:var(--text-3);stroke-width:1.4;stroke-linejoin:round}.vbadge .tick{fill:none;stroke:transparent;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.vbadge[aria-pressed=true] path:first-child{fill:var(--meta-blue);stroke:var(--meta-blue)}.vbadge[aria-pressed=true] .tick{stroke:#fff}.vbadge:hover path:first-child{stroke:var(--meta-blue)}.vbadge:focus-visible{outline:2px solid var(--meta-blue);outline-offset:2px}
 .note-open{width:100%;min-height:64px;max-height:120px;overflow:hidden;text-align:left;white-space:pre-wrap;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
 .note-open:hover{border-color:var(--accent)}
 .leadnote .card-h select{max-width:260px}
@@ -1477,7 +1480,7 @@ function renderToday(){
         const r = sumRec(c.name), k = calc(r), cap = capOf(r, c.name), pct = +r.budget?.spend && +cap ? r.budget.spend/cap*100 : null;
         const m = sumMeta(c.name), err = m.error;  // raw Meta numbers (reach / frequency / 3-s plays)
         return `<tr tabindex="0" data-c="${esc(c.name)}" aria-selected="${c.name===cur}">
-          <td class="name">${adsLink(c, esc(c.name))}<small>${r.ads?.monitored ? '<span class="mon">✓ มอนิเตอร์แล้ว</span> · ' : ''}${(run => [run && `<b class="run-now" title="งบรายวันของแคมเปญและชุดโฆษณาที่เปิดอยู่ใน Meta ตอนนี้ (ไม่รวมงบตลอดอายุแคมเปญ)">${esc(run)}</b>`, r.ads?.state ? esc(r.ads.state) : r._history ? '' : err ? 'ดึงจาก Meta ไม่ได้' : run ? '' : 'กรอกเอง'].filter(Boolean).join(' · '))(nowRunning(c.name))}</small></td>
+          <td class="name"><span class="vname"><button class="vbadge" data-vmon="${esc(c.name)}" aria-pressed="${!!rec(day, c.name).ads?.monitored}" aria-label="${rec(day, c.name).ads?.monitored ? 'มอนิเตอร์แล้ว กดเพื่อเอาติ๊กออก' : 'ยังไม่มอนิเตอร์ กดเพื่อติ๊ก'}" title="มอนิเตอร์แอดวันนี้แล้ว (สวิตช์เดียวกับในบันทึกรายวัน)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 1.9 3.2-.2 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.2L12 22.5l-2.6-1.9-3.2.2-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.2z"/><path class="tick" d="M7.5 12.3l3 3 6-6.3"/></svg></button>${adsLink(c, esc(c.name))}</span><small>${(run => [run && `<b class="run-now" title="งบรายวันของแคมเปญและชุดโฆษณาที่เปิดอยู่ใน Meta ตอนนี้ (ไม่รวมงบตลอดอายุแคมเปญ)">${esc(run)}</b>`, r.ads?.state ? esc(r.ads.state) : r._history ? '' : err ? 'ดึงจาก Meta ไม่ได้' : run ? '' : 'กรอกเอง'].filter(Boolean).join(' · '))(nowRunning(c.name))}</small></td>
           <td><span class="dots">${TOPICS.map(t => { const st = r[t.id]?.status || '', man = isManual(r, t.id);
             return `<span class="dot d-${man ? st : ''}" title="${t.name}: ${man ? 'เช็กแล้ว · ' + ST[st] : 'ยังไม่เช็ก' + (st ? ' · ระบบประเมิน: ' + ST[st] : '')}"></span>`; }).join('')}</span></td>
           <td class="num"><div class="cap"><span>${baht(r.budget?.spend)} <span class="muted">/ ${baht(cap)}</span></span>
@@ -3868,7 +3871,7 @@ function renderChats(){
   const notes = (chatRange && d?.since > chatRange.since ? `<p class="bs-note">ย้อนหลังได้สูงสุด 400 วัน: แสดงตั้งแต่ ${thDate(d.since)}</p>` : '') + (d?.reached ? `<p class="bs-note">ดึงได้ถึง ${thDate(rejDay(d.reached))} เท่านั้น: เพจนี้มีแชทเยอะเกินกว่าที่อ่านได้ในครั้งเดียว แชทที่เก่ากว่านั้นในช่วงนี้ยังไม่ได้ดึงมา ลองเลือกช่วงวันที่สั้นลง</p>` : '')
     + (d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('')
     + (chatFilter ? `<p class="bs-filter">${chatFilter.kind === 'ads' && d?.matched?.some(m => m.type !== 'ad') ? d.matched.map(m => m.type === 'ad' ? `แอด <b>${esc(m.id)}</b>` : `${m.type === 'campaign' ? 'แคมเปญ' : 'ชุดโฆษณา'} <b>${esc(m.name || m.id)}</b> · ${m.ads} แอด`).join(' + ')
-      : `แชทจาก${{set: 'ชุดโฆษณา', camp: 'แคมเปญ', ads: 'สื่อ'}[chatFilter.kind]} <b>${esc(chatFilter.name)}</b>`} · ${chats.length} แชท <button class="bs-link" data-chatfilter="">ดูทุกแชท ×</button></p>` : '');
+      : `แชทจาก${{set: 'ชุดโฆษณา', camp: 'แคมเปญ', ads: 'สื่อ'}[chatFilter.kind]} <b>${esc(chatFilter.name)}</b>`} · ${chats.length} แชท <button class="bs-link" data-chatfilter="">‹ กลับไปหน้าดูว่ามาจากแอดไหน</button></p>` : '');
   const sum = `<div class="bs-sum"><div><b>${chats.length}</b><span>${chatRange ? 'แชทในช่วงนี้' : 'แชทวันนี้'}</span></div><div><b>${chats.length - waiting}</b><span>ตอบแล้ว</span></div>
     <div><b class="${waiting ? 'bs-red' : ''}">${waiting}</b><span>ยังไม่ตอบ</span></div><div><b>${rs.length ? ago(rs.reduce((a, b) => a + b, 0) / rs.length) : '–'}</b><span>ตอบครั้งแรกเฉลี่ย</span></div>
     ${chats.length ? `<button class="ghost bs-tbl-btn" data-chattbl aria-pressed="${chatTable}">${chatTable ? 'ดูแบบแชท' : 'ดูแบบตาราง'}</button>` : ''}</div>`;
@@ -3932,11 +3935,11 @@ function lookChats(r){
   if (!CHATS[key]) { CHATS[key] = 'loading';
     sb.functions.invoke('page-chats', {body: {clinic_id: c.id, day: TODAY, since, ad_ids: ids}}).then(async ({data, error}) => {
       CHATS[key] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
-      if (view === 'chats' && !typingInMain()) { fxKey = ''; render(); } }); }
+      if (view === 'chats' && (!typingInMain() || document.activeElement.id === 'chatAdIn' && document.activeElement.value.trim() === adLook?.q)) { fxKey = ''; render(); } }); }
   const d = CHATS[key], name = a.type === 'ad' ? a.name : a.type === 'adset' ? a.adset : a.campaign;
   const mine = ch => (ch.ads || []).some(x => [x.id, x.campaignId, x.adsetId].some(v => ids.includes(v)) || (d?.matched || []).some(m => m.ads?.includes?.(x.id)));
   const list = d === 'loading' || d?.error ? [] : (d?.chats || []).filter(mine).sort((x, y) => (y.messages.at(-1)?.at || '').localeCompare(x.messages.at(-1)?.at || ''));
-  return `<div class="card look-chats"><div class="card-h"><b>แชทจาก ID นี้</b><span>${d === 'loading' ? 'กำลังดึง… อาจใช้ 1–2 นาที' : d?.error ? '' : list.length + ' แชท · ' + (d?.reached ? 'ตั้งแต่ ' + thDate(rejDay(d.reached)) : '30 วัน')}</span></div>
+  return `<div class="card look-chats"><div class="card-h"><b>แชทจาก ID นี้</b><span>${d === 'loading' ? 'กำลังดึง 30 วัน… ประมาณ 2 นาที' : d?.error ? '' : list.length + ' แชท · ' + (d?.reached ? 'ตั้งแต่ ' + thDate(rejDay(d.reached)) : '30 วัน')}</span></div>
     ${d?.reached ? `<p class="bs-note">ดึงได้ถึง ${thDate(rejDay(d.reached))} เท่านั้น: เพจนี้มีแชทเยอะเกินกว่าที่อ่านได้ในครั้งเดียว แชทจาก ID นี้ที่เก่ากว่านั้นยังไม่ได้ดึงมา</p>` : ''}${(d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('')}${d?.error ? `<p class="pad t-bad">${esc(d.error)}</p>` : d === 'loading' ? '' : !list.length ? '<p class="pad muted">ไม่มีแชทที่ Meta ติดป้ายว่ามาจาก ID นี้ใน 30 วันล่าสุด</p>'
       : list.map(ch => { const st = chatStats(ch), s = chatStatus(ch, st);
         return `<button class="bs-item look-chat" data-lookchat="${c.id}|${esc(ch.id)}|${esc(name || '')}">${bsAvatar(ch, 40)}<span><b>${esc(ch.customer)}</b>
@@ -4269,6 +4272,8 @@ $('#main').addEventListener('click', e => {
   if (e.target.closest('[data-posts-reload]')) { const b = e.target.closest('button'); b.disabled = true; b.textContent = 'กำลังดึง…';
     sb.functions.invoke('page-posts', {body: {days: 2}}).then(({error}) => { if (error) alert('ดึงโพสต์ไม่ได้: ' + error.message); loadPosts(postsKey(), true); }); return; }
   const ld = e.target.closest('[data-logday]'); if (ld) { logDay = ld.dataset.logday === TODAY ? null : ld.dataset.logday; if (cur) { day = ld.dataset.logday; dayFrom = null; } render(); return; }
+  const vm = e.target.closest('[data-vmon]'); if (vm) { const c = vm.dataset.vmon, o = (((db.days[day] ??= {})[c] ??= {}).ads ??= {});
+    o.monitored = !o.monitored; save(day, c); fxKey = ''; render(); if (c === cur) renderPanel(); return; }
   const lm = e.target.closest('[data-logmon]'); if (lm) { const c = lm.dataset.logmon, d = logDay || TODAY, o = (((db.days[d] ??= {})[c] ??= {}).ads ??= {});
     o.monitored = !o.monitored; save(d, c); $('#main').innerHTML = mainHTML(); return; }
   const ls = e.target.closest('[data-logst]'); if (ls) {
