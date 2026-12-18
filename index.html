@@ -80,13 +80,20 @@ header .seg[role=tablist] button{white-space:nowrap;flex:none}
 header .menu .pop{background:var(--pop);min-width:290px}
 .menu .acct{padding:8px 12px 4px;display:grid}.menu .acct small{font-size:11px;color:var(--text-3)}.menu .acct b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 0}
-#pwDlg,#balDlg,#genDlg,#asanaDlg,#metaDlg,#alertDlg{border:1px solid var(--line);border-radius:14px;background:var(--pop);color:var(--text);padding:20px;width:min(380px,calc(100vw - 32px))}
+.btn-danger{background:var(--bad);color:#fff;border:0;border-radius:10px;padding:8px 14px;font:inherit;font-weight:600;cursor:pointer}.btn-danger:hover{filter:brightness(1.08)}.btn-danger:focus-visible{outline:2px solid var(--bad);outline-offset:2px}.btn-danger:disabled{opacity:.5;cursor:wait}
+.del-btn:hover{color:var(--bad);border-color:var(--bad)}
+#addDlg[open]{width:min(440px,calc(100vw - 32px))}
+.add-sub{font-size:11px;color:var(--text-3);opacity:.8}.add-row{display:grid;grid-template-columns:140px 1fr;gap:10px;align-items:end}.add-row label{min-width:0}
+.add-acct{margin:-4px 0 12px;min-height:18px;font-size:12px;color:var(--text-3)}.add-acct b{color:var(--text);font-weight:600}.add-acct.ok::before{content:"✓ ";color:var(--ok)}.add-acct.bad{color:var(--warn)}
+#addDlg input{min-width:0;width:100%;box-sizing:border-box}#addDlg input:focus-visible{outline:2px solid var(--meta-blue);outline-offset:1px}
+@media(max-width:460px){.add-row{grid-template-columns:1fr}}
+#delDlg,#addDlg,#pwDlg,#balDlg,#genDlg,#asanaDlg,#metaDlg,#alertDlg{border:1px solid var(--line);border-radius:14px;background:var(--pop);color:var(--text);padding:20px;width:min(380px,calc(100vw - 32px))}
 #genDlg,#asanaDlg,#metaDlg{border-radius:18px;padding:24px;box-shadow:0 24px 60px rgba(40,20,90,.35);outline:none}
 #genDlg h2,#asanaDlg h2,#metaDlg h2{margin:0 0 4px;font-size:18px}
-#pwDlg::backdrop,#balDlg::backdrop,#genDlg::backdrop,#asanaDlg::backdrop,#metaDlg::backdrop,#alertDlg::backdrop{backdrop-filter:blur(3px);background:oklch(0% 0 0 / .4)}
-#pwDlg h2,#balDlg h2,#alertDlg h2{font-size:16px;margin:0 0 12px}
-#pwDlg label,#balDlg label,#asanaDlg label,#metaDlg label{display:grid;gap:4px;font-size:12px;color:var(--text-3);margin-bottom:10px}
-#pwDlg input,#balDlg input,#asanaDlg input,#metaDlg input{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--text);font:inherit}
+#delDlg::backdrop,#addDlg::backdrop,#pwDlg::backdrop,#balDlg::backdrop,#genDlg::backdrop,#asanaDlg::backdrop,#metaDlg::backdrop,#alertDlg::backdrop{backdrop-filter:blur(3px);background:oklch(0% 0 0 / .4)}
+#delDlg h2,#addDlg h2,#pwDlg h2,#balDlg h2,#alertDlg h2{font-size:16px;margin:0 0 12px}
+#addDlg label,#pwDlg label,#balDlg label,#asanaDlg label,#metaDlg label{display:grid;gap:4px;font-size:12px;color:var(--text-3);margin-bottom:10px}
+#addDlg input,#pwDlg input,#balDlg input,#asanaDlg input,#metaDlg input{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--text);font:inherit}
 .pw-actions{display:flex;gap:8px;justify-content:flex-end}
 .acct-row{display:flex!important;gap:12px;align-items:center}
 .av-pick{position:relative;cursor:pointer;flex:none}.av{width:48px;height:48px;border-radius:50%;object-fit:cover;display:block}
@@ -921,6 +928,28 @@ tbody tr:active{background:var(--accent-tint-2)}
     <ul id="alertList" class="alert-list"></ul>
     <p class="acc-hint" id="alertNote"></p>
     <div class="pw-actions"><button type="button" class="ghost" id="alertClose">ปิด</button></div>
+  </form>
+</dialog>
+<dialog id="addDlg" aria-labelledby="addTitle">
+  <form id="addForm" novalidate>
+    <h2 id="addTitle">เพิ่มคลินิก</h2>
+    <p class="acc-hint">ผูกบัญชีโฆษณาไว้ ระบบจะดึงยอดจาก Meta ให้ทุกรอบ</p>
+    <label>ชื่อคลินิก<input id="addName" autocomplete="off" maxlength="80" placeholder="เช่น Valen Clinic" required></label>
+    <label>ID บัญชีโฆษณา<span class="add-sub">วาง ID หรือลิงก์จาก Ads Manager ก็ได้ · ไม่มีก็เว้นว่าง แล้วกรอกตัวเลขเอง</span>
+      <input id="addAct" autocomplete="off" inputmode="numeric" placeholder="เช่น 1278942903919710" aria-describedby="addActOut"></label>
+    <p id="addActOut" class="add-acct" aria-live="polite"></p>
+    <div class="add-row"><label>เพดานงบต่อวัน (฿)<input id="addCap" type="number" min="0" step="1" inputmode="numeric" value="1000"></label>
+      <label>ลิงก์เพจ (ไม่บังคับ)<input id="addPage" type="url" autocomplete="off" placeholder="facebook.com/…"></label></div>
+    <p class="gate-err" id="addErr" role="alert"></p>
+    <div class="pw-actions"><button type="button" class="ghost" id="addCancel">ยกเลิก</button><button class="btn-primary" id="addSave">เพิ่มคลินิก</button></div>
+  </form>
+</dialog>
+<dialog id="delDlg" aria-labelledby="delTitle">
+  <form id="delForm">
+    <h2 id="delTitle">ลบ <span id="delName"></span> ออกจากรายการ?</h2>
+    <p class="acc-hint">แถวนี้จะหายจากหน้ารายคลินิกและระบบจะหยุดดึงยอดจาก Meta ข้อมูลเก่ายังเก็บไว้ ถ้าต้องการกลับมา เปิดได้ที่เมนู ⋯ › เปิด/ปิดบัญชี</p>
+    <p class="gate-err" id="delErr" role="alert"></p>
+    <div class="pw-actions"><button type="button" class="ghost" id="delCancel">ยกเลิก</button><button class="btn-danger" id="delOk">ลบคลินิก</button></div>
   </form>
 </dialog>
 <dialog id="balDlg" aria-labelledby="balTitle">
@@ -4023,6 +4052,7 @@ function renderPanel(){
         aria-label="กล่องข้อความของเพจ${a.length > 1 ? ' ' + (i + 1) : ''}" title="กล่องข้อความ (Business Suite)${a.length > 1 ? ' · เพจ ' + (i + 1) : ''} · ต้องใช้โปรไฟล์ Chrome อื่น: คลิกขวา → เปิดลิงก์ในชื่อ…"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12Z"/></svg>${a.length > 1 ? `<b>${i + 1}</b>` : ''}</a>`).join('')}
       <button class="ghost icon" data-step="-1" aria-label="คลินิกก่อนหน้า" title="ก่อนหน้า (K)">↑</button>
       <button class="ghost icon" data-step="1" aria-label="คลินิกถัดไป" title="ถัดไป (J)">↓</button>
+      <button class="ghost icon del-btn" id="delClinic" aria-label="ลบคลินิกนี้" title="ลบคลินิกนี้"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></svg></button>
       <button class="ghost icon" id="close" aria-label="ปิดแผง" title="ปิด (Esc)">×</button></div>
       <div class="meta"><span class="mono">${thDate(day)}</span>${c.page.split(/\s+/).filter(Boolean).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">เปิดเพจ${i ? ' ' + (i + 1) : ''}</a>`).join(' ')}
         <button class="link" data-open-brief title="บันทึกการประชุมและแปะรูปบรีฟจากลูกค้าเป็นหลักฐาน">ประชุม / บรีฟ${(n => n ? ` (${n})` : '')(Object.keys(db.days).filter(d => rec(d, c.name).brief?.note).length)}</button>
@@ -4215,6 +4245,7 @@ $('#panel').addEventListener('click', e => {
   if (e.target.closest('[data-open-brief]')) { leadClinic = cur; view = 'briefnote'; dayFrom = null; boardSel = boardPt = null; render(); return; }
   if (e.target.closest('[data-open-lead]')) { leadClinic = cur; view = 'leadnote'; dayFrom = null; boardSel = boardPt = null; render(); return; }
   if (e.target.closest('#close')) { cur = null; render(); return; }
+  if (e.target.closest('#delClinic')) { $('#delName').textContent = cur; $('#delErr').textContent = ''; $('#delDlg').showModal(); $('#delCancel').focus(); return; }
   const st = e.target.closest('[data-step]'); if (st) step(+st.dataset.step);
 });
 $('#main').addEventListener('mousemove', e => {
@@ -4349,15 +4380,57 @@ function showPulled(){
 }
 $('#pull').onclick = runPull;
 
+// add clinic: themed dialog; the ad account id is checked live (page-chats {account}: Meta name + status, and whether
+// another clinic already uses it) and fills the name when it is left empty
+const actOf = v => (String(v).match(/act[=_](\d{6,})/)?.[1] || String(v).replace(/\D/g, '')).slice(0, 20);
+console.assert(actOf('https://adsmanager.facebook.com/adsmanager/manage/campaigns?act=1278942903919710&x=1') === '1278942903919710' && actOf('act_123456789') === '123456789' && actOf(' 1 2 3 ') === '123', 'actOf');
+const ACT_ST = {1: 'ใช้งานอยู่', 2: 'ถูกปิด', 3: 'ค้างชำระ', 7: 'รอตรวจ', 9: 'ช่วงผ่อนผัน', 100: 'รอปิด', 101: 'ปิดแล้ว'};
+let addAcct = null, addTimer;
+function addCheck(){
+  $('#addErr').textContent = '';
+  const id = actOf($('#addAct').value), out = $('#addActOut'); clearTimeout(addTimer); addAcct = null; out.className = 'add-acct';
+  if (!id) { out.textContent = ''; return; }
+  if (id.length < 6) { out.textContent = 'ID สั้นเกินไป'; out.classList.add('bad'); return; }
+  out.textContent = 'กำลังตรวจบัญชีกับ Meta…';
+  addTimer = setTimeout(async () => {
+    const {data, error} = await sb.functions.invoke('page-chats', {body: {account: id}});
+    if (actOf($('#addAct').value) !== id) return;
+    const a = data?.account; addAcct = a || null;
+    if (error || !a) { out.textContent = '⚠ เช็กกับ Meta ไม่ได้ตอนนี้ ลองวาง ID ใหม่อีกครั้ง'; out.classList.add('bad'); return; }
+    if (a.used) { out.innerHTML = `บัญชีนี้ผูกกับ <b>${esc(a.used)}</b> อยู่แล้ว`; out.classList.add('bad'); return; }
+    if (!a.name) { out.textContent = '⚠ ดึงไม่ได้: token ของระบบยังไม่มีสิทธิ์ในบัญชีนี้ (หรือ ID ผิด) เพิ่มได้ แต่ยอดจะไม่เข้าจนกว่าเจ้าของบัญชีให้สิทธิ์'; out.classList.add('bad'); return; }
+    out.innerHTML = `<b>${esc(a.name)}</b> · ${esc(ACT_ST[a.status] || 'สถานะ ' + a.status)}${a.currency ? ' · ' + esc(a.currency) : ''}`; out.classList.add('ok');
+    if (!$('#addName').value.trim()) $('#addName').value = a.name;
+  }, 400);
+}
 $('#addClinic').onclick = () => {
-  const name = prompt('ชื่อคลินิก'); if (!name?.trim()) return;
-  if (db.clinics.some(c=>c.name===name.trim())) return alert('มีคลินิกชื่อนี้แล้ว');
-  const cap = prompt('เพดานงบต่อวัน (฿)', '1000'), page = prompt('ลิงก์เพจ (ไม่มีก็เว้นว่าง)', '');
-  sb.from('clinics').insert({owner: OWNER, name: name.trim(), cap: +cap || null, page_url: (page || '').trim() || null, sort: db.clinics.length + 1})
-    .select('id').single().then(({data, error}) => {
-      if (error) return alert('เพิ่มคลินิกไม่ได้: ' + error.message);
-      db.clinics.push({id: data.id, name: name.trim(), cap: +cap || '', page: (page || '').trim()}); open(name.trim());
-    });
+  document.querySelector('details.menu')?.removeAttribute('open');
+  $('#addForm').reset(); $('#addActOut').textContent = ''; $('#addActOut').className = 'add-acct'; $('#addErr').textContent = ''; addAcct = null;
+  $('#addDlg').showModal(); $('#addName').focus();
+};
+$('#addAct').addEventListener('input', addCheck);
+// delete = hide (clinics.active=false): the row leaves the list and the Meta pull skips it; history stays, ⋯ › เปิด/ปิดบัญชี brings it back
+$('#delCancel').onclick = () => $('#delDlg').close();
+$('#delForm').onsubmit = async e => {
+  e.preventDefault(); const c = db.clinics.find(x => x.name === $('#delName').textContent), btn = $('#delOk'); if (!c) return $('#delDlg').close();
+  btn.disabled = true; const {error} = await sb.from('clinics').update({active: false}).eq('id', c.id); btn.disabled = false;
+  if (error) { $('#delErr').textContent = 'ลบไม่ได้: ' + error.message; return; }
+  db.clinics = db.clinics.filter(x => x !== c); $('#delDlg').close(); $('#close')?.click(); fxKey = ''; render(); toast(`ลบ ${c.name} แล้ว`);
+};
+$('#addCancel').onclick = () => $('#addDlg').close();
+$('#addForm').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('#addName').value.trim(), act = actOf($('#addAct').value), cap = +$('#addCap').value || null, page = $('#addPage').value.trim() || null, err = $('#addErr');
+  if (!name) { err.textContent = 'ใส่ชื่อคลินิกก่อน'; $('#addName').focus(); return; }
+  if (db.clinics.some(c => c.name === name)) { err.textContent = 'มีคลินิกชื่อนี้แล้ว'; $('#addName').focus(); return; }
+  if (act && act.length < 6) { err.textContent = 'ID บัญชีโฆษณาไม่ถูกต้อง'; $('#addAct').focus(); return; }
+  if (act && addAcct?.id === act && addAcct.used) { err.textContent = `บัญชีนี้ผูกกับ ${addAcct.used} อยู่แล้ว`; $('#addAct').focus(); return; }
+  const btn = $('#addSave'); btn.disabled = true; btn.textContent = 'กำลังเพิ่ม…'; err.textContent = '';
+  const {data, error} = await sb.from('clinics').insert({owner: OWNER, name, cap, page_url: page, ad_account_id: act || null, sort: db.clinics.length + 1}).select('id').single();
+  btn.disabled = false; btn.textContent = 'เพิ่มคลินิก';
+  if (error) { err.textContent = 'เพิ่มคลินิกไม่ได้: ' + error.message; return; }
+  db.clinics.push({id: data.id, name, act: act || '', cap: cap || '', page: page || ''}); $('#addDlg').close(); open(name);
+  toast(act ? `เพิ่ม ${name} แล้ว · ยอดจาก Meta จะเข้ารอบดึงถัดไป` : `เพิ่ม ${name} แล้ว`);
 };
 // switch clinics on/off for this owner; off = hidden here and skipped by the Meta pull (clinics.active)
 // the ⋯ menu may wrap to the left edge on narrow windows: open its list toward whichever side has room
