@@ -853,6 +853,7 @@ tbody tr:active{background:var(--accent-tint-2)}
 .chat-ad{display:flex;gap:6px;flex:1 1 260px;min-width:0}.chat-ad input{flex:1;min-width:0}
 .hk-ad{display:flex;gap:10px;align-items:center;min-width:260px}.hk-ad img,.hk-noimg{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none;background:rgba(255,255,255,.06)}.hk-ad div{display:flex;flex-direction:column;min-width:0}.hk-ad small{opacity:.65}.hk-up{color:#4ade80}
 .bs .bs-tbl-btn{margin-left:auto;align-self:center;color:#1d4ed8;border-color:#93c5fd;background:#fff}.bs .bs-tbl thead th{background:#f3f4f6;color:#374151;font-weight:600;position:static}.bs .bs-tbl td{color:#111827;border-top:1px solid var(--bs-line)}.bs-follow{margin:0;padding:12px 20px;border-bottom:1px solid var(--bs-line)}.bs-tbl{width:100%}.bs-tbl td,.bs-tbl th{padding:10px 20px;text-align:left;vertical-align:top}.bs-tbl td:first-child{white-space:nowrap;font-variant-numeric:tabular-nums}.bs-tbl tr.wait td:last-child{color:#dc2626}
+.look-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,400px);gap:16px;align-items:start}.look-chats{margin-top:12px;max-height:70vh;overflow:auto}.look-chat{width:100%;text-align:left}.look-chat>span{display:flex;flex-direction:column;min-width:0}.look-chat small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:900px){.look-wrap{grid-template-columns:1fr}}
 .look-card{display:flex;gap:16px;align-items:flex-start;margin-top:12px}.look-card img{width:96px;height:96px;object-fit:cover;border-radius:10px;flex:none}.look-card p{margin:0 0 6px}
 </style>
 </head>
@@ -3915,11 +3916,31 @@ function renderAdLookup(){
       <p class="muted">${esc(a.clinic || 'บัญชี ' + (a.act || '?') + ' (ไม่อยู่ในรายชื่อคลินิก)')}${a.status ? ` · ${esc(AD_STATUS[a.status] || a.status)}` : ''}${a.created ? ` · สร้าง ${liveDate(a.created)}` : ''}</p>
       ${a.campaign ? `<p>แคมเปญ <b>${esc(a.campaign)}</b></p>` : ''}${a.adset ? `<p>ชุดโฆษณา <b>${esc(a.adset)}</b></p>` : ''}${a.type === 'ad' ? `<p>สื่อ <b>${esc(a.name || a.id)}</b></p>` : ''}
       ${a.act ? `<a href="https://adsmanager.facebook.com/adsmanager/manage/${a.type === 'ad' ? 'ads' : a.type === 'adset' ? 'adsets' : 'campaigns'}?act=${encodeURIComponent(a.act)}&selected_${a.type}_ids=${encodeURIComponent(a.id)}" target="_blank" rel="noopener">เปิดใน Ads Manager</a>` : ''}</div></div>`;
-  return `<div class="dash-h"><h2>แชทนี้มาจากแอดไหน</h2><p>วาง ID จากป้ายแชทใน Business Suite (เช่น ad_id.120250054232470158) หรือ ID แอด / ชุดโฆษณา / แคมเปญ / ลิงก์ Ads Manager · ไม่ดึงแชท</p></div>
+  return `<div class="dash-h"><h2>แชทนี้มาจากแอดไหน</h2><p>วาง ID จากป้ายแชทใน Business Suite (เช่น ad_id.120250054232470158) หรือ ID แอด / ชุดโฆษณา / แคมเปญ / ลิงก์ Ads Manager · ข้างๆ คือแชททุกคนที่มาจาก ID นี้ใน 30 วันล่าสุด</p></div>
     <div class="ang-ctl"><form id="chatAdForm" class="chat-ad" role="search"><input id="chatAdIn" autocomplete="off" aria-label="ID แอดจากป้ายแชท"
       placeholder="ad_id.120… หรือ ID แอด / ชุดโฆษณา / แคมเปญ" value="${esc(adLook?.q || '')}"><button class="ghost">ดูว่ามาจากไหน</button></form></div>
     ${!adLook ? '' : r === 'loading' ? '<div class="card pad muted">กำลังหาแอด…</div>' : r?.error ? `<div class="card pad t-bad">${esc(r.error)}</div>`
-      : !adLook.ids.length ? '<div class="card pad muted">ไม่เจอตัวเลข ID ในข้อความที่วาง</div>' : r.map(card).join('')}`;
+      : !adLook.ids.length ? '<div class="card pad muted">ไม่เจอตัวเลข ID ในข้อความที่วาง</div>' : `<div class="look-wrap"><div>${r.map(card).join('')}</div>${lookChats(r)}</div>`}`;
+}
+// side column: every chat Meta tagged with the looked-up ids (an ad set / campaign id expands to its ads server-side), last 30 days.
+// Same cache key as แชทรายวัน's filtered view, so opening a chat there needs no second pull.
+function lookChats(r){
+  const a = r.find(x => x.type && db.clinics.some(c => c.pages?.length && String(c.act).replace(/^act_/, '') === String(x.act)));
+  if (!a) return `<div class="card pad muted look-chats">${r.some(x => x.type) ? 'คลินิกของแอดนี้ยังไม่ได้ผูกเพจ จึงดึงแชทไม่ได้' : ''}</div>`;
+  const c = db.clinics.find(x => String(x.act).replace(/^act_/, '') === String(a.act)), ids = r.filter(x => x.type && x.act === a.act).map(x => x.id),
+    since = shiftDay(TODAY, -29), key = c.id + '|' + TODAY + '|' + since + '|' + ids.join(',');
+  if (!CHATS[key]) { CHATS[key] = 'loading';
+    sb.functions.invoke('page-chats', {body: {clinic_id: c.id, day: TODAY, since, ad_ids: ids}}).then(async ({data, error}) => {
+      CHATS[key] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
+      if (view === 'chats' && !typingInMain()) { fxKey = ''; render(); } }); }
+  const d = CHATS[key], name = a.type === 'ad' ? a.name : a.type === 'adset' ? a.adset : a.campaign;
+  const mine = ch => (ch.ads || []).some(x => [x.id, x.campaignId, x.adsetId].some(v => ids.includes(v)) || (d?.matched || []).some(m => m.ads?.includes?.(x.id)));
+  const list = d === 'loading' || d?.error ? [] : (d?.chats || []).filter(mine).sort((x, y) => (y.messages.at(-1)?.at || '').localeCompare(x.messages.at(-1)?.at || ''));
+  return `<div class="card look-chats"><div class="card-h"><b>แชทจาก ID นี้</b><span>${d === 'loading' ? 'กำลังดึง… อาจใช้ 1–2 นาที' : d?.error ? '' : list.length + ' แชท · 30 วัน'}</span></div>
+    ${(d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('')}${d?.error ? `<p class="pad t-bad">${esc(d.error)}</p>` : d === 'loading' ? '' : !list.length ? '<p class="pad muted">ไม่มีแชทที่ Meta ติดป้ายว่ามาจาก ID นี้ใน 30 วันล่าสุด</p>'
+      : list.map(ch => { const st = chatStats(ch), s = chatStatus(ch, st);
+        return `<button class="bs-item look-chat" data-lookchat="${c.id}|${esc(ch.id)}|${esc(name || '')}">${bsAvatar(ch, 40)}<span><b>${esc(ch.customer)}</b>
+          <small class="${st.waiting ? 't-bad' : 'muted'}">${esc(s.text)}</small><small class="muted">${liveDate(ch.messages.at(-1)?.at || '')}</small></span></button>`; }).join('')}</div>`;
 }
 document.addEventListener('submit', e => { if (e.target.id !== 'chatAdForm') return; e.preventDefault();
   const q = $('#chatAdIn').value.trim(), ids = lookIds(q);
@@ -3945,6 +3966,10 @@ document.addEventListener('click', e => {
   // สื่อที่รันอยู่ card → the chats Meta tagged with any of its ad ids, last 7 days
   const rg = e.target.closest('[data-chatrange]'); if (rg && chatRange) { const k = rg.dataset.chatrange;
     chatRange = {...chatRange, until: TODAY, pick: k, since: k === 'all' ? chatRange.start : shiftDay(TODAY, 1 - +k)}; chatSel = ''; chatOpen = false; fxKey = ''; render(); return; }
+  const lk = e.target.closest('[data-lookchat]'); if (lk && adLook?.res?.length) { const [cid, id, ...nm] = lk.dataset.lookchat.split('|'), a = adLook.res.find(x => x.type);
+    const ids = adLook.res.filter(x => x.type && x.act === a.act).map(x => x.id);
+    chatClinic = cid; chatRange = {since: shiftDay(TODAY, -29), until: TODAY, start: '', pick: '30'}; chatFilter = {kind: 'ads', ids, id: ids[0], name: nm.join('|')};
+    chatSel = id; chatOpen = true; chatTable = false; fxKey = ''; render(); return; }
   const lc = e.target.closest('[data-livechats]'); if (lc) { const [cid, start, name, ...ids] = lc.dataset.livechats.split('|');
     chatClinic = cid; chatRange = {since: shiftDay(TODAY, -6), until: TODAY, start: start && start < TODAY ? start : '', pick: '7'}; chatFilter = {kind: 'ads', ids, id: ids[0], name}; chatSel = ''; chatOpen = false; view = 'chats'; fxKey = ''; render(); } });
 const mainHTML = () => view === 'dash' ? renderDash() : view === 'reports' ? renderReports() : view === 'posts' ? renderPosts() : view === 'angel' ? renderAngel() : view === 'hook' ? renderHook() : view === 'media' ? `<iframe id="radar" src="radar/index.html" title="คลังสื่อคู่แข่ง (Competitor Ad Radar)"></iframe>` : view === 'log' ? renderLog() : view === 'today' ? renderToday() : view === 'leadnote' ? renderLeadNote('lead') : view === 'adsnote' ? renderLeadNote('adsb') : view === 'briefnote' ? renderLeadNote('brief') : view === 'history' ? renderHistory() : view === 'brain' ? renderBrain() : view === 'promo' ? renderPromo() : view === 'creatives' ? renderCreatives() : view === 'chats' ? renderChats() :  view === 'policy' ? renderPolicy() : view === 'running' ? renderRunning() : view === 'tired' ? renderTired() : view === 'reject' ? renderReject() : view === 'listen' ? renderListen()
