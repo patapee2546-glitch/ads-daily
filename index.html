@@ -417,7 +417,7 @@ aside{border-left:1px solid var(--line);background:var(--surface);backdrop-filte
 .mbal{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:8px 0}.mbal label{display:grid;gap:4px;font-size:12px;color:var(--text-2);flex:1 1 220px}.mbal small{flex-basis:100%;font-size:12px}
 .acct-link{color:inherit;text-decoration:none;border-radius:6px}.acct-link:hover{color:var(--meta-blue);text-decoration:underline;text-underline-offset:3px}.acct-link:focus-visible{outline:2px solid #1877f2;outline-offset:2px}
 .ph h2{margin:0 auto 0 0;font-size:18px;font-weight:600;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ph .meta .sw{margin-right:4px;font-size:12px}.ph .meta{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--text-3);margin-top:4px;flex-wrap:wrap}
+.ph .meta .svc-end{flex-basis:100%}.ph .meta .sw{margin-right:4px;font-size:12px}.ph .meta{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--text-3);margin-top:4px;flex-wrap:wrap}
 .ph a{color:var(--accent)}
 .sec{margin:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--tint)}
 .sec-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -4057,7 +4057,7 @@ function renderPanel(){
       <div class="meta"><label class="sw" title="ติ๊กเมื่อเช็คแอดของวันนี้แล้ว"><input type="checkbox" role="switch" id="monChk" ${r.ads?.monitored ? 'checked' : ''}>${r.ads?.monitored ? 'มอนิเตอร์แอดแล้ว' : 'ยังไม่มอนิเตอร์'}</label><span class="mono">${thDate(day)}</span>${c.page.split(/\s+/).filter(Boolean).map((u, i) => `<a href="${esc(u)}" target="_blank" rel="noopener">เปิดเพจ${i ? ' ' + (i + 1) : ''}</a>`).join(' ')}
         <button class="link" data-open-brief title="บันทึกการประชุมและแปะรูปบรีฟจากลูกค้าเป็นหลักฐาน">ประชุม / บรีฟ${(n => n ? ` (${n})` : '')(Object.keys(db.days).filter(d => rec(d, c.name).brief?.note).length)}</button>
         <label class="svc-end" title="วันสิ้นสุดบริการของลูกค้ารายนี้ ระบบเตือนที่กระดิ่งล่วงหน้า ${c.alertSvc ?? SVC_AHEAD} วัน">หมดบริการ <input type="date" id="svcEnd" value="${esc(c.end)}">${svcLeft(c) != null ? `<b class="${svcLeft(c) <= 7 ? 't-bad' : svcLeft(c) <= SVC_AHEAD ? 't-warn' : 'muted'}">${svcLeft(c) < 0 ? `เลยมา ${-svcLeft(c)} วัน` : svcLeft(c) === 0 ? 'วันนี้' : `อีก ${svcLeft(c)} วัน`}</b>` : ''}</label>
-        <span>${err ? 'ดึงจาก Meta ไม่ได้: ' + esc(err) : r._history ? 'ย้อนหลังจาก Meta: มีแค่ยอดเงินและผลลัพธ์ ไม่มีสถานะแอดของวันนั้น' : fed ? `ดึงจาก Meta <span class="mono">${esc(meta.fetched)}</span>` : 'กรอกเอง'}</span>
+        ${err ? `<span class="t-bad">ดึงจาก Meta ไม่ได้: ${esc(err)}</span>` : ''}
         <span class="saved" id="saved">✓ บันทึกแล้ว</span></div></div>
     <details class="alert-set"><summary>แจ้งเตือน LINE ${c.lineOn ? '<span class="pill ok">เปิด</span>' : '<span class="pill">ปิด</span>'}</summary>
       <div class="alert-grid">
