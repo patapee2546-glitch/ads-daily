@@ -3936,8 +3936,8 @@ function lookChats(r){
   const d = CHATS[key], name = a.type === 'ad' ? a.name : a.type === 'adset' ? a.adset : a.campaign;
   const mine = ch => (ch.ads || []).some(x => [x.id, x.campaignId, x.adsetId].some(v => ids.includes(v)) || (d?.matched || []).some(m => m.ads?.includes?.(x.id)));
   const list = d === 'loading' || d?.error ? [] : (d?.chats || []).filter(mine).sort((x, y) => (y.messages.at(-1)?.at || '').localeCompare(x.messages.at(-1)?.at || ''));
-  return `<div class="card look-chats"><div class="card-h"><b>แชทจาก ID นี้</b><span>${d === 'loading' ? 'กำลังดึง… อาจใช้ 1–2 นาที' : d?.error ? '' : list.length + ' แชท · 30 วัน'}</span></div>
-    ${(d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('')}${d?.error ? `<p class="pad t-bad">${esc(d.error)}</p>` : d === 'loading' ? '' : !list.length ? '<p class="pad muted">ไม่มีแชทที่ Meta ติดป้ายว่ามาจาก ID นี้ใน 30 วันล่าสุด</p>'
+  return `<div class="card look-chats"><div class="card-h"><b>แชทจาก ID นี้</b><span>${d === 'loading' ? 'กำลังดึง… อาจใช้ 1–2 นาที' : d?.error ? '' : list.length + ' แชท · ' + (d?.reached ? 'ตั้งแต่ ' + thDate(rejDay(d.reached)) : '30 วัน')}</span></div>
+    ${d?.reached ? `<p class="bs-note">ดึงได้ถึง ${thDate(rejDay(d.reached))} เท่านั้น: เพจนี้มีแชทเยอะเกินกว่าที่อ่านได้ในครั้งเดียว แชทจาก ID นี้ที่เก่ากว่านั้นยังไม่ได้ดึงมา</p>` : ''}${(d?.notes || []).map(n => `<p class="bs-note">${esc(n)}</p>`).join('')}${d?.error ? `<p class="pad t-bad">${esc(d.error)}</p>` : d === 'loading' ? '' : !list.length ? '<p class="pad muted">ไม่มีแชทที่ Meta ติดป้ายว่ามาจาก ID นี้ใน 30 วันล่าสุด</p>'
       : list.map(ch => { const st = chatStats(ch), s = chatStatus(ch, st);
         return `<button class="bs-item look-chat" data-lookchat="${c.id}|${esc(ch.id)}|${esc(name || '')}">${bsAvatar(ch, 40)}<span><b>${esc(ch.customer)}</b>
           <small class="${st.waiting ? 't-bad' : 'muted'}">${esc(s.text)}</small><small class="muted">${liveDate(ch.messages.at(-1)?.at || '')}</small></span></button>`; }).join('')}</div>`;
