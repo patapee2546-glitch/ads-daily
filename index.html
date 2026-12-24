@@ -2987,7 +2987,7 @@ function rejPanelHTML(){
     : `${rejWhyHTML(x, v)}${v.iframe ? `<iframe class="rej-pv" src="${esc(v.iframe)}" title="ตัวอย่างแอด" loading="lazy" scrolling="yes"></iframe>` : v.thumb ? `<img class="rej-img" src="${esc(v.thumb)}" alt="">` : '<div class="muted pad">Meta ไม่ส่งตัวอย่างของแอดนี้</div>'}
        ${v.body ? `<h4 class="rej-h">แคปชัน</h4><pre class="rej-cap">${esc(v.body)}</pre>` : ''}
        ${v.feedback ? `<h4 class="rej-h">คำอธิบายจาก Meta</h4><div class="rej-fb">${Object.entries(v.feedback).map(([k, t]) => `<p><b>${esc(k)}</b> ${esc(String(t).trim())}</p>`).join('')}</div>` : ''}
-       <div class="rej-links">${v.post ? `<a class="ghost" href="${esc(v.post)}" target="_blank" rel="noopener">เปิดโพสต์ ↗</a>` : ''}${x.c.act ? `<a class="ghost" href="https://adsmanager.facebook.com/adsmanager/manage/ads/edit?act=${encodeURIComponent(x.c.act)}&selected_ad_ids=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">เปิดใน Ads Manager ↗</a>` : ''}</div>`;
+       <div class="rej-links">${v.post ? `<a class="ghost" href="${esc(v.post)}" target="_blank" rel="noopener">เปิดโพสต์ ↗</a>` : ''}${x.c.act ? `<a class="ghost" href="https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(x.c.act)}${v.campaign_id ? `&selected_campaign_ids=${v.campaign_id}` : ''}${v.adset_id ? `&selected_adset_ids=${v.adset_id}` : ''}&selected_ad_ids=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">เปิดใน Ads Manager ↗</a>` : ''}</div>`;
   return `<div class="ph"><div class="row"><h2 style="font-size:17px">${esc(x.ad || 'โฆษณา')}</h2><span class="spacer"></span>
       <button class="ghost icon" data-rejstep="-1" aria-label="แอดก่อนหน้า" title="ก่อนหน้า">↑</button>
       <button class="ghost icon" data-rejstep="1" aria-label="แอดถัดไป" title="ถัดไป">↓</button>
@@ -3072,7 +3072,7 @@ function renderTired(){
     const under = tiredLevel === 'campaigns' ? tiredUnder('campaign_id', x.id) : tiredLevel === 'adsets' ? tiredUnder('adset_id', x.id) : 0;
     const drill = tiredLevel !== 'ads' ? ` data-trdrill="${x.id}"` : '';
     const manager = tiredLevel === 'ads' && /^\d+$/.test(account) && /^\d+$/.test(String(x.id))
-      ? `https://adsmanager.facebook.com/adsmanager/manage/ads/edit?act=${account}&selected_ad_ids=${x.id}` : '';
+      ? `https://adsmanager.facebook.com/adsmanager/manage/ads?act=${account}${x.campaign_id ? `&selected_campaign_ids=${x.campaign_id}` : ''}${x.adset_id ? `&selected_adset_ids=${x.adset_id}` : ''}&selected_ad_ids=${x.id}` : '';
     const link = (url, label, title) => url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" title="${esc(title)}">${label}</a>` : label;
     const name = esc(x.name || x.id);
     const thumb = x.thumb ? `<img src="${esc(x.thumb)}" alt="${name}" loading="lazy">` : '';
