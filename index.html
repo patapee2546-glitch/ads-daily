@@ -3002,9 +3002,14 @@ const REJ_RANGES = [['all', 'ทั้งหมด'], ['1', 'วันนี้'
 const rejDay = at => at ? new Date(Date.parse(at.replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) + 7 * 3600e3).toISOString().slice(0, 10) : '';   // Meta writes +0700, Safari needs +07:00
 console.assert(rejDay('2026-11-22T10:45:35+0700') === '2026-11-22', 'rejDay meta format');
 console.assert(rejDay('2026-11-30T20:00:00+0000') === '2026-12-01', 'rejDay bkk');
+// Ads Manager list with the row ticked, narrowed to its campaign / ad set (never the editor)
+const rejLink = (x, lv = 'ads') => !x.c.act ? '' : `https://adsmanager.facebook.com/adsmanager/manage/${{camps: 'campaigns', sets: 'adsets', ads: 'ads'}[lv]}?act=${encodeURIComponent(x.c.act)}`
+  + [['campaign', x.cid], ['adset', lv !== 'camps' && x.sid], ['ad', lv === 'ads' && x.id]].map(([k, id]) => id ? `&selected_${k}_ids=${encodeURIComponent(id)}` : '').join('');
+console.assert(rejLink({c: {act: '9'}, cid: '1', sid: '2', id: '3'}).endsWith('/ads?act=9&selected_campaign_ids=1&selected_adset_ids=2&selected_ad_ids=3') && rejLink({c: {act: '9'}, cid: '1', sid: '2', id: '3'}, 'camps').endsWith('/campaigns?act=9&selected_campaign_ids=1'), 'rejLink');
+const rejA = (x, label, lv) => x.c.act ? `<a class="acct-link" href="${esc(rejLink(x, lv))}" target="_blank" rel="noopener" title="เปิดใน Ads Manager">${label}</a>` : label;
 function renderReject(){
   const A = window.ADS_DATA || {}, d = Object.keys(A).filter(k => !A[k].history).sort().at(-1), src = A[d]?.clinics || {};
-  const all = rejRows = db.clinics.flatMap(c => (src[c.name]?.problems || []).map((t, k) => { const x = {c, id: src[c.name].problem_ids?.[k] || null, day: rejDay(src[c.name].problem_at?.[k]), ...rejParse(t)};
+  const all = rejRows = db.clinics.flatMap(c => (src[c.name]?.problems || []).map((t, k) => { const x = {c, id: src[c.name].problem_ids?.[k] || null, cid: src[c.name].problem_in?.[k]?.[0] || null, sid: src[c.name].problem_in?.[k]?.[1] || null, day: rejDay(src[c.name].problem_at?.[k]), ...rejParse(t)};
     x.ck = c.name + '|' + x.camp; x.sk = x.ck + '|' + x.set; return x; }));
   const names = [...new Set(all.map(x => x.c.name))];
   if (rejClinic && !names.includes(rejClinic)) rejClinic = '';
@@ -3028,13 +3033,13 @@ function renderReject(){
   const group = (l, key) => [...Map.groupBy(l, x => x[key])].sort((a, b) => (latest(b[1]) || '').localeCompare(latest(a[1]) || ''));
   let table;
   if (rejLevel === 'ads') table = `<table class="tr-t"><thead><tr><th>คลินิก</th><th>สถานะ</th><th>โดน reject เมื่อ</th><th>เหตุผลจาก Meta</th><th>โฆษณา</th><th>ชุดโฆษณา</th><th>แคมเปญ</th></tr></thead>
-    <tbody>${[...ads].sort((a, b) => b.day.localeCompare(a.day)).map(x => `<tr tabindex="0" data-rej="${rejRows.indexOf(x)}" aria-selected="${!!rejSel && rejSel.ad === x.ad && rejSel.set === x.set && rejSel.c === x.c}" style="cursor:pointer"><td>${adsLink(x.c, esc(x.c.name))}</td><td><span class="pill ${x.kind === 'ถูกปฏิเสธ' ? 'bad' : 'warn'}">${esc(x.kind)}</span></td>
-      <td>${when(x.day)}</td><td>${esc(x.why) || '<span class="muted">ไม่ระบุ</span>'}</td><td><b style="font-weight:500">${esc(x.ad)}</b></td><td class="muted">${esc(x.set)}</td><td class="muted">${esc(x.camp)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">ไม่มีในช่วงนี้</td></tr>'}</tbody></table>`;
+    <tbody>${[...ads].sort((a, b) => b.day.localeCompare(a.day)).map(x => `<tr tabindex="0" data-rej="${rejRows.indexOf(x)}" aria-selected="${!!rejSel && rejSel.ad === x.ad && rejSel.set === x.set && rejSel.c === x.c}" style="cursor:pointer"><td>${rejA(x, esc(x.c.name))}</td><td><span class="pill ${x.kind === 'ถูกปฏิเสธ' ? 'bad' : 'warn'}">${esc(x.kind)}</span></td>
+      <td>${when(x.day)}</td><td>${esc(x.why) || '<span class="muted">ไม่ระบุ</span>'}</td><td><b style="font-weight:500">${rejA(x, esc(x.ad))}</b></td><td class="muted">${esc(x.set)}</td><td class="muted">${esc(x.camp)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">ไม่มีในช่วงนี้</td></tr>'}</tbody></table>`;
   else { const sets = rejLevel === 'sets', g = group(sets ? inCamp : base, sets ? 'sk' : 'ck');
     table = `<table class="tr-t"><thead><tr><th>คลินิก</th><th>${sets ? 'ชุดโฆษณา' : 'แคมเปญ'}</th><th>การดำเนินการ</th><th>โดน reject ล่าสุด</th>${sets ? '<th>แคมเปญ</th>' : ''}</tr></thead>
-    <tbody>${g.map(([k, l]) => `<tr data-rejdrill="${esc(k)}"><td>${adsLink(l[0].c, esc(l[0].c.name))}</td><td><b style="font-weight:500">${esc(sets ? l[0].set : l[0].camp)}</b></td><td>${badge(l)}</td><td>${when(latest(l))}</td>${sets ? `<td class="muted">${esc(l[0].camp)}</td>` : ''}</tr>`).join('') || '<tr><td colspan="5" class="muted">ไม่มีในช่วงนี้</td></tr>'}</tbody></table>`; }
+    <tbody>${g.map(([k, l]) => `<tr data-rejdrill="${esc(k)}"><td>${rejA(l[0], esc(l[0].c.name), rejLevel)}</td><td><b style="font-weight:500">${esc(sets ? l[0].set : l[0].camp)}</b></td><td>${badge(l)}</td><td>${when(latest(l))}</td>${sets ? `<td class="muted">${esc(l[0].camp)}</td>` : ''}</tr>`).join('') || '<tr><td colspan="5" class="muted">ไม่มีในช่วงนี้</td></tr>'}</tbody></table>`; }
   return head + `<div class="card">${tabs}${sum}<div class="scroll">${table}</div>
-    <div class="legend-note">${rejLevel === 'ads' ? 'กดแถวเพื่อดูสื่อและแคปชันทางขวา' : 'กดแถวเพื่อดูข้างใน'} · กดชื่อคลินิกเพื่อเปิด Ads Manager · วันที่ = ครั้งล่าสุดที่แอดถูกแก้หรือตรวจ (Meta ไม่บอกวันที่ reject ตรงๆ) · อัปเดตทุกครั้งที่ดึงจาก Meta</div></div>`;
+    <div class="legend-note">${rejLevel === 'ads' ? 'กดแถวเพื่อดูสื่อและแคปชันทางขวา' : 'กดแถวเพื่อดูข้างใน'} · ${rejLevel === 'ads' ? 'กดชื่อคลินิกหรือชื่อโฆษณา' : 'กดชื่อคลินิก'}เพื่อเปิดใน Ads Manager พร้อมติ๊กไว้ให้ · วันที่ = ครั้งล่าสุดที่แอดถูกแก้หรือตรวจ (Meta ไม่บอกวันที่ reject ตรงๆ) · อัปเดตทุกครั้งที่ดึงจาก Meta</div></div>`;
 }
 document.addEventListener('click', e => {
   if (view !== 'reject') return;
