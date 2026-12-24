@@ -2992,16 +2992,18 @@ function rejPanelHTML(){
       <button class="ghost icon" data-rejstep="-1" aria-label="แอดก่อนหน้า" title="ก่อนหน้า">↑</button>
       <button class="ghost icon" data-rejstep="1" aria-label="แอดถัดไป" title="ถัดไป">↓</button>
       <button class="ghost icon" data-rejclose aria-label="ปิดแผง" title="ปิด">×</button></div>
-      <div class="meta"><span class="pill ${x.kind === 'ถูกปฏิเสธ' ? 'bad' : 'warn'}">${esc(x.kind)}</span><span>${esc(x.why) || 'ไม่ระบุเหตุผล'}</span></div>
+      <div class="meta"><span class="pill ${x.kind === 'ถูกปฏิเสธ' ? 'bad' : 'warn'}">${esc(x.kind)}</span><span>${esc(x.why) || 'ไม่ระบุเหตุผล'}</span>${x.at ? `<span>โดนเมื่อ ${rejWhen(x.at)}</span>` : ''}</div>
       <div class="meta muted">${esc(x.c.name)} · ${esc(x.camp)} › ${esc(x.set)}</div></div>
     <div class="rej-body">${media}</div>`;
 }
 // like Ads Manager: แคมเปญ / ชุดโฆษณา / โฆษณา tabs with a ⊘ count, click a row to drill in, plus a "rejected since" range
 let rejLevel = 'ads', rejCamp = null, rejSet = null, rejRange = 'all', rejList = [];
 const REJ_RANGES = [['all', 'ทั้งหมด'], ['1', 'วันนี้'], ['7', '7 วันที่ผ่านมา'], ['14', '14 วันที่ผ่านมา'], ['30', '30 วันที่ผ่านมา']];
-const rejDay = at => at ? new Date(Date.parse(at.replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) + 7 * 3600e3).toISOString().slice(0, 10) : '';   // Meta writes +0700, Safari needs +07:00
-console.assert(rejDay('2026-11-22T10:45:35+0700') === '2026-11-22', 'rejDay meta format');
+const rejAt = at => at ? new Date(Date.parse(at.replace(/([+-]\d\d)(\d\d)$/, '$1:$2')) + 7 * 3600e3).toISOString().slice(0, 16) : '';   // Meta writes +0700, Safari needs +07:00
+const rejDay = at => rejAt(at).slice(0, 10);
+console.assert(rejAt('2026-11-22T10:45:35+0700') === '2026-11-22T10:45', 'rejAt meta format');
 console.assert(rejDay('2026-11-30T20:00:00+0000') === '2026-12-01', 'rejDay bkk');
+const rejWhen = at => at ? `${thDate(at.slice(0, 10))} <small class="muted" style="white-space:nowrap">${at.slice(11)} น.</small>` : '<span class="muted">–</span>';
 // Ads Manager list with the row ticked, narrowed to its campaign / ad set (never the editor)
 const rejLink = (x, lv = 'ads') => !x.c.act ? '' : `https://adsmanager.facebook.com/adsmanager/manage/${{camps: 'campaigns', sets: 'adsets', ads: 'ads'}[lv]}?act=${encodeURIComponent(x.c.act)}`
   + [['campaign', x.cid], ['adset', lv !== 'camps' && x.sid], ['ad', lv === 'ads' && x.id]].map(([k, id]) => id ? `&selected_${k}_ids=${encodeURIComponent(id)}` : '').join('');
@@ -3009,7 +3011,7 @@ console.assert(rejLink({c: {act: '9'}, cid: '1', sid: '2', id: '3'}).endsWith('/
 const rejA = (x, label, lv) => x.c.act ? `<a class="acct-link" href="${esc(rejLink(x, lv))}" target="_blank" rel="noopener" title="เปิดใน Ads Manager">${label}</a>` : label;
 function renderReject(){
   const A = window.ADS_DATA || {}, d = Object.keys(A).filter(k => !A[k].history).sort().at(-1), src = A[d]?.clinics || {};
-  const all = rejRows = db.clinics.flatMap(c => (src[c.name]?.problems || []).map((t, k) => { const x = {c, id: src[c.name].problem_ids?.[k] || null, cid: src[c.name].problem_in?.[k]?.[0] || null, sid: src[c.name].problem_in?.[k]?.[1] || null, day: rejDay(src[c.name].problem_at?.[k]), ...rejParse(t)};
+  const all = rejRows = db.clinics.flatMap(c => (src[c.name]?.problems || []).map((t, k) => { const x = {c, id: src[c.name].problem_ids?.[k] || null, cid: src[c.name].problem_in?.[k]?.[0] || null, sid: src[c.name].problem_in?.[k]?.[1] || null, at: rejAt(src[c.name].problem_at?.[k]), ...rejParse(t)}; x.day = x.at.slice(0, 10);
     x.ck = c.name + '|' + x.camp; x.sk = x.ck + '|' + x.set; return x; }));
   const names = [...new Set(all.map(x => x.c.name))];
   if (rejClinic && !names.includes(rejClinic)) rejClinic = '';
@@ -3020,8 +3022,7 @@ function renderReject(){
   const inCamp = base.filter(x => !rejCamp || x.ck === rejCamp), ads = rejList = inCamp.filter(x => !rejSet || x.sk === rejSet);
   const nRej = l => l.filter(x => x.kind === 'ถูกปฏิเสธ').length;
   const badge = l => `${nRej(l) ? `<span class="rej-n bad" title="ถูกปฏิเสธ">⊘ ${nRej(l)}</span>` : ''}${l.length - nRej(l) ? `<span class="rej-n warn" title="ติดปัญหา">! ${l.length - nRej(l)}</span>` : ''}`;
-  const latest = l => l.map(x => x.day).filter(Boolean).sort().at(-1);
-  const when = day => day ? thDate(day) : '<span class="muted">–</span>';
+  const latest = l => l.map(x => x.at).filter(Boolean).sort().at(-1);
   const head = `<div class="dash-h"><h2>สื่อ reject</h2><p>แอดที่เปิดอยู่แต่ Meta ปฏิเสธหรือติดปัญหา · จากการดึงล่าสุด${d ? ` ${thDate(d)} ${esc(A[d].fetched || '')}` : ''}</p></div>
     <div class="ang-ctl"><select id="rejClinic" aria-label="คลินิก"><option value="">ทุกคลินิก (${all.length})</option>${names.map(n => `<option ${n === rejClinic ? 'selected' : ''} value="${esc(n)}">${esc(n)} (${all.filter(x => x.c.name === n).length})</option>`).join('')}</select>
     <span class="spacer"></span><select id="rejRange" aria-label="ช่วงวันที่โดน reject">${REJ_RANGES.map(([k, l]) => `<option value="${k}" ${k === rejRange ? 'selected' : ''}>${l}${k === 'all' ? '' : `: ${thDate(shiftDay(TODAY, 1 - +k))} – ${thDate(TODAY)}`}</option>`).join('')}</select></div>`;
@@ -3033,13 +3034,13 @@ function renderReject(){
   const group = (l, key) => [...Map.groupBy(l, x => x[key])].sort((a, b) => (latest(b[1]) || '').localeCompare(latest(a[1]) || ''));
   let table;
   if (rejLevel === 'ads') table = `<table class="tr-t"><thead><tr><th>คลินิก</th><th>สถานะ</th><th>โดน reject เมื่อ</th><th>เหตุผลจาก Meta</th><th>โฆษณา</th><th>ชุดโฆษณา</th><th>แคมเปญ</th></tr></thead>
-    <tbody>${[...ads].sort((a, b) => b.day.localeCompare(a.day)).map(x => `<tr tabindex="0" data-rej="${rejRows.indexOf(x)}" aria-selected="${!!rejSel && rejSel.ad === x.ad && rejSel.set === x.set && rejSel.c === x.c}" style="cursor:pointer"><td>${rejA(x, esc(x.c.name))}</td><td><span class="pill ${x.kind === 'ถูกปฏิเสธ' ? 'bad' : 'warn'}">${esc(x.kind)}</span></td>
-      <td>${when(x.day)}</td><td>${esc(x.why) || '<span class="muted">ไม่ระบุ</span>'}</td><td><b style="font-weight:500">${rejA(x, esc(x.ad))}</b></td><td class="muted">${esc(x.set)}</td><td class="muted">${esc(x.camp)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">ไม่มีในช่วงนี้</td></tr>'}</tbody></table>`;
+    <tbody>${[...ads].sort((a, b) => b.at.localeCompare(a.at)).map(x => `<tr tabindex="0" data-rej="${rejRows.indexOf(x)}" aria-selected="${!!rejSel && rejSel.ad === x.ad && rejSel.set === x.set && rejSel.c === x.c}" style="cursor:pointer"><td>${rejA(x, esc(x.c.name))}</td><td><span class="pill ${x.kind === 'ถูกปฏิเสธ' ? 'bad' : 'warn'}">${esc(x.kind)}</span></td>
+      <td style="white-space:nowrap">${rejWhen(x.at)}</td><td>${esc(x.why) || '<span class="muted">ไม่ระบุ</span>'}</td><td><b style="font-weight:500">${rejA(x, esc(x.ad))}</b></td><td class="muted">${esc(x.set)}</td><td class="muted">${esc(x.camp)}</td></tr>`).join('') || '<tr><td colspan="7" class="muted">ไม่มีในช่วงนี้</td></tr>'}</tbody></table>`;
   else { const sets = rejLevel === 'sets', g = group(sets ? inCamp : base, sets ? 'sk' : 'ck');
     table = `<table class="tr-t"><thead><tr><th>คลินิก</th><th>${sets ? 'ชุดโฆษณา' : 'แคมเปญ'}</th><th>การดำเนินการ</th><th>โดน reject ล่าสุด</th>${sets ? '<th>แคมเปญ</th>' : ''}</tr></thead>
-    <tbody>${g.map(([k, l]) => `<tr data-rejdrill="${esc(k)}"><td>${rejA(l[0], esc(l[0].c.name), rejLevel)}</td><td><b style="font-weight:500">${esc(sets ? l[0].set : l[0].camp)}</b></td><td>${badge(l)}</td><td>${when(latest(l))}</td>${sets ? `<td class="muted">${esc(l[0].camp)}</td>` : ''}</tr>`).join('') || '<tr><td colspan="5" class="muted">ไม่มีในช่วงนี้</td></tr>'}</tbody></table>`; }
+    <tbody>${g.map(([k, l]) => `<tr data-rejdrill="${esc(k)}"><td>${rejA(l[0], esc(l[0].c.name), rejLevel)}</td><td><b style="font-weight:500">${esc(sets ? l[0].set : l[0].camp)}</b></td><td>${badge(l)}</td><td style="white-space:nowrap">${rejWhen(latest(l))}</td>${sets ? `<td class="muted">${esc(l[0].camp)}</td>` : ''}</tr>`).join('') || '<tr><td colspan="5" class="muted">ไม่มีในช่วงนี้</td></tr>'}</tbody></table>`; }
   return head + `<div class="card">${tabs}${sum}<div class="scroll">${table}</div>
-    <div class="legend-note">${rejLevel === 'ads' ? 'กดแถวเพื่อดูสื่อและแคปชันทางขวา' : 'กดแถวเพื่อดูข้างใน'} · ${rejLevel === 'ads' ? 'กดชื่อคลินิกหรือชื่อโฆษณา' : 'กดชื่อคลินิก'}เพื่อเปิดใน Ads Manager พร้อมติ๊กไว้ให้ · วันที่ = ครั้งล่าสุดที่แอดถูกแก้หรือตรวจ (Meta ไม่บอกวันที่ reject ตรงๆ) · อัปเดตทุกครั้งที่ดึงจาก Meta</div></div>`;
+    <div class="legend-note">${rejLevel === 'ads' ? 'กดแถวเพื่อดูสื่อและแคปชันทางขวา' : 'กดแถวเพื่อดูข้างใน'} · ${rejLevel === 'ads' ? 'กดชื่อคลินิกหรือชื่อโฆษณา' : 'กดชื่อคลินิก'}เพื่อเปิดใน Ads Manager พร้อมติ๊กไว้ให้ · วันเวลา = ครั้งล่าสุดที่แอดถูกแก้หรือตรวจ (Meta ไม่บอกเวลา reject ตรงๆ) · อัปเดตทุกครั้งที่ดึงจาก Meta</div></div>`;
 }
 document.addEventListener('click', e => {
   if (view !== 'reject') return;
