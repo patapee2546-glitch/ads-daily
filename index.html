@@ -178,7 +178,13 @@ tbody tr[aria-selected=true]{background:var(--accent-tint);box-shadow:inset 2px 
 .rej-fb{font-size:13px;color:var(--text-2);line-height:1.6;max-height:200px;overflow:auto}.rej-fb p{margin:0 0 6px}.rej-fb b{color:var(--bad);font-weight:600}
 .rej-links{display:flex;gap:8px;flex-wrap:wrap}.rej-links a{text-decoration:none}
 .alert-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:8px;max-height:55vh;overflow:auto}.alert-list li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center}.alert-list .al-t{font-size:14px;line-height:1.45}
-#alertDlg{width:min(620px,calc(100vw - 32px))}
+#alertDlg{width:min(880px,calc(100vw - 32px))}
+.alert-cols{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:20px;align-items:start;margin-bottom:14px}.alert-cols .alert-list{align-content:start}
+.end-side{border-left:1px solid var(--line);padding-left:20px}.end-side h3{font-size:14px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.end-list{list-style:none;margin:0;padding:0;display:grid;gap:6px;max-height:55vh;overflow:auto}
+.end-list button{width:100%;text-align:left;display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-size:14px;cursor:pointer}.end-list button:hover{border-color:var(--line-2)}
+.end-list small{font-size:12px;color:var(--text-3)}.end-list small.bad{color:var(--bad)}.end-list small.warn{color:var(--warn)}
+@media (max-width:720px){.alert-cols{grid-template-columns:minmax(0,1fr)}.end-side{border-left:0;padding-left:0;border-top:1px solid var(--line);padding-top:14px}.alert-list,.end-list{max-height:none}}
 .svc-end{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-3)}.svc-end input{height:26px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:0 6px;font:inherit;font-size:12px}
 .run-now{font-weight:500;color:var(--text-2)}
 .tr-h{display:block;font-size:11px;font-weight:400;color:var(--text-3);white-space:nowrap}
@@ -928,7 +934,8 @@ tbody tr.stopped:hover,tbody tr.stopped[aria-selected=true]{background:color-mix
 <dialog id="alertDlg" aria-labelledby="alertTitle">
   <form method="dialog" id="alertForm">
     <h2 id="alertTitle">แจ้งเตือน</h2>
-    <ul id="alertList" class="alert-list"></ul>
+    <div class="alert-cols"><ul id="alertList" class="alert-list"></ul>
+      <section class="end-side" aria-labelledby="endTitle"><h3 id="endTitle"></h3><ul id="endList" class="end-list"></ul></section></div>
     <p class="acc-hint" id="alertNote"></p>
     <div class="pw-actions"><button type="button" class="ghost" id="alertClose">ปิด</button></div>
   </form>
@@ -4224,7 +4231,7 @@ console.assert(daysTo(TODAY) === 0 && daysTo(shiftDay(TODAY, 3)) === 3, 'daysTo'
 function alertList(){
   const out = emptyBal().map(c => ({tone: 'bad', kind: 'เงินหมด', text: `${c.name}: ยอดเงินที่กรอกไว้ใช้หมดแล้ว`, act: 'bal', label: 'กรอกยอดใหม่'}));
   for (const c of db.clinics) { const n = svcLeft(c); if (n == null || n > (c.alertSvc ?? SVC_AHEAD) || n <= -SVC_GONE) continue;   // ended SVC_GONE+ days ago = gone client, stop nagging
-    out.push({tone: n <= 7 ? 'bad' : 'warn', kind: 'หมดบริการ', text: `${c.name}: ${n < 0 ? `หมดบริการไปแล้ว ${-n} วัน` : n === 0 ? 'หมดบริการวันนี้' : `หมดบริการอีก ${n} วัน`} (${thShort(c.end, 1)})`, act: 'open:' + c.name, label: 'เปิดคลินิก'}); }
+    out.push({tone: n <= 7 ? 'bad' : 'warn', kind: 'หมดบริการ', text: `${c.name}: ${n < 0 ? `หมดบริการไปแล้ว ${-n} วัน` : n === 0 ? 'หมดบริการวันนี้' : `หมดบริการอีก ${n} วัน`} (${thShort(c.end, 1)})`, end: c.end, act: 'open:' + c.name, label: 'เปิดคลินิก'}); }
   if (Array.isArray(REPT)) for (const t of REPT) { const n = daysTo(t.dueOn);
     if (t.kind !== 'report' || isDone(t) || n > REP_AHEAD || n < -14) continue;
     out.push({tone: n <= 0 ? 'bad' : 'warn', kind: 'ส่ง Report', text: `${taskParts(t.name).clinic || t.name}: ${n < 0 ? `เลยกำหนด ${-n} วัน` : n === 0 ? 'กำหนดส่งวันนี้' : `กำหนดส่งอีก ${n} วัน`} (${thShort(t.dueOn)})`, act: 'reports', label: 'ไปหน้ารีพอร์ต'}); }
@@ -4238,8 +4245,13 @@ function checkEmptyBal(){
   b.title = n ? `แจ้งเตือน ${n} รายการ · กดเพื่อดู` : 'ไม่มีแจ้งเตือน';
   b.setAttribute('aria-label', n ? `แจ้งเตือน ${n} รายการ` : 'แจ้งเตือน (ไม่มี)');
 }
+// contracts ending in the current calendar month get their own column (whole month, also those already ended)
+const endsThisMonth = () => db.clinics.filter(c => c.end?.slice(0, 7) === TODAY.slice(0, 7)).sort((a, b) => a.end.localeCompare(b.end));
 function openAlerts(){
-  const xs = alertList();
+  const xs = alertList().filter(x => x.end?.slice(0, 7) !== TODAY.slice(0, 7)), es = endsThisMonth();
+  $('#endTitle').innerHTML = `หมดเดือนนี้ <span class="pill">${es.length}</span>`;
+  $('#endList').innerHTML = es.map(c => { const n = svcLeft(c);
+    return `<li><button type="button" data-alert="${esc('open:' + c.name)}"><span>${esc(c.name)}</span><small class="${n <= 7 ? 'bad' : 'warn'}">${thShort(c.end)} · ${n < 0 ? `หมดไปแล้ว ${-n} วัน` : n === 0 ? 'หมดวันนี้' : `อีก ${n} วัน`}</small></button></li>`; }).join('') || '<li class="muted">ไม่มีคลินิกที่หมดเดือนนี้</li>';
   $('#alertList').innerHTML = xs.length ? xs.map(x => `<li><span class="pill ${x.tone}">${x.kind}</span><span class="al-t">${esc(x.text)}</span><button type="button" class="ghost" data-alert="${esc(x.act)}">${x.label}</button></li>`).join('')
     : '<li class="muted">ยังไม่มีแจ้งเตือน</li>';
   $('#alertNote').textContent = `เตือนหมดบริการล่วงหน้า ${SVC_AHEAD} วัน · เตือนส่ง Report ล่วงหน้า ${REP_AHEAD} วัน${Array.isArray(REPT) ? '' : ' (ยังไม่ได้ใส่ Asana token ในเมนู ⋯ เลยยังไม่มีแจ้งเตือน Report)'}`;
@@ -4254,7 +4266,7 @@ function openBalDlg(){
 }
 $('#bell').onclick = openAlerts;
 $('#alertClose').onclick = () => $('#alertDlg').close();
-$('#alertList').onclick = e => { const a = e.target.closest('[data-alert]')?.dataset.alert; if (!a) return; $('#alertDlg').close();
+$('#alertDlg').onclick = e => { const a = e.target.closest('[data-alert]')?.dataset.alert; if (!a) return; $('#alertDlg').close();
   if (a === 'bal') openBalDlg(); else if (a === 'reports') { view = 'reports'; render(); } else if (a.startsWith('open:')) { view = 'today'; open(a.slice(5)); } };
 // LINE groups the OA has seen (line-webhook); a clinic picks its หน้าบ้าน / หลังบ้าน group here
 let LINE_GROUPS = null;
