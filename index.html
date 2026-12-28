@@ -2853,16 +2853,25 @@ document.addEventListener('click', e => {
 
 // สื่อติดดี: video ads ranked by Hook (3 s plays / impressions), with Hold (ThruPlay / 3 s plays). Same data + pickers as แอดนางฟ้า.
 let hookSort = 'hook';
-// close rate of an ad = purchases Meta counted ÷ results (chats + leads). '–' when the account has no purchase at all in the
-// window (nobody sends sales back to Meta, so 0% would be a lie); green = better than the account's average with ≥10 results.
-const closeSum = ads => ads.reduce((o, a) => (o.p += +a.purchases || 0, o.r += +a.results || 0, o), {p: 0, r: 0});
-function closeHTML(x, all){
-  if (!all.p) return '<b class="muted" title="บัญชีนี้ไม่มียอดซื้อใน Meta ช่วงนี้ จึงคิด Close rate ไม่ได้">–</b>';
-  if (!x.r) return '<b class="muted" title="ยังไม่มีผลลัพธ์">–</b>';
-  const v = x.p / x.r, avg = all.r ? all.p / all.r : 0, few = x.r < 10;
-  return `<b class="${x.p && !few && v >= avg ? 't-ok' : ''}" title="ซื้อ ${int(x.p)} ÷ ผลลัพธ์ ${int(x.r)} · เฉลี่ยบัญชี ${(avg * 100).toFixed(1)}%${few ? ' · ผลลัพธ์ยังน้อย ดูเป็นแนวโน้มเท่านั้น' : ''}">${(v * 100).toFixed(1)}%</b>`;
+// close rate of an ad = chats that bought or booked ÷ chats Meta tagged with that ad, last 30 days. Counted every
+// night by chat-insights (keyword rules, counts only). '–' = no tagged chat; green = at least the average with ≥10 chats.
+let CHAT_ADS = null, chatAdsBusy = false;   // {ad id: [chats, closed]}
+async function loadChatAds(){
+  if (CHAT_ADS || chatAdsBusy) return; chatAdsBusy = true;
+  const {data, error} = await sb.from('chat_insights').select('ads:data->ads'); chatAdsBusy = false;
+  if (error) { console.error('chat_insights', error); setTimeout(loadChatAds, 60e3); return; }
+  CHAT_ADS = Object.assign({}, ...data.map(r => r.ads || {}));
+  if (['angel', 'hook', 'creatives'].includes(view) && !typingInMain()) render();
 }
-console.assert(/t-ok.*>5\.0%</.test(closeHTML({p: 1, r: 20}, {p: 4, r: 100})) && /class="".*>50\.0%</.test(closeHTML({p: 1, r: 2}, {p: 4, r: 100})) && />–</.test(closeHTML({p: 0, r: 20}, {p: 0, r: 100})) && />0\.0%</.test(closeHTML({p: 0, r: 20}, {p: 4, r: 100})), 'closeHTML');
+const closeSum = (ads, by = CHAT_ADS) => ads.reduce((o, a) => { const [n, b] = by?.[a.ad_id ?? a.id] || [0, 0]; o.r += n; o.p += b; return o; }, {p: 0, r: 0});
+console.assert((x => x.p === 3 && x.r === 30)(closeSum([{ad_id: '1'}, {id: '2'}, {ad_id: '9'}], {1: [10, 1], 2: [20, 2]})), 'closeSum');
+function closeHTML(x, all){
+  if (!all.r) return '<b class="muted" title="ยังไม่มีแชทที่ Meta บอกว่ามาจากแอดไหน จึงคิด Close rate ไม่ได้">–</b>';
+  if (!x.r) return '<b class="muted" title="ไม่มีแชทจากสื่อนี้ใน 30 วันล่าสุด">–</b>';
+  const v = x.p / x.r, avg = all.r ? all.p / all.r : 0, few = x.r < 10;
+  return `<b class="${x.p && !few && v >= avg ? 't-ok' : ''}" title="ซื้อหรือทำนัด ${int(x.p)} ÷ แชท ${int(x.r)} (30 วันล่าสุด) · เฉลี่ยบัญชี ${(avg * 100).toFixed(1)}%${few ? ' · แชทยังน้อย ดูเป็นแนวโน้มเท่านั้น' : ''}">${(v * 100).toFixed(1)}%</b> <small class="muted">${int(x.p)}/${int(x.r)}</small>`;
+}
+console.assert(/t-ok.*>5\.0%</.test(closeHTML({p: 1, r: 20}, {p: 4, r: 100})) && /class="".*>50\.0%</.test(closeHTML({p: 1, r: 2}, {p: 4, r: 100})) && />–</.test(closeHTML({p: 0, r: 0}, {p: 0, r: 0})) && />0\.0%</.test(closeHTML({p: 0, r: 20}, {p: 4, r: 100})), 'closeHTML');
 const hookRows = ads => ads.filter(a => a.v3s > 0 && a.impressions >= 500).map(a => ({...a, hook: a.v3s / a.impressions, hold: a.thru / a.v3s}))
   .sort((x, y) => y[hookSort] - x[hookSort]);
 console.assert((r => r.length === 1 && r[0].hook === 0.2 && r[0].hold === 0.25)(hookRows([{v3s: 200, impressions: 1000, thru: 50}, {v3s: 0, impressions: 9000}, {v3s: 9, impressions: 100}])), 'hookRows');
@@ -2881,7 +2890,7 @@ function renderHook(){
   const avgHook = t.i ? t.v / t.i : 0, avgHold = t.v ? t.t / t.v : 0, pc = v => (v * 100).toFixed(1) + '%';
   return `<div class="card">${head}${ctl}
     <div class="ang-sum"><span>${thDate(A.since)} – ${thDate(A.until)}</span><span>${rows.length} แอดวิดีโอ</span><span>Hook เฉลี่ย <b>${pc(avgHook)}</b></span><span>Hold เฉลี่ย <b>${pc(avgHold)}</b></span></div>
-    ${rows.length ? `<div class="scroll"><table class="hk"><thead><tr><th>แอด</th><th class="num">Hook 3 วิ</th><th class="num">Hold 15 วิ</th><th class="num">แสดง</th><th class="num">ดู 3 วิ</th><th class="num">ThruPlay</th><th class="num">ใช้</th><th class="num">ผลลัพธ์</th><th class="num">฿/ผลลัพธ์</th><th class="num" title="ยอดซื้อที่ Meta นับ ÷ ผลลัพธ์">Close rate</th></tr></thead><tbody>
+    ${rows.length ? `<div class="scroll"><table class="hk"><thead><tr><th>แอด</th><th class="num">Hook 3 วิ</th><th class="num">Hold 15 วิ</th><th class="num">แสดง</th><th class="num">ดู 3 วิ</th><th class="num">ThruPlay</th><th class="num">ใช้</th><th class="num">ผลลัพธ์</th><th class="num">฿/ผลลัพธ์</th><th class="num" title="แชทที่ซื้อหรือทำนัด ÷ แชททั้งหมดจากแอดนั้น · 30 วันล่าสุด อัปเดตทุกคืน">Close rate 30 วัน</th></tr></thead><tbody>
     ${rows.map(a => `<tr><td><div class="hk-ad">${a.thumb ? `<img src="${esc(a.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<span class="hk-noimg"></span>'}<div><b>${esc(a.name || a.ad_id)}</b><small>${esc(a.campaign || '')}${a.post ? ` · <a href="${esc(a.post)}" target="_blank" rel="noopener">ดูโพสต์</a>` : ''}</small></div></div></td>
       <td class="num"><b class="${a.hook >= avgHook ? 'hk-up' : ''}">${pc(a.hook)}</b></td><td class="num"><b class="${a.hold >= avgHold ? 'hk-up' : ''}">${pc(a.hold)}</b></td>
       <td class="num">${int(a.impressions)}</td><td class="num">${int(a.v3s)}</td><td class="num">${int(a.thru)}</td><td class="num">${baht(a.spend)}</td><td class="num">${int(a.results)}</td><td class="num">${a.cpr ? baht(a.cpr) : '–'}</td><td class="num">${closeHTML(closeSum([a]), closeAll)}</td></tr>`).join('')}</tbody></table></div>`
@@ -2889,6 +2898,7 @@ function renderHook(){
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-hksort]'); if (b) { hookSort = b.dataset.hksort; render(); } });
 async function loadAngel(id, d){
+  loadChatAds();
   const k = id + '|' + d; if (ANGEL[k]) return; ANGEL[k] = 'loading';
   const {data, error} = await sb.functions.invoke('angel-ads', {body: {clinic_id: id, days: d}});
   ANGEL[k] = error ? {error: (await error.context?.json?.().catch(() => null))?.error || error.message} : data;
@@ -2913,13 +2923,13 @@ function renderAngel(){
   const unit = A.step === 'month' ? 'เดือน' : 'สัปดาห์';
   const pd = p => `${+p.from.slice(8)}/${+p.from.slice(5,7)}–${+p.to.slice(8)}/${+p.to.slice(5,7)}`;
   return `<div class="card">${head}${ctl}
-    <div class="ang-sum"><span>${thDate(A.since)} – ${thDate(A.until)}</span><span>ค่าเฉลี่ยบัญชี <b>${baht(A.avg)}</b>/ผลลัพธ์</span><span>Close rate เฉลี่ย ${closeHTML(closeAll, closeAll).replace('t-ok', '')}</span>
+    <div class="ang-sum"><span>${thDate(A.since)} – ${thDate(A.until)}</span><span>ค่าเฉลี่ยบัญชี <b>${baht(A.avg)}</b>/ผลลัพธ์</span><span>Close rate เฉลี่ย 30 วัน ${closeHTML(closeAll, closeAll).replace('t-ok', '')}</span>
       <span>นางฟ้า <b>${A.ads.filter(a => a.tier === 'angel').length}</b> จาก ${A.total_ads} แอดที่ใช้เงิน</span></div>
     <div class="ang-wrap"><div class="ang-list">${ads.map(a => `<div class="ang">${a.thumb ? `<img src="${esc(a.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : '<div class="noimg"></div>'}
       <div><div class="nm"><span class="score" title="ยอดซื้อ ${Math.round((a.parts?.buy || 0) * 100)} · ต้นทุนต่อแชท ${Math.round((a.parts?.cpr || 0) * 100)} · เอนเกจ ${Math.round((a.parts?.eng || 0) * 100)} (เทียบแอดอื่นในบัญชี)">${a.score ?? '–'}</span>${esc(a.name)}${a.tier ? `<span class="tier ${a.tier}">${label[a.tier]}</span>` : ''}${a.step ? `<span class="stepc" style="background:${STEP_COL[(a.step - 1) % STEP_COL.length]}">Step ${a.step} ${esc(steps[a.step - 1].name)}</span>` : ''}${a.status && a.status !== 'ACTIVE' ? `<span class="tier">${esc(a.status === 'PAUSED' || a.status === 'CAMPAIGN_PAUSED' || a.status === 'ADSET_PAUSED' ? 'ปิดอยู่' : a.status)}</span>` : ''}</div>
         <div class="sub">${esc(a.campaign || '')} › ${esc(a.adset || '')}${a.post ? ` · <a href="${esc(a.post)}" target="_blank" rel="noopener">ดูโพสต์</a>` : ''}</div>
         <div class="kv"><span>ใช้ <b>${baht(a.spend)}</b></span><span>ผลลัพธ์ <b>${int(a.results)}</b></span><span>ต้นทุน <b>${a.cpr ? baht(a.cpr) : '–'}</b></span>
-          <span>ซื้อ <b>${int(a.purchases)}</b>${a.value ? ` · ${baht(a.value)}` : ''}</span><span>Close rate ${closeHTML(closeSum([a]), closeAll)}</span>
+          <span>ซื้อ <b>${int(a.purchases)}</b>${a.value ? ` · ${baht(a.value)}` : ''}</span><span>Close rate 30 วัน ${closeHTML(closeSum([a]), closeAll)}</span>
           ${(() => { const e = a.post_eng, pe = !!e;   // post totals = what people see on the post (every ad + organic); else this ad's own paid engagement
             return `<span title="${pe ? 'ยอดรวมของโพสต์ ทุกแอด + ที่ไม่ได้มาจากแอด ตลอดอายุโพสต์' : 'เฉพาะจากแอดตัวนี้ ในช่วงที่เลือก (ยังอ่านยอดรวมของโพสต์ไม่ได้)'}" class="${pe ? '' : 'muted'}">${pe ? 'โพสต์:' : 'จากแอดนี้:'}</span>
               <span>ไลค์ <b>${int((e ?? a).reactions || 0)}</b></span><span>คอมเมนต์ <b>${int((e ?? a).comments || 0)}</b></span>${e && e.shares == null ? '' : `<span>แชร์ <b>${int((e ?? a).shares || 0)}</b></span>`}`; })()}</div>
@@ -2928,7 +2938,7 @@ function renderAngel(){
           <small>${(() => { const g = a.periods.filter(p => p.good); return g.length ? `ถูกช่วง ${pd(g[0]).split('–')[0]} – ${pd(g[g.length-1]).split('–')[1]} (${g.length}/${a.periods.length} ${unit})` : 'ยังไม่มีช่วงที่ต้นทุนต่ำกว่าค่าเฉลี่ย'; })()}</small></div></div></div>`).join('')
       || '<div class="ang-sum">ช่วงนี้ยังไม่มีแอดที่ทั้งต้นทุนถูกและมียอดซื้อ ติ๊ก "แสดงทุกแอด" เพื่อดูทั้งหมด</div>'}</div>
     <div class="ang-funnel"><div class="fh">Funnel ของ ${esc(clinic?.name || '')}</div>${funnelSVG(pool, steps)}${funnelEditHTML(clinic)}</div></div>
-    <div class="log-note">ช่องสี่เหลี่ยม = ${unit}ที่แอดใช้เงิน · เขียว = ${unit}นั้นต้นทุนต่ำกว่าค่าเฉลี่ยบัญชี · ชี้ที่ช่องเพื่อดูตัวเลข · ผลลัพธ์ = แชท + ลีด · Close rate = ยอดซื้อที่ Meta นับ ÷ ผลลัพธ์ (เขียว = ดีกว่าค่าเฉลี่ยบัญชี)</div></div>`;
+    <div class="log-note">ช่องสี่เหลี่ยม = ${unit}ที่แอดใช้เงิน · เขียว = ${unit}นั้นต้นทุนต่ำกว่าค่าเฉลี่ยบัญชี · ชี้ที่ช่องเพื่อดูตัวเลข · ผลลัพธ์ = แชท + ลีด · Close rate = แชทที่ซื้อหรือทำนัด ÷ แชทจากแอดนั้น ใน 30 วันล่าสุด (นับจากคำในแชททุกคืน เป็นค่าประมาณ · เขียว = ไม่ต่ำกว่าค่าเฉลี่ยบัญชี)</div></div>`;
 }
 // ---- Social Listening: what customers ask in the comments of the posts behind the clinic's biggest ads ----
 // Comments come from angel-ads {comments} (needs a token with pages_read_engagement) or are pasted by hand.
@@ -3713,7 +3723,7 @@ const liveStats = x => `ใช้ 7 วัน ${baht(x.spend7)} · ผลลั�
 const amLink = (c, ids) => `https://adsmanager.facebook.com/adsmanager/manage/ads?act=${encodeURIComponent(c.act)}&selected_ad_ids=${encodeURIComponent(ids.join(','))}`;
 function liveClose(c, ids){
   const all = (snaps || []).find(s => s.clinic_id === c.id)?.data?.ads; if (!all) return '<b class="muted">–</b>';
-  return closeHTML(closeSum(ids ? all.filter(a => ids.includes(a.ad_id)) : all), closeSum(all));
+  const avg = closeSum(all); return closeHTML(ids ? closeSum(ids.map(id => ({id}))) : avg, avg);
 }
 function liveCardHTML(x, c, i){
   const lines = String(x.body || '').split('\n').map(l => l.trim()).filter(Boolean);
@@ -3723,12 +3733,12 @@ function liveCardHTML(x, c, i){
     <div class="promo-meta"><b>${esc(x.name)}</b>${x.n > 1 ? `<span class="pill">ใช้ใน ${x.n} แอด</span>` : ''}</div>
     <small class="muted">${esc(x.campaign)} › ${esc(x.adset)}</small>
     ${lines.length ? `<details class="promo-cap"><summary>${lines.slice(0, 3).map(esc).join('<br>')}</summary>${lines.slice(3).map(esc).join('<br>')}</details>` : ''}
-    <small class="muted">${liveStats(x)} · Close rate 90 วัน ${liveClose(c, x.ids)} · เริ่ม ${liveDate(x.created)} · <a href="${amLink(c, x.ids)}" target="_blank" rel="noopener">เปิดใน Ads Manager</a></small>
+    <small class="muted">${liveStats(x)} · Close rate 30 วัน ${liveClose(c, x.ids)} · เริ่ม ${liveDate(x.created)} · <a href="${amLink(c, x.ids)}" target="_blank" rel="noopener">เปิดใน Ads Manager</a></small>
     ${c.pages?.length ? `<button class="ghost lv-chats" data-livechats="${c.id}|${rejDay(x.created) || ''}|${esc(String(x.name || '').replace(/\|/g, '/'))}|${x.ids.join('|')}">ดูแชทที่ทักมาจากสื่อนี้</button>` : ''}
   </article>`;
 }
 function renderCreatives(){
-  loadLive(false); promoSets = []; if (!snaps) loadSnaps();   // 90-day close rate
+  loadLive(false); promoSets = []; if (!snaps) loadSnaps(); loadChatAds();   // close rate
   const all = db.clinics.filter(c => c.act), L = LIVE[OWNER] || {}, busy = all.filter(c => L[c.id] === 'loading').length;
   if (liveClinic && !all.some(c => String(c.id) === liveClinic)) liveClinic = '';
   const cs = liveClinic ? all.filter(c => String(c.id) === liveClinic) : all;
@@ -3741,7 +3751,7 @@ function renderCreatives(){
     if (d === 'loading') return `<section class="card pad promo-clinic" style="--ci:${c.ci || 'transparent'}"><h3>${esc(c.name)}</h3><p class="muted">กำลังดึงจาก Meta…</p></section>`;
     if (d?.error) return `<section class="card pad promo-clinic" style="--ci:${c.ci || 'transparent'}"><h3>${esc(c.name)}</h3><p class="t-bad">${esc(d.error)}</p></section>`;
     const cards = liveCards(d?.ads); if (!cards.length) { none.push(c.name); return ''; }
-    return `<section class="card pad promo-clinic" style="--ci:${c.ci || 'transparent'}"><h3>${esc(c.name)} <small class="muted">${cards.length} สื่อ · ใช้ 7 วัน ${baht(cards.reduce((a, x) => a + x.spend7, 0))} · Close rate เฉลี่ยบัญชี 90 วัน ${liveClose(c).replace('t-ok', '')}</small></h3>
+    return `<section class="card pad promo-clinic" style="--ci:${c.ci || 'transparent'}"><h3>${esc(c.name)} <small class="muted">${cards.length} สื่อ · ใช้ 7 วัน ${baht(cards.reduce((a, x) => a + x.spend7, 0))} · Close rate เฉลี่ยบัญชี 30 วัน ${liveClose(c).replace('t-ok', '')}</small></h3>
       <div class="promo-grid">${cards.map(x => liveCardHTML(x, c, promoSets.push(x.images || []) - 1)).join('')}</div></section>`; }).join('');
   return head + body + (none.length ? `<p class="muted promo-none">ไม่มีสื่อที่รันอยู่: ${none.map(esc).join(', ')}</p>` : '');
 }
