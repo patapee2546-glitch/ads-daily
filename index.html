@@ -4244,17 +4244,18 @@ function checkEmptyBal(){
   b.title = n ? `แจ้งเตือน ${n} รายการ · กดเพื่อดู` : 'ไม่มีแจ้งเตือน';
   b.setAttribute('aria-label', n ? `แจ้งเตือน ${n} รายการ` : 'แจ้งเตือน (ไม่มี)');
 }
-// contracts ending in the current calendar month get their own tab (whole month, also those already ended)
-const endsThisMonth = () => db.clinics.filter(c => c.end?.slice(0, 7) === TODAY.slice(0, 7)).sort((a, b) => a.end.localeCompare(b.end));
+// contracts get their own tab: ending within END_AHEAD days (across month ends too), or ended recently / earlier this month
+const END_AHEAD = 30;
+const endsSoon = c => { const n = svcLeft(c); return n != null && n <= Math.max(END_AHEAD, c.alertSvc ?? 0) && (n > -SVC_GONE || c.end.slice(0, 7) === TODAY.slice(0, 7)); };
 function alertTab(id){ for (const b of document.querySelectorAll('[data-atab]')) { const on = b.dataset.atab === id; b.setAttribute('aria-selected', on); $('#' + b.dataset.atab).hidden = !on; } }
 function openAlerts(){
-  const xs = alertList().filter(x => x.end?.slice(0, 7) !== TODAY.slice(0, 7)), es = endsThisMonth();
-  $('#alertTab').innerHTML = `แจ้งเตือน <span class="pill">${xs.length}</span>`; $('#endTab').innerHTML = `หมดเดือนนี้ <span class="pill">${es.length}</span>`; alertTab('alertBox');
+  const xs = alertList().filter(x => !x.end), es = db.clinics.filter(endsSoon).sort((a, b) => a.end.localeCompare(b.end));
+  $('#alertTab').innerHTML = `แจ้งเตือน <span class="pill">${xs.length}</span>`; $('#endTab').innerHTML = `หมดใน ${END_AHEAD} วัน <span class="pill">${es.length}</span>`; alertTab('alertBox');
   $('#endList').innerHTML = es.map(c => { const n = svcLeft(c);
-    return `<li><button type="button" data-alert="${esc('open:' + c.name)}"><span>${esc(c.name)}</span><small class="${n <= 7 ? 'bad' : 'warn'}">${thShort(c.end)} · ${n < 0 ? `หมดไปแล้ว ${-n} วัน` : n === 0 ? 'หมดวันนี้' : `อีก ${n} วัน`}</small></button></li>`; }).join('') || '<li class="muted">ไม่มีคลินิกที่หมดเดือนนี้</li>';
+    return `<li><button type="button" data-alert="${esc('open:' + c.name)}"><span>${esc(c.name)}</span><small class="${n <= 7 ? 'bad' : 'warn'}">${thShort(c.end)} · ${n < 0 ? `หมดไปแล้ว ${-n} วัน` : n === 0 ? 'หมดวันนี้' : `อีก ${n} วัน`}</small></button></li>`; }).join('') || '<li class="muted">ไม่มีคลินิกที่ใกล้หมดบริการ</li>';
   $('#alertList').innerHTML = xs.length ? xs.map(x => `<li><span class="pill ${x.tone}">${x.kind}</span><span class="al-t">${esc(x.text)}</span><button type="button" class="ghost" data-alert="${esc(x.act)}">${x.label}</button></li>`).join('')
     : '<li class="muted">ยังไม่มีแจ้งเตือน</li>';
-  $('#alertNote').textContent = `เตือนหมดบริการล่วงหน้า ${SVC_AHEAD} วัน · เตือนส่ง Report ล่วงหน้า ${REP_AHEAD} วัน${Array.isArray(REPT) ? '' : ' (ยังไม่ได้ใส่ Asana token ในเมนู ⋯ เลยยังไม่มีแจ้งเตือน Report)'}`;
+  $('#alertNote').textContent = `เลขบนกระดิ่งรวมรายที่ใกล้หมดบริการด้วย (ตั้งจำนวนวันได้ในหน้าคลินิก) · เตือนส่ง Report ล่วงหน้า ${REP_AHEAD} วัน${Array.isArray(REPT) ? '' : ' (ยังไม่ได้ใส่ Asana token ในเมนู ⋯ เลยยังไม่มีแจ้งเตือน Report)'}`;
   $('#alertDlg').showModal();
 }
 function openBalDlg(){
